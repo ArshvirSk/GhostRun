@@ -1,13 +1,21 @@
-import React, { memo } from 'react';
-import { StyleSheet, View, TouchableOpacity, Image } from 'react-native';
+import React, { memo, useState } from 'react';
+import { StyleSheet, View, TouchableOpacity, Image, Modal, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../ui/Text';
 import { GeoJSONSource, Layer } from '../../lib/map';
 import { buildAzimuthVectorLine, buildSectorQuadrantPolygon } from './liveHelpers';
 import type { HudWidget, HudWidgetProps } from '../types';
 
+function formatMiniClock(sec: number) {
+  const s = Math.max(0, Math.ceil(sec));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${m}:${rem < 10 ? '0' : ''}${rem}`;
+}
+
 /**
- * Top HUD Dock displaying current Pinpoint Round, Clue Unlock Level, Sector/Azimuth hint, and Score Multiplier.
+ * Top HUD Dock displaying current Pinpoint Round, Clue Unlock Level, Next Clue Countdown, and Score Multiplier.
  */
 export const PinpointTopWidget = memo(function PinpointTopWidget({
   state,
@@ -21,13 +29,15 @@ export const PinpointTopWidget = memo(function PinpointTopWidget({
   const clueLevel = pp.clues_unlocked ?? 0;
   const sector = pp.sector_quadrant as ('NW' | 'NE' | 'SW' | 'SE' | null) ?? null;
   const bearing = pp.bearing_to_target_deg as number | null ?? null;
-  const totalScore = pp.cumulative_score ?? 0;
+  const nextClueInSec = pp.next_clue_in_s as number | null ?? null;
+  const nextClueLabel = pp.next_clue_label as string | null ?? null;
+  const roundTitle = (pp.round_title as string | null) ?? `Landmark ${roundNum}`;
   const multiplier =
     clueLevel === 1 ? '0.9x' : clueLevel === 2 ? '0.8x' : clueLevel >= 3 ? '0.7x' : '1.0x';
 
   let clueHeadline = 'CLUE 0: PURE SIGHT';
   if (phaseMode === 'scouting') {
-    clueHeadline = 'PHASE 1: SCOUT LANDMARK';
+    clueHeadline = pp.waiting_for_rival ? 'WAITING FOR RIVAL SCOUT' : 'PHASE 1: SCOUT LANDMARK';
   } else if (clueLevel === 1) {
     clueHeadline = 'CLUE 1: SONAR ACTIVE';
   } else if (clueLevel === 2) {
@@ -38,6 +48,13 @@ export const PinpointTopWidget = memo(function PinpointTopWidget({
         ? `CLUE 3: AZIMUTH ${Math.round(bearing)} DEG`
         : 'CLUE 3: AZIMUTH VECTOR';
   }
+
+  const subStatus =
+    phaseMode === 'scouting'
+      ? 'SNAP ANY LANDMARK PHOTO'
+      : nextClueInSec !== null && nextClueLabel
+        ? `${nextClueLabel} IN ${formatMiniClock(nextClueInSec)}`
+        : roundTitle.toUpperCase();
 
   return (
     <View style={styles.topContainer}>
@@ -57,11 +74,13 @@ export const PinpointTopWidget = memo(function PinpointTopWidget({
         >
           {clueHeadline}
         </Text>
-        <Text style={styles.scoreSubtext}>{totalScore} PTS BANKED</Text>
+        <Text style={styles.scoreSubtext} numberOfLines={1}>
+          {subStatus}
+        </Text>
       </View>
 
       <View style={styles.badgeRight}>
-        <Text style={styles.badgeLabel}>SCORE MULT</Text>
+        <Text style={styles.badgeLabel}>MULT</Text>
         <Text style={[styles.badgeValue, clueLevel > 0 ? styles.multAmber : styles.multMint]}>
           {multiplier}
         </Text>
@@ -71,20 +90,28 @@ export const PinpointTopWidget = memo(function PinpointTopWidget({
 });
 
 /**
- * Interactive Target photo thumbnail & Align/Capture trigger in the action row.
+ * Interactive Target photo thumbnail (opens full reference brief) & Align/Capture trigger in the action row.
  */
 export const PinpointTargetThumbnailWidget = memo(function PinpointTargetThumbnailWidget({
   state,
   actions,
 }: HudWidgetProps) {
+  const insets = useSafeAreaInsets();
+  const [previewOpen, setPreviewOpen] = useState(false);
   const pp = (state as any).pinpoint || (state as any).game?.pinpoint;
   const targetPhoto = pp?.target_photo_url;
   const isScouting = pp?.phase_mode === 'scouting';
   const waitingForRival = Boolean(pp?.waiting_for_rival);
   if (!pp) return null;
 
+  const roundNum = pp.current_round ?? 1;
+  const totalRounds = pp.total_rounds ?? 3;
+  const roundTitle = (pp.round_title as string | null) ?? `Landmark Objective ${roundNum}`;
+  const clueLevel = pp.clues_unlocked ?? 0;
+
   const handleOpenViewfinder = () => {
     if (waitingForRival) return;
+    setPreviewOpen(false);
     actions.openPinpointViewfinder?.();
   };
 
@@ -93,14 +120,14 @@ export const PinpointTargetThumbnailWidget = memo(function PinpointTargetThumbna
       {!isScouting && Boolean(targetPhoto) && (
         <TouchableOpacity
           activeOpacity={0.85}
-          onPress={handleOpenViewfinder}
+          onPress={() => setPreviewOpen(true)}
           style={styles.thumbnailContainer}
           accessibilityRole="button"
-          accessibilityLabel="Inspect target reference photo and open camera viewfinder"
+          accessibilityLabel="Inspect full-size target reference photo"
         >
           <Image source={{ uri: targetPhoto }} style={styles.targetImage} resizeMode="cover" />
           <View style={styles.thumbnailLabel}>
-            <Text style={styles.thumbnailLabelText}>TARGET</Text>
+            <Text style={styles.thumbnailLabelText}>INSPECT</Text>
           </View>
         </TouchableOpacity>
       )}
@@ -135,6 +162,71 @@ export const PinpointTargetThumbnailWidget = memo(function PinpointTargetThumbna
             : 'ALIGN & CAPTURE'}
         </Text>
       </TouchableOpacity>
+
+      {/* Reference Target Fullscreen Inspector Modal */}
+      {Boolean(targetPhoto) && (
+        <Modal
+          visible={previewOpen}
+          animationType="fade"
+          transparent
+          onRequestClose={() => setPreviewOpen(false)}
+        >
+          <View
+            style={[
+              styles.previewBackdrop,
+              {
+                paddingTop: Math.max(insets.top, 16) + 12,
+                paddingBottom: Math.max(insets.bottom, 16) + 12,
+              },
+            ]}
+          >
+            <View style={styles.previewCard}>
+              <View style={styles.previewHeader}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.previewEyebrow}>
+                    TARGET REFERENCE • ROUND {roundNum}/{totalRounds}
+                  </Text>
+                  <Text style={styles.previewTitle} numberOfLines={2}>
+                    {roundTitle}
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Close target photo preview"
+                  onPress={() => setPreviewOpen(false)}
+                  style={styles.previewCloseBtn}
+                >
+                  <Ionicons name="close" size={20} color="#E2E8F0" />
+                </Pressable>
+              </View>
+
+              <Image source={{ uri: targetPhoto }} style={styles.previewImage} resizeMode="cover" />
+
+              <View style={styles.previewHintBox}>
+                <Ionicons name="compass-outline" size={16} color="#00F0FF" />
+                <Text style={styles.previewHintText}>
+                  {clueLevel === 0
+                    ? 'Match the exact viewpoint, brickwork, signage, or skyline framing.'
+                    : clueLevel === 1
+                      ? 'Sonar active: faster pings mean you are closing in on the landmark.'
+                      : clueLevel === 2
+                        ? `Target confirmed in the ${pp.sector_quadrant || ''} sector highlighted on your map.`
+                        : 'Azimuth vector unlocked: follow the amber bearing line to align.'}
+                </Text>
+              </View>
+
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={handleOpenViewfinder}
+                style={styles.previewCaptureBtn}
+              >
+                <Ionicons name="camera" size={18} color="#000000" />
+                <Text style={styles.previewCaptureText}>OPEN CAMERA VIEWFINDER</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+      )}
     </View>
   );
 });
@@ -261,9 +353,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#1E293B',
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 6,
-    marginHorizontal: 12,
   },
   badgeLeft: {
     alignItems: 'flex-start',
@@ -312,6 +403,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    backgroundColor: '#0F172A',
+    borderColor: '#1E293B',
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 14,
   },
   thumbnailContainer: {
     width: 58,
@@ -364,5 +461,80 @@ const styles = StyleSheet.create({
     bottom: 0,
     borderWidth: 4,
     opacity: 0.45,
+  },
+  previewBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(5, 8, 15, 0.92)',
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+  },
+  previewCard: {
+    backgroundColor: '#0F172A',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#00F0FF',
+    padding: 16,
+    gap: 12,
+  },
+  previewHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  previewEyebrow: {
+    fontFamily: 'Archivo-Bold',
+    fontSize: 10,
+    color: '#00F0FF',
+    letterSpacing: 1,
+  },
+  previewTitle: {
+    fontFamily: 'Archivo-Black',
+    fontSize: 17,
+    color: '#F8FAFC',
+    marginTop: 2,
+  },
+  previewCloseBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#1E293B',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  previewImage: {
+    width: '100%',
+    height: 320,
+    borderRadius: 10,
+    backgroundColor: '#1E293B',
+  },
+  previewHintBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#162033',
+    borderRadius: 8,
+    padding: 10,
+  },
+  previewHintText: {
+    flex: 1,
+    fontSize: 12,
+    color: '#CBD5E1',
+    lineHeight: 16,
+  },
+  previewCaptureBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#C8FF00',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 10,
+  },
+  previewCaptureText: {
+    fontFamily: 'Archivo-Black',
+    fontSize: 12,
+    color: '#000000',
+    letterSpacing: 0.6,
   },
 });

@@ -57,6 +57,9 @@ export const HudFrame = memo(function HudFrame({
 
   const phase = state.game.status;
   const isLive = phase === 'live';
+  const modeId = state.game.mode_id || state.game.mode;
+  const isPinpoint = modeId === 'pinpoint';
+  const pp = (state as any).pinpoint || (state as any).game?.pinpoint;
 
   const accent =
     state.my_team === 'runner'
@@ -83,7 +86,6 @@ export const HudFrame = memo(function HudFrame({
       style={[
         styles.hud,
         {
-          top: Math.max(insets.top, 16) + 8,
           backgroundColor: tokens.colors.surface,
           borderColor: tokens.colors.border,
           borderRadius: tokens.radii.card,
@@ -95,7 +97,7 @@ export const HudFrame = memo(function HudFrame({
         <View style={styles.compactRow}>
           <View style={styles.compactLeft}>
             <View style={[styles.statusDot, { backgroundColor: accent }]} />
-            <Text variant="mono" style={styles.compactEyebrow}>
+            <Text numberOfLines={1} variant="mono" style={styles.compactEyebrow}>
               {eyebrow}
             </Text>
             {timerValue !== null && phase !== 'ended' && phase !== 'cancelled' && (
@@ -106,8 +108,15 @@ export const HudFrame = memo(function HudFrame({
           </View>
 
           <View style={styles.compactRight}>
-            {extraChips ? (
-              extraChips
+            {isPinpoint ? (
+              <View style={[styles.chip, { backgroundColor: tokens.colors.surfaceAlt }]}>
+                <Text variant="label" style={styles.chipLabel}>
+                  RD
+                </Text>
+                <Text variant="numeric" style={styles.chipValue}>
+                  {pp ? `${pp.current_round ?? 1}/${pp.total_rounds ?? 3}` : '--'}
+                </Text>
+              </View>
             ) : (
               <>
                 {isLive && nextPingIn !== null && (
@@ -123,7 +132,7 @@ export const HudFrame = memo(function HudFrame({
                 {isLive && (
                   <View style={[styles.chip, { backgroundColor: tokens.colors.surfaceAlt }]}>
                     <Text variant="label" style={styles.chipLabel}>
-                      RUNNERS
+                      RUN
                     </Text>
                     <Text variant="numeric" style={styles.chipValue}>
                       {runnersRemaining}
@@ -154,7 +163,13 @@ export const HudFrame = memo(function HudFrame({
       ) : (
         <View style={styles.expandedContent}>
           <View style={styles.expandedHeaderRow}>
-            <Text variant="mono" style={[styles.expandedEyebrow, { color: accent }]}>
+            <Text
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
+              numberOfLines={1}
+              variant="mono"
+              style={[styles.expandedEyebrow, { color: accent }]}
+            >
               {eyebrow} · {state.game.code}
             </Text>
             <View style={styles.headerControls}>
@@ -167,7 +182,7 @@ export const HudFrame = memo(function HudFrame({
                 <Ionicons
                   color={sfxMuted ? tokens.colors.textMuted : tokens.colors.primary}
                   name={sfxMuted ? 'volume-mute' : 'volume-high'}
-                  size={14}
+                  size={13}
                 />
                 <Text variant="label" style={styles.toggleText}>
                   {sfxMuted ? 'SFX Off' : 'SFX On'}
@@ -183,7 +198,7 @@ export const HudFrame = memo(function HudFrame({
                 <Ionicons
                   color={muted ? tokens.colors.textMuted : tokens.colors.primary}
                   name={muted ? 'notifications-off' : 'notifications'}
-                  size={14}
+                  size={13}
                 />
                 <Text variant="label" style={styles.toggleText}>
                   {muted ? 'Muted' : 'Alerts'}
@@ -198,40 +213,67 @@ export const HudFrame = memo(function HudFrame({
           <View style={styles.statsGrid}>
             {timerValue !== null && phase !== 'ended' && phase !== 'cancelled' && (
               <View style={styles.statBox}>
-                <Text variant="label" style={{ color: tokens.colors.textMuted }}>
-                  {timerLabel}
+                <Text variant="label" style={{ color: tokens.colors.textMuted, fontSize: 10 }}>
+                  {isPinpoint ? 'MATCH TIME' : timerLabel}
                 </Text>
-                <Text variant="display" style={{ color: tokens.colors.text }}>
+                <Text variant="display" style={{ color: tokens.colors.text, fontSize: 24, lineHeight: 28 }}>
                   {formatClock(timerValue)}
                 </Text>
               </View>
             )}
 
-            {isLive && nextPingIn !== null && (
-              <View style={styles.statBox}>
-                <Text variant="label" style={{ color: tokens.colors.textMuted }}>
-                  NEXT PING
-                </Text>
-                <Text variant="title" style={{ color: tokens.colors.primary }}>
-                  {formatClock(nextPingIn)}
-                </Text>
-              </View>
-            )}
+            {isPinpoint ? (
+              <>
+                <View style={styles.statBox}>
+                  <Text variant="label" style={{ color: tokens.colors.textMuted, fontSize: 10 }}>
+                    ROUND CLOCK
+                  </Text>
+                  <Text variant="title" style={{ color: tokens.colors.primary }}>
+                    {!pp
+                      ? '--:--'
+                      : pp.phase_mode === 'scouting'
+                        ? 'SCOUT'
+                        : formatClock(pp.round_remaining_s ?? 0)}
+                  </Text>
+                </View>
+                <View style={styles.statBox}>
+                  <Text variant="label" style={{ color: tokens.colors.textMuted, fontSize: 10 }}>
+                    BANKED
+                  </Text>
+                  <Text variant="title" style={{ color: tokens.colors.accent }}>
+                    {pp?.cumulative_score ?? 0} PTS
+                  </Text>
+                </View>
+              </>
+            ) : (
+              <>
+                {isLive && nextPingIn !== null && (
+                  <View style={styles.statBox}>
+                    <Text variant="label" style={{ color: tokens.colors.textMuted, fontSize: 10 }}>
+                      NEXT PING
+                    </Text>
+                    <Text variant="title" style={{ color: tokens.colors.primary }}>
+                      {formatClock(nextPingIn)}
+                    </Text>
+                  </View>
+                )}
 
-            {isLive && (
-              <View style={styles.statBox}>
-                <Text variant="label" style={{ color: tokens.colors.textMuted }}>
-                  RUNNERS
-                </Text>
-                <Text variant="title" style={{ color: tokens.colors.accent }}>
-                  {runnersRemaining}
-                </Text>
-              </View>
+                {isLive && (
+                  <View style={styles.statBox}>
+                    <Text variant="label" style={{ color: tokens.colors.textMuted, fontSize: 10 }}>
+                      RUNNERS
+                    </Text>
+                    <Text variant="title" style={{ color: tokens.colors.accent }}>
+                      {runnersRemaining}
+                    </Text>
+                  </View>
+                )}
+              </>
             )}
           </View>
 
           {extraChips && (
-            <View style={{ marginTop: 8 }}>
+            <View style={{ marginTop: 4 }}>
               {extraChips}
             </View>
           )}
@@ -243,10 +285,7 @@ export const HudFrame = memo(function HudFrame({
 
 const styles = StyleSheet.create({
   hud: {
-    position: 'absolute',
-    top: 50,
-    left: 16,
-    right: 16,
+    marginHorizontal: 14,
     zIndex: 20,
     borderWidth: 1,
     paddingHorizontal: 14,
@@ -264,11 +303,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
   },
   compactLeft: {
+    flex: 1,
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   statusDot: {
     width: 8,
@@ -277,16 +319,18 @@ const styles = StyleSheet.create({
   },
   compactEyebrow: {
     fontSize: 11,
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
+    flexShrink: 1,
   },
   compactTimer: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
   },
   compactRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
+    flexShrink: 0,
   },
   chip: {
     paddingHorizontal: 6,
@@ -309,28 +353,32 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   expandedContent: {
-    gap: 12,
+    gap: 8,
   },
   expandedHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
   },
   expandedEyebrow: {
-    fontSize: 12,
+    flex: 1,
+    flexShrink: 1,
+    fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 0.8,
+    letterSpacing: 0.6,
   },
   headerControls: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
+    flexShrink: 0,
   },
   togglePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 8,
+    paddingHorizontal: 7,
     paddingVertical: 4,
     borderRadius: 12,
   },
@@ -341,8 +389,10 @@ const styles = StyleSheet.create({
   statsGrid: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: 20,
-    paddingTop: 4,
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 12,
+    paddingTop: 2,
   },
   statBox: {
     gap: 2,

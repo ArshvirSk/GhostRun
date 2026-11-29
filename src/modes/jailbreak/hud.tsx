@@ -4,6 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text } from '../../ui/Text';
 import { GeoJSONSource, Layer } from '../../lib/map';
 import { circleRing, distanceM, type PointCollection } from '../../lib/geo';
+import { HunterTagButton } from '../../game-shell/HunterTagButton';
 import type { HudWidget, HudWidgetProps } from '../types';
 
 export const JailbreakMapLayer = memo(function JailbreakMapLayer({
@@ -142,6 +143,14 @@ export const jailbreakWidgets: HudWidget[] = [
     phases: ['countdown', 'head_start', 'live', 'ended'],
     priority: 10,
     Component: JailbreakMapLayer,
+  },
+  {
+    id: 'jailbreak_tag_button',
+    slot: 'actions',
+    roles: ['hunter'],
+    phases: ['live'],
+    priority: 1,
+    Component: HunterTagButton,
   },
   {
     id: 'jailbreak_rescue_button',

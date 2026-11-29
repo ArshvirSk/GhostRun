@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../../ui/Text';
 import { GeoJSONSource, Layer } from '../../lib/map';
 import { circleRing } from '../../lib/geo';
+import { HunterTagButton } from '../../game-shell/HunterTagButton';
 import type { HudWidget, HudWidgetProps } from '../types';
 import { formatClock } from '../../game-shell/HudFrame';
 
@@ -147,6 +148,14 @@ export const territoryPulseWidgets: HudWidget[] = [
     phases: ['live'],
     priority: 8,
     Component: TerritoryTopWidget,
+  },
+  {
+    id: 'territory_pulse_tag_button',
+    slot: 'actions',
+    roles: ['hunter'],
+    phases: ['live'],
+    priority: 1,
+    Component: HunterTagButton,
   },
 ];
 

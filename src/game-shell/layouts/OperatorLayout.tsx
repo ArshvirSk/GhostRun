@@ -27,11 +27,13 @@ export const OperatorLayout = memo(function OperatorLayout({
 
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-      {/* Top Slot */}
-      {topWidgets}
+      {/* Unified Top HUD + Operator Banner Stack */}
+      <View
+        pointerEvents="box-none"
+        style={[styles.topStack, { top: Math.max(insets.top, 12) + 4 }]}
+      >
+        {topWidgets}
 
-      {/* Operator Status Banner */}
-      <View pointerEvents="box-none" style={styles.bannerContainer}>
         <View
           style={[
             styles.operatorBanner,
@@ -60,47 +62,36 @@ export const OperatorLayout = memo(function OperatorLayout({
       {/* Overlay Slot */}
       {overlayWidgets}
 
-      {/* Operator Action Bar */}
-      {visibleActions.length > 0 && (
+      {/* Unified Bottom Sheet + Operator Action Bar */}
+      {(sheetWidgets || visibleActions.length > 0) && (
         <View
           pointerEvents="box-none"
-          style={[styles.actionBar, { bottom: Math.max(insets.bottom, 16) + 70 }]}
+          style={[styles.actionBar, { bottom: Math.max(insets.bottom, 16) + 76 }]}
         >
-          <View
-            style={[
-              styles.actionsPill,
-              {
-                backgroundColor: tokens.colors.surface,
-                borderColor: tokens.colors.accent,
-                borderRadius: tokens.radii.card,
-                shadowColor: tokens.colors.backgroundDark,
-              },
-            ]}
-          >
-            {visibleActions.map((action, i) => (
-              <React.Fragment key={i}>{action}</React.Fragment>
-            ))}
-          </View>
+          {sheetWidgets}
+          {visibleActions.length > 0 && (
+            <View pointerEvents="box-none" style={styles.actionsPill}>
+              {visibleActions.map((action, i) => (
+                <React.Fragment key={i}>{action}</React.Fragment>
+              ))}
+            </View>
+          )}
         </View>
       )}
-
-      {/* Sheet Slot */}
-      {sheetWidgets}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  bannerContainer: {
+  topStack: {
     position: 'absolute',
-    top: 130,
     left: 0,
     right: 0,
-    zIndex: 18,
-    gap: 8,
+    zIndex: 25,
+    gap: 6,
   },
   operatorBanner: {
-    marginHorizontal: 16,
+    marginHorizontal: 14,
     padding: 10,
     borderWidth: 1,
     flexDirection: 'row',
@@ -112,21 +103,18 @@ const styles = StyleSheet.create({
   },
   actionBar: {
     position: 'absolute',
-    bottom: 90,
+    bottom: 92,
     left: 16,
     right: 16,
     zIndex: 25,
     alignItems: 'center',
+    gap: 8,
   },
   actionsPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderWidth: 1,
-    shadowOpacity: 0.4,
-    shadowRadius: 10,
-    elevation: 6,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 10,
   },
 });

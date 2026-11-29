@@ -1,5 +1,6 @@
 import React, { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text } from '../../ui/Text';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -19,14 +20,17 @@ export const SpectatorLayout = memo(function SpectatorLayout({
   sheetWidgets,
 }: SpectatorLayoutProps) {
   const { tokens } = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-      {/* Top Slot */}
-      {topWidgets}
+      {/* Unified Top HUD + Spectator Banner Stack */}
+      <View
+        pointerEvents="box-none"
+        style={[styles.topStack, { top: Math.max(insets.top, 12) + 4 }]}
+      >
+        {topWidgets}
 
-      {/* Spectator Status Banner */}
-      <View pointerEvents="box-none" style={styles.bannerContainer}>
         <View
           style={[
             styles.spectatorBanner,
@@ -55,23 +59,29 @@ export const SpectatorLayout = memo(function SpectatorLayout({
       {/* Overlay Slot */}
       {overlayWidgets}
 
-      {/* Sheet Slot */}
-      {sheetWidgets}
+      {/* Bottom Sheet Slot */}
+      {sheetWidgets && (
+        <View
+          pointerEvents="box-none"
+          style={[styles.sheetBar, { bottom: Math.max(insets.bottom, 16) + 76 }]}
+        >
+          {sheetWidgets}
+        </View>
+      )}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  bannerContainer: {
+  topStack: {
     position: 'absolute',
-    top: 130,
     left: 0,
     right: 0,
-    zIndex: 18,
-    gap: 8,
+    zIndex: 25,
+    gap: 6,
   },
   spectatorBanner: {
-    marginHorizontal: 16,
+    marginHorizontal: 14,
     padding: 10,
     borderWidth: 1,
     flexDirection: 'row',
@@ -80,5 +90,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 6,
     elevation: 4,
+  },
+  sheetBar: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    zIndex: 25,
+    alignItems: 'center',
   },
 });

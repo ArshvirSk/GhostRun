@@ -4,6 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text } from '../../ui/Text';
 import { GeoJSONSource, Layer } from '../../lib/map';
 import { circleRing, type PointCollection } from '../../lib/geo';
+import { HunterTagButton } from '../../game-shell/HunterTagButton';
 import type { HudWidget, HudWidgetProps } from '../types';
 
 export const RelayMapLayer = memo(function RelayMapLayer({
@@ -196,6 +197,14 @@ export const relayHeistWidgets: HudWidget[] = [
     phases: ['live'],
     priority: 6,
     Component: RelayPackageBanner,
+  },
+  {
+    id: 'relay_heist_tag_button',
+    slot: 'actions',
+    roles: ['hunter'],
+    phases: ['live'],
+    priority: 1,
+    Component: HunterTagButton,
   },
   {
     id: 'relay_heist_actions',

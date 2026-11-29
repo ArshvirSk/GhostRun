@@ -3,8 +3,10 @@ import {
   buildOverpassPoiQuery,
   parseOverpassPoiElements,
   selectSpacedPois,
+  fetchWikimediaGeoPois,
   type OverpassElement,
 } from '../src/modes/pinpoint/poiEngine';
+import { buildPinpointRoundsFromParams } from '../src/modes/pinpoint/liveHelpers';
 import {
   buildSimulatedOpponentScoutDrop,
   resolveSwappedTargetForTeam,
@@ -154,7 +156,28 @@ async function runTests() {
     console.log('PASS Test 5: Simulated rival scout drop stays strictly inside arena geofence');
   }
 
-  console.log('\nAll 5 Pinpoint Method A & Method C test suites passed cleanly!');
+  // Test 6: Fallback rounds stay inside geofence and use verified landmark imagery
+  {
+    const fb = buildPinpointRoundsFromParams({
+      centerLat,
+      centerLng,
+      radiusM,
+      modeParams: { pinpoint: { total_rounds: 3, round_duration_s: 180 } },
+    });
+    assert.strictEqual(fb.length, 3);
+    for (const r of fb) {
+      assert.ok(
+        !r.targetPhotoUrl.includes('1541872703') && !r.targetPhotoUrl.includes('1508873696983'),
+        `Fallback round URL must not use retired photo: ${r.targetPhotoUrl}`
+      );
+      const dist = distanceM({ latitude: centerLat, longitude: centerLng }, { latitude: r.latitude, longitude: r.longitude });
+      assert.ok(dist <= radiusM);
+    }
+    assert.strictEqual(typeof fetchWikimediaGeoPois, 'function');
+    console.log('PASS Test 6: Pinpoint fallback imagery valid and geofenced');
+  }
+
+  console.log('\nAll 6 Pinpoint Method A & Method C test suites passed cleanly!');
 }
 
 void runTests();

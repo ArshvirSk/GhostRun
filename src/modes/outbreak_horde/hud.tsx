@@ -439,7 +439,7 @@ export const outbreakHordeWidgets: HudWidget[] = [
   },
   {
     id: 'outbreak_antidote_proximity',
-    slot: 'overlay',
+    slot: 'banner',
     roles: ['runner'],
     phases: ['live'],
     priority: 2,

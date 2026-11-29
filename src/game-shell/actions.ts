@@ -11,15 +11,32 @@ export function createShellActions(
     },
 
     attemptTag: async () => {
-      if (!supabase) return { ok: false, error: 'Database not initialized' };
+      if (!supabase) return { ok: false, message: 'Database not initialized' };
       try {
         const { data, error } = await supabase.rpc('attempt_tag', { game_id: gameId });
-        if (error) return { ok: false, error: error.message };
-        const res = data as { ok: boolean; message?: string } | null;
+        if (error) return { ok: false, message: error.message };
+        const res = data as {
+          ok?: boolean;
+          success?: boolean;
+          reason?: string;
+          message?: string;
+        } | null;
+        const ok = Boolean(res?.success ?? res?.ok);
+        const reasonMap: Record<string, string> = {
+          cooldown: 'Tag cooldown (8s) — wait a moment',
+          no_target: 'No active runner within tag radius',
+          in_safe_zone: 'Target or you is in a Safe Zone',
+          stale_position: 'Waiting for fresh GPS lock',
+          already_frozen: 'Target is already frozen',
+          no_prey_assigned: 'No target assigned',
+        };
+        const message =
+          res?.message ||
+          (res?.reason ? reasonMap[res.reason] || res.reason.replace(/_/g, ' ') : undefined);
         await onRefresh();
-        return { ok: res?.ok ?? false, message: res?.message };
+        return { ok, message };
       } catch (err: any) {
-        return { ok: false, error: err.message || 'Tag failed' };
+        return { ok: false, message: err.message || 'Tag failed' };
       }
     },
 

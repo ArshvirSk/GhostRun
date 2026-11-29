@@ -379,113 +379,109 @@ export function TeamRadioSheet({
       </Animated.View>
     </KeyboardAvoidingView>
 
-      {/* Message Moderation Action Sheet */}
-      {selectedMessage && (
-        <Modal transparent animationType="fade" visible={Boolean(selectedMessage)}>
-          <View style={styles.modOverlay}>
-            <Card
-              variant="elevated"
-              style={[styles.modCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}
-            >
-              <Text variant="title" style={{ color: colors.text, marginBottom: spacing.xs }}>
-                Operative Comms Action
-              </Text>
-              <Text variant="body" style={{ color: colors.textMuted, marginBottom: spacing.md }}>
-                Transmission from: {selectedMessage.sender_name}
-              </Text>
+      {/* Message Moderation Action Sheet (Inline Overlay to avoid nested Modal issues) */}
+      {selectedMessage && !reportModalVisible && (
+        <View style={[StyleSheet.absoluteFill, styles.modOverlay]}>
+          <Card
+            variant="elevated"
+            style={[styles.modCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}
+          >
+            <Text variant="title" style={{ color: colors.text, marginBottom: spacing.xs }}>
+              Operative Comms Action
+            </Text>
+            <Text variant="body" style={{ color: colors.textMuted, marginBottom: spacing.md }}>
+              Transmission from: {selectedMessage.sender_name}
+            </Text>
 
-              <View style={{ gap: spacing.sm }}>
-                <Button
-                  title="Report Player"
-                  variant="secondary"
-                  onPress={() => setReportModalVisible(true)}
-                />
-                <Button
-                  title="Block Player"
-                  variant="danger"
-                  onPress={() => void handleBlockUser(selectedMessage.sender_user_id)}
-                />
-                <Button
-                  title="Cancel"
-                  variant="secondary"
-                  onPress={() => setSelectedMessage(null)}
-                />
-              </View>
-            </Card>
-          </View>
-        </Modal>
+            <View style={{ gap: spacing.sm }}>
+              <Button
+                title="Report Player"
+                variant="secondary"
+                onPress={() => setReportModalVisible(true)}
+              />
+              <Button
+                title="Block Player"
+                variant="danger"
+                onPress={() => void handleBlockUser(selectedMessage.sender_user_id)}
+              />
+              <Button
+                title="Cancel"
+                variant="secondary"
+                onPress={() => setSelectedMessage(null)}
+              />
+            </View>
+          </Card>
+        </View>
       )}
 
-      {/* Report Modal */}
+      {/* Report Modal (Inline Overlay inside TeamRadioSheet Modal) */}
       {reportModalVisible && (
-        <Modal transparent animationType="fade" visible={reportModalVisible}>
-          <View style={styles.modOverlay}>
-            <Card
-              variant="elevated"
-              style={[styles.modCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}
-            >
-              <Text variant="title" style={{ color: colors.text, marginBottom: spacing.xs }}>
-                Report Operative
-              </Text>
-              <Text variant="body" style={{ color: colors.textMuted, marginBottom: spacing.md }}>
-                Select reason for reporting transmission:
-              </Text>
+        <View style={[StyleSheet.absoluteFill, styles.modOverlay]}>
+          <Card
+            variant="elevated"
+            style={[styles.modCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}
+          >
+            <Text variant="title" style={{ color: colors.text, marginBottom: spacing.xs }}>
+              Report Operative
+            </Text>
+            <Text variant="body" style={{ color: colors.textMuted, marginBottom: spacing.md }}>
+              Select reason for reporting transmission:
+            </Text>
 
-              <View style={styles.reasonRow}>
-                {['harassment', 'spam', 'hate_speech', 'other'].map((reason) => (
-                  <Pressable
-                    key={reason}
-                    onPress={() => setReportReason(reason)}
-                    style={[
-                      styles.reasonChip,
-                      {
-                        backgroundColor: reportReason === reason ? colors.primary : colors.surfaceElevated,
-                      },
-                    ]}
+            <View style={styles.reasonRow}>
+              {['harassment', 'spam', 'hate_speech', 'other'].map((reason) => (
+                <Pressable
+                  key={reason}
+                  onPress={() => setReportReason(reason)}
+                  style={[
+                    styles.reasonChip,
+                    {
+                      backgroundColor: reportReason === reason ? colors.primary : colors.surfaceElevated,
+                    },
+                  ]}
+                >
+                  <Text
+                    variant="label"
+                    style={{
+                      color: reportReason === reason ? '#000' : colors.text,
+                      fontSize: 11,
+                    }}
                   >
-                    <Text
-                      variant="label"
-                      style={{
-                        color: reportReason === reason ? '#000' : colors.text,
-                        fontSize: 11,
-                      }}
-                    >
-                      {reason.toUpperCase()}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
+                    {reason.toUpperCase()}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
 
-              <TextInput
-                style={[
-                  styles.detailsInput,
-                  { color: colors.text, backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
-                ]}
-                placeholder="Optional details…"
-                placeholderTextColor={colors.textMuted}
-                value={reportDetails}
-                onChangeText={setReportDetails}
-                multiline
-                maxLength={300}
+            <TextInput
+              style={[
+                styles.detailsInput,
+                { color: colors.text, backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
+              ]}
+              placeholder="Optional details…"
+              placeholderTextColor={colors.textMuted}
+              value={reportDetails}
+              onChangeText={setReportDetails}
+              multiline
+              maxLength={300}
+            />
+
+            <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md }}>
+              <Button
+                title="Submit"
+                variant="primary"
+                style={{ flex: 1 }}
+                onPress={() => void handleSubmitReport()}
               />
-
-              <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md }}>
-                <Button
-                  title="Submit"
-                  variant="primary"
-                  style={{ flex: 1 }}
-                  onPress={() => void handleSubmitReport()}
-                />
-                <Button
-                  title="Cancel"
-                  variant="secondary"
-                  style={{ flex: 1 }}
-                  onPress={() => setReportModalVisible(false)}
-                />
-              </View>
-            </Card>
-          </View>
-        </Modal>
+              <Button
+                title="Cancel"
+                variant="secondary"
+                style={{ flex: 1 }}
+                onPress={() => setReportModalVisible(false)}
+              />
+            </View>
+          </Card>
+        </View>
       )}
     </Modal>
   );

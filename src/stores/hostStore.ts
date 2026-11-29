@@ -181,7 +181,8 @@ export const useHostStore = create<HostState>((set, get) => ({
       placements: {}, // reset placements when mode switches
       rules: {
         ...get().rules,
-        headStartS: modeId === 'ghost_duel' ? 0 : get().rules.headStartS || 180,
+        headStartS:
+          modeId === 'ghost_duel' || modeId === 'pinpoint' ? 0 : get().rules.headStartS || 180,
       },
     });
   },
@@ -192,11 +193,12 @@ export const useHostStore = create<HostState>((set, get) => ({
       return;
     }
     const template = PRESET_VALUES[presetKey];
+    const currentMode = get().mode;
     set({
       preset: presetKey,
       rules: {
         ...template,
-        headStartS: get().mode === 'ghost_duel' ? 0 : template.headStartS,
+        headStartS: currentMode === 'ghost_duel' || currentMode === 'pinpoint' ? 0 : template.headStartS,
       },
     });
   },
@@ -275,6 +277,7 @@ export const useHostStore = create<HostState>((set, get) => ({
   buildCreateGamePayload: () => {
     const state = get();
     const isGhostDuel = state.mode === 'ghost_duel';
+    const isPinpoint = state.mode === 'pinpoint';
 
     const modeParamsCombined: Record<string, any> = {
       ...state.modeParams,
@@ -318,7 +321,7 @@ export const useHostStore = create<HostState>((set, get) => ({
       lng: state.center[0],
       radius_m: state.radius,
       settings: {
-        head_start_s: isGhostDuel ? 0 : state.rules.headStartS,
+        head_start_s: isGhostDuel || isPinpoint ? 0 : state.rules.headStartS,
         duration_s: state.rules.durationS,
         ping_interval_s: state.rules.pingIntervalS,
         tag_radius_m: state.rules.tagRadiusM,

@@ -41,23 +41,23 @@ const DROP_MAP_PADDING = { top: 120, bottom: 320, left: 24, right: 24 };
 
 const SAMPLE_PHOTO_PRESETS = [
   {
-    title: 'Memorial Fountain',
-    url: 'https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=600&q=80',
+    title: 'Memorial Clock Tower',
+    url: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80',
     heading: 0,
   },
   {
     title: 'Park Pavilion',
-    url: 'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=600&q=80',
+    url: 'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=800&q=80',
     heading: 90,
   },
   {
-    title: 'Stone Arch Bridge',
-    url: 'https://images.unsplash.com/photo-1508873696983-2df5703bc20d?auto=format&fit=crop&w=600&q=80',
+    title: 'Marble Monument',
+    url: 'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=800&q=80',
     heading: 180,
   },
   {
-    title: 'Historic Clock Tower',
-    url: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=600&q=80',
+    title: 'City Plaza Overlook',
+    url: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=800&q=80',
     heading: 270,
   },
 ];

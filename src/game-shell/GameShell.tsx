@@ -466,12 +466,20 @@ export function GameShell({ gameId }: GameShellProps) {
     isFinalRound: boolean;
   } | null>(null);
 
-  // Hydrate Pinpoint rounds from Supabase, Overpass OSM POIs (Method C), or host drops (Method B)
+  // Hydrate Pinpoint rounds from Supabase first, or seed via Overpass/Wikimedia (Method C) / host drops (Method B)
+  const areaLat = state?.game?.area?.latitude;
+  const areaLng = state?.game?.area?.longitude;
+  const areaRadiusM = state?.game?.area?.radius_m;
+  const pinpointHydratedRef = useRef<boolean>(false);
+
   useEffect(() => {
-    if (!isPinpoint || !state?.game?.area || pinpointRounds.length > 0) return;
+    if (!isPinpoint || areaLat == null || areaLng == null || areaRadiusM == null) return;
+    if (pinpointHydratedRef.current || pinpointRounds.length > 0) return;
+    pinpointHydratedRef.current = true;
     let active = true;
-    const area = state.game.area;
-    const ppCfg = (state.game.mode_params as any)?.pinpoint || state.game.mode_params || {};
+
+    const modeParams = state?.game?.mode_params;
+    const ppCfg = (modeParams as any)?.pinpoint || modeParams || {};
     const totalRounds = Math.min(5, Math.max(1, Number(ppCfg.total_rounds) || 3));
     const roundDurationSec = Math.min(600, Math.max(60, Number(ppCfg.round_duration_s) || 180));
 
@@ -490,44 +498,61 @@ export function GameShell({ gameId }: GameShellProps) {
           r.target_photo_url && r.target_photo_url !== 'pending://scout'
             ? r.target_photo_url
             : fallbackList[idx]?.targetPhotoUrl || '',
-        latitude: Number(r.latitude ?? fallbackList[idx]?.latitude ?? area.latitude),
-        longitude: Number(r.longitude ?? fallbackList[idx]?.longitude ?? area.longitude),
+        latitude: Number(r.latitude ?? fallbackList[idx]?.latitude ?? areaLat),
+        longitude: Number(r.longitude ?? fallbackList[idx]?.longitude ?? areaLng),
         heading: Number(r.target_heading ?? fallbackList[idx]?.heading ?? 0),
         durationSec: dur,
       });
 
-      const seedRounds =
-        pinpointPhotoSource === 'map_poi'
-          ? await fetchMapPoiRounds({
-              centerLat: area.latitude,
-              centerLng: area.longitude,
-              radiusM: area.radius_m,
-              totalRounds,
-              roundDurationSec,
-            })
-          : buildPinpointRoundsFromParams({
-              centerLat: area.latitude,
-              centerLng: area.longitude,
-              radiusM: area.radius_m,
-              modeParams: state.game.mode_params,
-            });
-
-      if (!active) return;
-
-      if (actions.getPinpointRounds && actions.initPinpointGame) {
+      // 1. Fast path: check if rounds are already persisted in Postgres
+      if (actions.getPinpointRounds) {
         try {
           const existing = await actions.getPinpointRounds();
           if (existing.ok && existing.exists && existing.rounds && existing.rounds.length > 0 && active) {
             const dur = existing.roundDurationSeconds || roundDurationSec;
-            setPinpointRounds(existing.rounds.map((r: any, i: number) => mapDbRound(r, i, seedRounds, dur)));
-            setPinpointRoundStartedAtMs(Date.now());
+            const mapped = existing.rounds.map((r: any, i: number) => mapDbRound(r, i, [], dur));
+            setPinpointRounds(mapped);
+            const firstStarted = existing.rounds[0]?.started_at
+              ? Date.parse(existing.rounds[0].started_at)
+              : NaN;
+            setPinpointRoundStartedAtMs(!Number.isNaN(firstStarted) ? firstStarted : Date.now());
             return;
           }
+        } catch {
+          // Fall through to seeding
+        }
+      }
+
+      // 2. Seed new rounds (Method C Wikimedia/Overpass or Method B/A params)
+      const seedRounds =
+        pinpointPhotoSource === 'map_poi'
+          ? await fetchMapPoiRounds({
+              centerLat: areaLat,
+              centerLng: areaLng,
+              radiusM: areaRadiusM,
+              totalRounds,
+              roundDurationSec,
+            })
+          : buildPinpointRoundsFromParams({
+              centerLat: areaLat,
+              centerLng: areaLng,
+              radiusM: areaRadiusM,
+              modeParams,
+            });
+
+      if (!active) return;
+
+      if (actions.initPinpointGame) {
+        try {
           const created = await actions.initPinpointGame(seedRounds);
           if (created.ok && created.rounds && created.rounds.length > 0 && active) {
             const dur = created.roundDurationSeconds || roundDurationSec;
-            setPinpointRounds(created.rounds.map((r: any, i: number) => mapDbRound(r, i, seedRounds, dur)));
-            setPinpointRoundStartedAtMs(Date.now());
+            const mapped = created.rounds.map((r: any, i: number) => mapDbRound(r, i, seedRounds, dur));
+            setPinpointRounds(mapped);
+            const firstStarted = created.rounds[0]?.started_at
+              ? Date.parse(created.rounds[0].started_at)
+              : NaN;
+            setPinpointRoundStartedAtMs(!Number.isNaN(firstStarted) ? firstStarted : Date.now());
             return;
           }
         } catch {
@@ -544,7 +569,9 @@ export function GameShell({ gameId }: GameShellProps) {
     return () => {
       active = false;
     };
-  }, [isPinpoint, pinpointPhotoSource, gameId, state?.game?.area, state?.game?.mode_params, pinpointRounds.length]);
+    // Depend only on primitive area coordinates so 4s state polling never aborts in-flight POI fetch
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPinpoint, pinpointPhotoSource, gameId, areaLat, areaLng, areaRadiusM]);
 
   const activePinpointRound = pinpointRounds[pinpointRoundIndex] ?? null;
 
@@ -1207,7 +1234,7 @@ export function GameShell({ gameId }: GameShellProps) {
   }, []);
 
   const isHeadStart = state?.game?.status === 'head_start';
-  const showHeadStartMiniMap = isHeadStart && myRole === 'runner' && minimapEnabled;
+  const showHeadStartMiniMap = isHeadStart && myRole === 'runner' && minimapEnabled && !isPinpoint;
 
   const headstartSecondsLeft = useMemo(() => {
     if (!state || !isHeadStart || !state.game.live_at) return null;
@@ -1217,12 +1244,36 @@ export function GameShell({ gameId }: GameShellProps) {
   const enrichedState = useMemo(() => {
     if (!state) return null;
     if (isPinpoint) {
+      const roundDur = activePinpointRound?.durationSec ?? 180;
+      const elapsedSec = pinpointClueState?.elapsedSec ?? 0;
+      const roundRemainingSec = Math.max(0, roundDur - elapsedSec);
+      const t1 = Math.round(roundDur * 0.25);
+      const t2 = Math.round(roundDur * 0.50);
+      const t3 = Math.round(roundDur * 0.75);
+      let nextClueInSec: number | null = null;
+      let nextClueLabel: string | null = null;
+      if (pinpointSubPhase === 'active') {
+        if (elapsedSec < t1) {
+          nextClueInSec = t1 - elapsedSec;
+          nextClueLabel = 'SONAR';
+        } else if (elapsedSec < t2) {
+          nextClueInSec = t2 - elapsedSec;
+          nextClueLabel = 'SECTOR';
+        } else if (elapsedSec < t3) {
+          nextClueInSec = t3 - elapsedSec;
+          nextClueLabel = 'AZIMUTH';
+        }
+      }
       return {
         ...state,
         pinpoint: activePinpointRound
           ? {
               current_round: activePinpointRound.roundNumber,
               total_rounds: pinpointRounds.length,
+              round_title: activePinpointRound.title,
+              round_remaining_s: roundRemainingSec,
+              next_clue_in_s: nextClueInSec,
+              next_clue_label: nextClueLabel,
               phase_mode: pinpointSubPhase,
               waiting_for_rival: pinpointWaitingForRival,
               target_photo_url: activePinpointRound.targetPhotoUrl,
@@ -1255,6 +1306,8 @@ export function GameShell({ gameId }: GameShellProps) {
     isPinpoint,
     activePinpointRound,
     pinpointRounds.length,
+    pinpointSubPhase,
+    pinpointWaitingForRival,
     pinpointClueState,
     pinpointCumulativeScore,
     isOutbreakHorde,
@@ -1365,7 +1418,7 @@ export function GameShell({ gameId }: GameShellProps) {
     );
   }
 
-  // Common Header & Banners
+  // Common Header & Banners (rendered inside unified topStack column in layouts)
   const commonTop = (
     <>
       <HudFrame
@@ -1380,28 +1433,26 @@ export function GameShell({ gameId }: GameShellProps) {
         }}
         serverNow={serverNow}
         sfxMuted={sfxMuted}
-        state={state}
+        state={enrichedState ?? state}
       />
-      <View style={{ marginTop: isCompact ? 105 : 155 }}>
-        <PhaseBanner
-          actions={actions}
-          isOutOfBounds={isOutOfBounds}
-          remainingGraceS={remainingGraceS}
-          serverNow={serverNow}
-          state={state}
-          vehicleWarning={state.safety?.vehicle_warning}
-        />
-        <TrackingStatus
-          accuracyM={fix?.accuracy ?? null}
-          backgroundSharing={backgroundSharing}
-          deadZoneQueueCount={deadZoneQueueCount}
-          powerTier={powerTier}
-          onOpenSettings={() => void openLocationSettings()}
-          onRetry={() => void startSharing()}
-          sharing={sharing}
-        />
-        <EventFeed events={state.events || []} maxEvents={2} />
-      </View>
+      <PhaseBanner
+        actions={actions}
+        isOutOfBounds={isOutOfBounds}
+        remainingGraceS={remainingGraceS}
+        serverNow={serverNow}
+        state={state}
+        vehicleWarning={state.safety?.vehicle_warning}
+      />
+      <TrackingStatus
+        accuracyM={fix?.accuracy ?? null}
+        backgroundSharing={backgroundSharing}
+        deadZoneQueueCount={deadZoneQueueCount}
+        powerTier={powerTier}
+        onOpenSettings={() => void openLocationSettings()}
+        onRetry={() => void startSharing()}
+        sharing={sharing}
+      />
+      <EventFeed events={state.events || []} maxEvents={2} />
     </>
   );
 
@@ -1650,16 +1701,38 @@ export function GameShell({ gameId }: GameShellProps) {
         visible={sosVisible}
       />
 
-      {/* Periodic Safety Check-in Modal (NF-06) */}
+      {/* Periodic Safety Check-in Modal (NF-06) — suppressed while full-screen modal/viewfinder is open */}
       <SafetyCheckinModal
         countdownSeconds={checkinCountdown}
         onConfirmOk={handleCheckinOk}
         onTriggerSos={handleCheckinSos}
-        visible={checkinVisible}
+        visible={checkinVisible && !sosVisible && !pinpointViewfinderOpen && !pinpointLastResult}
       />
 
-      {/* Team Radio Floating Trigger (NF-07) */}
-      {myRole !== 'spectator' && (
+      {/* Emergency SOS Corner Trigger (bottom-left, clears centered action bar) */}
+      {!sprintMode && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Emergency SOS and Pause"
+          onPress={() => setSosVisible(true)}
+          style={[
+            styles.sosFab,
+            {
+              bottom: Math.max(insets.bottom, 16) + 12,
+              backgroundColor: colors.surfaceElevated,
+              borderColor: colors.danger,
+            },
+          ]}
+        >
+          <Ionicons name="shield-half-outline" size={18} color={colors.danger} />
+          <Text variant="label" style={{ color: colors.danger, fontSize: 10, fontWeight: '800' }}>
+            SOS
+          </Text>
+        </Pressable>
+      )}
+
+      {/* Team Radio Floating Trigger (bottom-right, clears centered action bar) */}
+      {myRole !== 'spectator' && !sprintMode && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open Team Radio"
@@ -1670,6 +1743,7 @@ export function GameShell({ gameId }: GameShellProps) {
           style={[
             styles.radioFab,
             {
+              bottom: Math.max(insets.bottom, 16) + 12,
               backgroundColor: colors.surfaceElevated,
               borderColor: myRole === 'hunter' ? colors.danger : colors.primary,
             },
@@ -1786,10 +1860,29 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 24,
   },
+  sosFab: {
+    position: 'absolute',
+    left: 16,
+    bottom: 28,
+    height: 44,
+    paddingHorizontal: 14,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.35,
+    shadowRadius: 4,
+    zIndex: 50,
+  },
   radioFab: {
     position: 'absolute',
     right: 16,
-    bottom: 96,
+    bottom: 28,
     width: 48,
     height: 48,
     borderRadius: 24,

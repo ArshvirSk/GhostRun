@@ -74,11 +74,8 @@ export function AnimatedPlayerPointer({
       ? require('../../../assets/map/pointers/hunter-pointer.png')
       : require('../../../assets/map/pointers/runner-pointer.png');
 
-  // The pointer asset is 128x128 with the arrow graphic centered at y=47 (17px above PNG center).
-  // Translating down by 27% of size places the chevron arrow's visual centroid exactly at (0,0)
-  // so the arrow tip and body are concentric with the player GPS coordinates and tag radius ring.
-  const yOffset = Math.round(size * 0.27);
-
+  // Both pointer assets (128x128) have their visual centroid at (64, 64),
+  // so no vertical translation offset is needed to align with the GPS coordinate and tag ring.
   return (
     <View style={[styles.container, { width: size, height: size }, style]}>
       <Animated.View
@@ -94,7 +91,6 @@ export function AnimatedPlayerPointer({
           style={{
             width: size,
             height: size,
-            transform: [{ translateY: yOffset }],
           }}
           resizeMode="contain"
         />

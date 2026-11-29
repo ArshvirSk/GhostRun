@@ -48,15 +48,15 @@ export const OffScreenObjectiveReticles = memo(function OffScreenObjectiveReticl
 
   if (!ownFix || objectives.length === 0) return null;
 
-  // Screen center
+  // Screen optical center matching MapView camera padding ({ top: 120, bottom: 40 })
   const cx = width / 2;
-  const cy = height / 2;
+  const cy = height / 2 + 40;
 
-  // Inset boundary for clamping reticles to screen edges
-  const minX = 75;
-  const maxX = width - 75;
-  const minY = Math.max(insets.top, 16) + 290; // Below expanded top HUD, territory dominance bar, banners & event feeds
-  const maxY = height - Math.max(insets.bottom, 16) - 150; // Above bottom action bar & buttons
+  // Inset boundary for clamping reticles to screen edges below top HUD and above action dock
+  const minX = 80;
+  const maxX = width - 80;
+  const minY = Math.max(insets.top, 16) + 230;
+  const maxY = height - Math.max(insets.bottom, 16) - 155;
 
   const heading = userHeading !== null && userHeading !== undefined ? userHeading : 0;
 

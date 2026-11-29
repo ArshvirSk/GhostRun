@@ -5,9 +5,10 @@ import {
   TouchableOpacity,
   Image,
   Dimensions,
-  Platform,
+  Modal,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../ui/Text';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -35,6 +36,7 @@ export function PinpointViewfinder({
   onClose,
   onSubmitShot,
 }: PinpointViewfinderProps) {
+  const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
   const [ghostOpacity, setGhostOpacity] = useState<number>(0.5);
   const [capturing, setCapturing] = useState<boolean>(false);
@@ -60,7 +62,16 @@ export function PinpointViewfinder({
                   : 'NW';
 
   return (
-    <View style={styles.overlayContainer}>
+    <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
+      <View
+        style={[
+          styles.overlayContainer,
+          {
+            paddingTop: Math.max(insets.top, 16) + 4,
+            paddingBottom: Math.max(insets.bottom, 16) + 4,
+          },
+        ]}
+      >
       {/* 1. Header Bar */}
       <View style={styles.headerBar}>
         <View style={styles.roundBadge}>
@@ -137,9 +148,9 @@ export function PinpointViewfinder({
       {/* 4. Opacity Controls (hunt mode only) */}
       {mode === 'hunt' && (
         <View style={styles.opacitySelectorRow}>
-          <Text style={styles.opacityTitle}>GHOST OVERLAY</Text>
+          <Text style={styles.opacityTitle}>GHOST</Text>
           <View style={styles.opacityButtonGroup}>
-            {[0.25, 0.5, 0.75, 1.0].map((val) => (
+            {[0, 0.25, 0.5, 0.75, 1.0].map((val) => (
               <TouchableOpacity
                 key={val}
                 style={[
@@ -197,18 +208,16 @@ export function PinpointViewfinder({
         </TouchableOpacity>
       </View>
     </View>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   overlayContainer: {
-    ...StyleSheet.absoluteFill,
+    flex: 1,
     backgroundColor: '#090D14',
-    zIndex: 9999,
     flexDirection: 'column',
     justifyContent: 'space-between',
-    paddingTop: Platform.OS === 'ios' ? 44 : 24,
-    paddingBottom: 24,
   },
   headerBar: {
     flexDirection: 'row',
@@ -371,21 +380,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     marginTop: 8,
+    gap: 8,
   },
   opacityTitle: {
     fontFamily: 'SegoeUI-Bold',
-    fontSize: 11,
+    fontSize: 10,
     color: '#94A3B8',
-    letterSpacing: 0.8,
+    letterSpacing: 0.6,
   },
   opacityButtonGroup: {
     flexDirection: 'row',
-    gap: 6,
+    gap: 5,
   },
   opacityBtn: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 4,
     backgroundColor: '#1E293B',
