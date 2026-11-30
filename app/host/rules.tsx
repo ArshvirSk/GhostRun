@@ -102,14 +102,20 @@ export default function HostRulesScreen() {
         {/* Presets Selector (2 x 2 Grid) */}
         <Card variant="default" style={{ padding: spacing.md, marginBottom: spacing.lg }}>
           <View style={styles.presetsHeaderRow}>
-            <Text variant="label" style={{ color: colors.textMuted }}>
+            <Text
+              variant="label"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={{ color: colors.textMuted, flex: 1, flexShrink: 1, marginRight: 8 }}
+            >
               DIFFICULTY & PACE PRESETS
             </Text>
             {!activePreset && (
               <View
                 style={[
                   styles.customBadge,
-                  { backgroundColor: 'rgba(255, 184, 0, 0.15)', borderColor: colors.warning },
+                  { backgroundColor: 'rgba(255, 184, 0, 0.15)', borderColor: colors.warning, flexShrink: 0 },
                 ]}
               >
                 <Text style={{ color: colors.warning, fontSize: 10, fontWeight: '800' }}>
@@ -240,12 +246,18 @@ export default function HostRulesScreen() {
         {/* Mode-Specific Parameters (From Registry) */}
         {modeModule && modeModule.params.length > 0 && (
           <Card variant="default" style={{ padding: spacing.md, marginBottom: spacing.lg }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.xs }}>
-              <Text variant="label" style={{ color: colors.accent }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: spacing.xs }}>
+              <Text
+                variant="label"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
+                style={{ color: colors.accent, flex: 1, flexShrink: 1 }}
+              >
                 {modeModule.name.toUpperCase()} PARAMETERS
               </Text>
               {modeId === 'pinpoint' && (
-                <Text variant="mono" style={{ color: colors.textMuted, fontSize: 11 }}>
+                <Text variant="mono" style={{ color: colors.textMuted, fontSize: 11, flexShrink: 0 }}>
                   {modeParams.pinpoint?.total_rounds ?? 3} RDS • {modeParams.pinpoint?.round_duration_s ?? 180}S/RD
                 </Text>
               )}

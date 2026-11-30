@@ -840,7 +840,7 @@ export default function LobbyScreen() {
           </View>
         </View>
 
-        {/* Row 2: Unified Tactical Bar (Room Code, QR, Privacy, GPS) */}
+        {/* Row 2: Unified Tactical Bar (Room Code + icon-only utility buttons) */}
         <View style={styles.tacticalUtilityBar}>
           <Pressable
             onPress={() => void shareCode()}
@@ -850,33 +850,29 @@ export default function LobbyScreen() {
           >
             <Text numberOfLines={1} style={[styles.tacticalPillPrefix, { color: colors.textMuted }]}>CODE</Text>
             <Text numberOfLines={1} style={[styles.tacticalPillCode, { color: colors.accent }]}>{state.game.code}</Text>
-            <Ionicons name="share-outline" size={12} color={colors.accent} />
+            <Ionicons name="share-outline" size={14} color={colors.accent} />
           </Pressable>
 
           <Pressable
             onPress={() => setInviteModalVisible(true)}
             accessibilityRole="button"
             accessibilityLabel="Show QR invite"
-            style={[styles.tacticalCompactPill, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}
+            style={[styles.tacticalIconPill, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}
           >
-            <Ionicons name="qr-code-outline" size={13} color={colors.accent} />
-            <Text numberOfLines={1} style={[styles.tacticalPillText, { color: colors.text }]}>QR</Text>
+            <Ionicons name="qr-code-outline" size={16} color={colors.accent} />
           </Pressable>
 
           <Pressable
             onPress={handleTogglePrivacy}
-            style={[styles.tacticalPill, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}
+            style={[styles.tacticalIconPill, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}
             accessibilityRole="button"
             accessibilityLabel="Configure route privacy"
           >
             <Ionicons
               name={shareChoice === true ? 'eye-outline' : 'lock-closed-outline'}
-              size={12}
+              size={16}
               color={shareChoice === true ? colors.accent : colors.textMuted}
             />
-            <Text numberOfLines={1} style={[styles.tacticalPillText, { color: colors.textSecondary }]}>
-              {shareChoice === true ? 'Shared' : 'Private'}
-            </Text>
           </Pressable>
 
           <Pressable
@@ -884,24 +880,15 @@ export default function LobbyScreen() {
               setReadyCheckVisible(true);
               void handleRunDiagnostic();
             }}
-            style={[styles.tacticalCompactPill, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}
+            style={[styles.tacticalIconPill, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}
             accessibilityRole="button"
             accessibilityLabel="Check Sensors and GPS"
           >
             <Ionicons
               name={healthReport?.overall === 'healthy' ? 'radio' : 'radio-outline'}
-              size={12}
+              size={16}
               color={healthReport?.overall === 'healthy' ? colors.accent : colors.warning}
             />
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.tacticalPillText,
-                { color: healthReport?.overall === 'healthy' ? colors.accent : colors.textSecondary },
-              ]}
-            >
-              GPS
-            </Text>
           </Pressable>
         </View>
 
@@ -1976,43 +1963,27 @@ const styles = StyleSheet.create({
   tacticalUtilityBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
     marginBottom: 8,
   },
-  tacticalPill: {
-    flex: 0.95,
-    flexDirection: 'row',
+  tacticalIconPill: {
+    width: 40,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 7,
-    paddingHorizontal: 5,
     borderRadius: 10,
     borderWidth: 1,
-    gap: 4,
-    minHeight: 36,
   },
   tacticalCodePill: {
-    flex: 1.9,
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     paddingVertical: 7,
-    paddingHorizontal: 8,
+    paddingHorizontal: 12,
     borderRadius: 10,
     borderWidth: 1,
-    gap: 5,
-    minHeight: 36,
-  },
-  tacticalCompactPill: {
-    flex: 0.65,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 7,
-    paddingHorizontal: 4,
-    borderRadius: 10,
-    borderWidth: 1,
-    gap: 3,
+    gap: 8,
     minHeight: 36,
   },
   tacticalPillPrefix: {

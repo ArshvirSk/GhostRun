@@ -8,7 +8,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { bearingDeg, distanceM, type LngLat } from '../../lib/geo';
-import { Text } from '../../ui/Text';
 import { triggerHaptic } from '../../motion/haptics';
 
 export interface TacticalObjective {
@@ -105,7 +104,7 @@ export const OffScreenObjectiveReticles = memo(function OffScreenObjectiveReticl
               },
             ]}
           >
-            {/* Directional compass arrow */}
+            {/* Directional compass arrow + icon-only marker */}
             <View
               style={[
                 styles.arrowBox,
@@ -117,19 +116,7 @@ export const OffScreenObjectiveReticles = memo(function OffScreenObjectiveReticl
             >
               <Ionicons name="arrow-up" size={11} color={obj.color} />
             </View>
-
-            {/* Objective icon & title */}
-            <Ionicons name={obj.icon} size={12} color={obj.color} style={{ marginRight: 4 }} />
-            <Text style={[styles.reticleTitle, { color: '#F8FAFC' }]} numberOfLines={1}>
-              {obj.title}
-            </Text>
-
-            {/* Live distance readout */}
-            <View style={[styles.distPill, { backgroundColor: `${obj.color}18` }]}>
-              <Text style={[styles.distText, { color: obj.color }]}>
-                {formatMeters(dist)}
-              </Text>
-            </View>
+            <Ionicons name={obj.icon} size={15} color={obj.color} />
           </Pressable>
         );
       })}
@@ -142,43 +129,26 @@ const styles = StyleSheet.create({
     position: 'absolute',
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: 'rgba(11, 15, 23, 0.94)',
     borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 6,
-    paddingVertical: 4,
-    transform: [{ translateX: -68 }, { translateY: -14 }],
+    borderRadius: 16,
+    paddingHorizontal: 7,
+    paddingVertical: 5,
+    gap: 5,
+    transform: [{ translateX: -24 }, { translateY: -15 }],
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.5,
     shadowRadius: 5,
     elevation: 8,
     zIndex: 40,
-    maxWidth: 200,
   },
   arrowBox: {
     width: 16,
     height: 16,
-    borderRadius: 4,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 4,
-  },
-  reticleTitle: {
-    fontFamily: 'SegoeUI-Bold',
-    fontSize: 9,
-    letterSpacing: 0.2,
-    flexShrink: 1,
-    marginRight: 4,
-  },
-  distPill: {
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    borderRadius: 4,
-  },
-  distText: {
-    fontFamily: 'Archivo-Bold',
-    fontSize: 9,
-    letterSpacing: 0.2,
   },
 });

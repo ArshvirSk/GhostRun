@@ -415,23 +415,19 @@ export function TacticalRadarCanvas({
                 );
               })}
 
-              {/* Destination Icon Badge */}
+              {/* Destination Icon Badge (icon-only marker across modes) */}
               <View
                 style={[
                   styles.innerZoneBadge,
                   {
-                    left: px - 40,
-                    top: py - 28,
+                    left: px - 16,
+                    top: py - 16,
                     borderColor: z.color,
                     backgroundColor: 'rgba(7, 10, 16, 0.92)',
                   },
                 ]}
               >
-                <Ionicons name={z.icon} size={14} color={z.color} />
-                <View style={{ marginLeft: 4 }}>
-                  <Text style={[styles.innerZoneLabel, { color: z.color }]}>{z.label}</Text>
-                  <Text style={styles.innerZoneDist}>{formatDistance(distM)}</Text>
-                </View>
+                <Ionicons name={z.icon} size={16} color={z.color} />
               </View>
             </React.Fragment>
           );
@@ -663,23 +659,13 @@ const styles = StyleSheet.create({
   },
   innerZoneBadge: {
     position: 'absolute',
-    flexDirection: 'row',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    borderWidth: 1,
+    justifyContent: 'center',
+    borderWidth: 1.5,
     zIndex: 35,
-  },
-  innerZoneLabel: {
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 0.5,
-  },
-  innerZoneDist: {
-    color: '#E2E8F0',
-    fontSize: 8,
-    fontWeight: '700',
   },
   contactWrapper: {
     position: 'absolute',

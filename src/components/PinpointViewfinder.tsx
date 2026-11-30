@@ -155,24 +155,28 @@ export function PinpointViewfinder({
       {/* 4. Opacity Controls (hunt mode with verified photo only) */}
       {mode === 'hunt' && hasRealGhostPhoto && (
         <View style={styles.opacitySelectorRow}>
-          <Text style={styles.opacityTitle}>GHOST</Text>
+          <Text style={styles.opacityTitle}>GHOST OVERLAY</Text>
           <View style={styles.opacityButtonGroup}>
-            {[0, 0.25, 0.5, 0.75, 1.0].map((val) => (
+            {[
+              { value: 0, label: 'OFF' },
+              { value: 0.5, label: '50%' },
+              { value: 0.75, label: '75%' },
+            ].map((opt) => (
               <TouchableOpacity
-                key={val}
+                key={opt.label}
                 style={[
                   styles.opacityBtn,
-                  Math.abs(ghostOpacity - val) < 0.05 && styles.opacityBtnActive,
+                  Math.abs(ghostOpacity - opt.value) < 0.05 && styles.opacityBtnActive,
                 ]}
-                onPress={() => setGhostOpacity(val)}
+                onPress={() => setGhostOpacity(opt.value)}
               >
                 <Text
                   style={[
                     styles.opacityBtnText,
-                    Math.abs(ghostOpacity - val) < 0.05 && styles.opacityBtnTextActive,
+                    Math.abs(ghostOpacity - opt.value) < 0.05 && styles.opacityBtnTextActive,
                   ]}
                 >
-                  {Math.round(val * 100)}%
+                  {opt.label}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -387,27 +391,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     marginTop: 8,
-    gap: 8,
+    gap: 12,
   },
   opacityTitle: {
     fontFamily: 'SegoeUI-Bold',
     fontSize: 10,
     color: '#94A3B8',
-    letterSpacing: 0.6,
+    letterSpacing: 0.8,
   },
   opacityButtonGroup: {
     flexDirection: 'row',
-    gap: 5,
+    gap: 8,
   },
   opacityBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 4,
+    minWidth: 52,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 6,
     backgroundColor: '#1E293B',
     borderWidth: 1,
     borderColor: '#334155',
+    alignItems: 'center',
   },
   opacityBtnActive: {
     backgroundColor: '#00F0FF',

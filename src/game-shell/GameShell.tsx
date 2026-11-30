@@ -1453,7 +1453,7 @@ export function GameShell({ gameId }: GameShellProps) {
         onRetry={() => void startSharing()}
         sharing={sharing}
       />
-      <EventFeed events={state.events || []} maxEvents={2} />
+      <EventFeed events={state.events || []} maxEvents={1} serverNow={serverNow} />
     </>
   );
 
@@ -1765,8 +1765,12 @@ export function GameShell({ gameId }: GameShellProps) {
         </Pressable>
       )}
 
-      {/* Team Radio Floating Trigger (bottom-right, clears centered action bar) */}
-      {myRole !== 'spectator' && !sprintMode && (
+      {/* Team Radio Floating Trigger (squad chase modes only — excluded in Pinpoint, Ghost Duel, Assassin Ring & Spectators) */}
+      {myRole !== 'spectator' &&
+        !sprintMode &&
+        !isPinpoint &&
+        modeId !== 'ghost_duel' &&
+        modeId !== 'assassin_ring' && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open Team Radio"
@@ -1799,14 +1803,16 @@ export function GameShell({ gameId }: GameShellProps) {
       )}
 
       {/* Team Radio Sheet (NF-07 & NF-08) */}
-      <TeamRadioSheet
-        visible={radioVisible}
-        gameId={gameId}
-        myTeam={myRole === 'hunter' ? 'hunter' : 'runner'}
-        myUserId={selectMyPlayer(state)?.user_id}
-        onClose={() => setRadioVisible(false)}
-        onUnreadChange={(delta) => setUnreadRadioCount((c) => c + delta)}
-      />
+      {myRole !== 'spectator' && !isPinpoint && modeId !== 'ghost_duel' && modeId !== 'assassin_ring' && (
+        <TeamRadioSheet
+          visible={radioVisible}
+          gameId={gameId}
+          myTeam={myRole === 'hunter' ? 'hunter' : 'runner'}
+          myUserId={selectMyPlayer(state)?.user_id}
+          onClose={() => setRadioVisible(false)}
+          onUnreadChange={(delta) => setUnreadRadioCount((c) => c + delta)}
+        />
+      )}
 
       {/* Pinpoint Live Onion-Skin Camera Viewfinder */}
       {isPinpoint && activePinpointRound && (

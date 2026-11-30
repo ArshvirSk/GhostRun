@@ -51,7 +51,7 @@ export const PinpointTopWidget = memo(function PinpointTopWidget({
 
   const subStatus =
     phaseMode === 'scouting'
-      ? 'SNAP ANY LANDMARK PHOTO'
+      ? 'SNAP A LANDMARK'
       : nextClueInSec !== null && nextClueLabel
         ? `${nextClueLabel} IN ${formatMiniClock(nextClueInSec)}`
         : roundTitle.toUpperCase();
@@ -122,7 +122,7 @@ export const PinpointTargetThumbnailWidget = memo(function PinpointTargetThumbna
   };
 
   return (
-    <View style={styles.actionRow}>
+    <View style={[styles.actionRow, isScouting && styles.scoutOnlyRow]}>
       {!isScouting && Boolean(targetPhoto) && (
         <TouchableOpacity
           activeOpacity={0.85}
@@ -154,7 +154,8 @@ export const PinpointTargetThumbnailWidget = memo(function PinpointTargetThumbna
         onPress={handleOpenViewfinder}
         style={[
           styles.captureFab,
-          isScouting && { backgroundColor: waitingForRival ? '#334155' : '#00F0FF' },
+          isScouting && styles.scoutFab,
+          waitingForRival && styles.waitingFab,
         ]}
         accessibilityRole="button"
         accessibilityLabel={
@@ -167,10 +168,16 @@ export const PinpointTargetThumbnailWidget = memo(function PinpointTargetThumbna
       >
         <Ionicons
           name={waitingForRival ? 'hourglass-outline' : 'camera'}
-          size={16}
-          color={waitingForRival ? '#E2E8F0' : '#000000'}
+          size={17}
+          color={waitingForRival ? '#E2E8F0' : isScouting ? '#04121A' : '#000000'}
         />
-        <Text style={[styles.captureFabText, waitingForRival && { color: '#E2E8F0' }]}>
+        <Text
+          style={[
+            styles.captureFabText,
+            isScouting && styles.scoutFabText,
+            waitingForRival && { color: '#E2E8F0' },
+          ]}
+        >
           {waitingForRival
             ? 'WAITING FOR RIVAL...'
             : isScouting
@@ -375,25 +382,30 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     backgroundColor: '#0F172A',
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#1E293B',
     paddingHorizontal: 10,
     paddingVertical: 6,
+    overflow: 'hidden',
   },
   badgeLeft: {
     alignItems: 'flex-start',
-    minWidth: 48,
+    minWidth: 40,
+    flexShrink: 0,
   },
   badgeCenter: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
   },
   badgeRight: {
     alignItems: 'flex-end',
-    minWidth: 56,
+    minWidth: 44,
+    flexShrink: 0,
   },
   badgeLabel: {
     fontFamily: 'SegoeUI-Bold',
@@ -436,6 +448,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 14,
   },
+  scoutOnlyRow: {
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+  },
   thumbnailContainer: {
     width: 58,
     height: 58,
@@ -467,17 +485,42 @@ const styles = StyleSheet.create({
   captureFab: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: '#C8FF00',
     paddingHorizontal: 14,
     paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: 10,
     gap: 6,
+  },
+  scoutFab: {
+    backgroundColor: '#00F0FF',
+    minWidth: 210,
+    height: 48,
+    paddingHorizontal: 20,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+    elevation: 6,
+    shadowColor: '#00F0FF',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+  },
+  waitingFab: {
+    backgroundColor: '#334155',
+    borderColor: '#475569',
+    shadowOpacity: 0,
   },
   captureFabText: {
     fontFamily: 'Archivo-Black',
     fontSize: 11,
     color: '#000000',
     letterSpacing: 0.8,
+  },
+  scoutFabText: {
+    fontSize: 12,
+    color: '#04121A',
+    letterSpacing: 1,
   },
   sonarAuraBorder: {
     position: 'absolute',

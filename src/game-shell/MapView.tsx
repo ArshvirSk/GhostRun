@@ -158,11 +158,6 @@ export const MapView = memo(function MapView({
     };
   }, [target]);
 
-  const tagRing = useMemo(() => {
-    if (!ownFix || !tagRadiusM) return null;
-    return circleRing(ownFix, tagRadiusM);
-  }, [ownFix, tagRadiusM]);
-
   const teammatesData = useMemo<PointCollection>(() => {
     return {
       type: 'FeatureCollection',
@@ -255,22 +250,6 @@ export const MapView = memo(function MapView({
             paint={{ 'line-color': colors.heatCold, 'line-width': 2, 'line-dasharray': [2, 2] }}
           />
         </GeoJSONSource>
-
-        {/* Tag radius */}
-        {tagRing && (
-          <GeoJSONSource id="tag-radius" data={tagRing}>
-            <Layer
-              id="tag-radius-fill"
-              type="fill"
-              paint={{ 'fill-color': colors.danger, 'fill-opacity': 0.05 }}
-            />
-            <Layer
-              id="tag-radius-line"
-              type="line"
-              paint={{ 'line-color': colors.danger, 'line-width': 1.5, 'line-dasharray': [2, 2] }}
-            />
-          </GeoJSONSource>
-        )}
 
         {/* Secret Target (if visible) */}
         {targetRing && (

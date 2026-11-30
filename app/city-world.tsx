@@ -317,7 +317,12 @@ export default function CityWorldScreen() {
 
         <View style={[styles.headerPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Text style={styles.headerEyebrow}>CITY WORLD // ZERO-LOBBY</Text>
-          <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>
+          <Text
+            style={[styles.headerTitle, { color: colors.text }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.82}
+          >
             {worldState?.my_crew ? `CREW: ${worldState.my_crew.name}` : 'DAILY BOUNTIES & TURF'}
           </Text>
         </View>
@@ -341,7 +346,7 @@ export default function CityWorldScreen() {
 
       {/* Claim Result Toast Banner */}
       {claimBanner && (
-        <View style={[styles.claimToast, { top: Math.max(insets.top, 12) + 70 }]}>
+        <View style={[styles.claimToast, { top: Math.max(insets.top, 12) + 58 }]}>
           <View style={{ flex: 1 }}>
             <Text style={styles.claimToastTitle}>
               BOUNTY CLAIMED // +{claimBanner.score} PTS (+{claimBanner.echoPts} ECHO)
@@ -369,10 +374,10 @@ export default function CityWorldScreen() {
         ]}
       >
         <View style={styles.deckHeaderRow}>
-          <Text style={[styles.deckTitle, { flex: 1 }]} numberOfLines={1}>
+          <Text style={[styles.deckTitle, { flex: 1, flexShrink: 1 }]} numberOfLines={1}>
             TODAY&apos;S BOUNTIES ({bounties.filter((b) => Boolean(b.my_claim)).length}/{bounties.length})
           </Text>
-          <Text style={styles.deckMeta}>
+          <Text style={styles.deckMeta} numberOfLines={1}>
             {worldState?.turf_zones.length ?? 0} TURF HEX
           </Text>
         </View>
@@ -494,19 +499,20 @@ const styles = StyleSheet.create({
     zIndex: 20,
   },
   backBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 10,
+    width: 46,
+    height: 46,
+    borderRadius: 12,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerPill: {
     flex: 1,
-    borderRadius: 10,
+    height: 46,
+    borderRadius: 12,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
   },
   headerEyebrow: {
     fontFamily: 'Archivo-Bold',
@@ -560,6 +566,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
     marginBottom: 10,
   },
   deckTitle: {
@@ -573,6 +580,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: '#94A3B8',
     letterSpacing: 0.6,
+    flexShrink: 0,
   },
   loadingBox: {
     alignItems: 'center',
@@ -584,7 +592,8 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   bountyCard: {
-    width: 225,
+    width: 236,
+    height: 74,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -622,13 +631,13 @@ const styles = StyleSheet.create({
     color: '#C8FF00',
   },
   huntBtn: {
+    height: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     backgroundColor: '#C8FF00',
-    borderRadius: 10,
-    paddingVertical: 13,
+    borderRadius: 12,
   },
   huntBtnText: {
     fontFamily: 'Archivo-Bold',
