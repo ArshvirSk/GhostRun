@@ -410,7 +410,13 @@ export default function CityWorldScreen() {
                       },
                     ]}
                   >
-                    <Image source={{ uri: b.photo_url }} style={styles.bountyThumb} resizeMode="cover" />
+                    {b.photo_url?.startsWith('http') || b.photo_url?.startsWith('file://') ? (
+                      <Image source={{ uri: b.photo_url }} style={styles.bountyThumb} resizeMode="cover" />
+                    ) : (
+                      <View style={[styles.bountyThumb, { backgroundColor: '#0B1324', alignItems: 'center', justifyContent: 'center' }]}>
+                        <Ionicons name="location" size={22} color="#00F0FF" />
+                      </View>
+                    )}
                     <View style={styles.bountyInfo}>
                       <Text style={styles.bountyTitle} numberOfLines={1}>
                         {b.title}

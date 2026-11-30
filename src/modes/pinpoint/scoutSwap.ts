@@ -19,8 +19,7 @@ export interface ScoutedDrop {
   scoutedAtMs: number;
 }
 
-const DEFAULT_OPPONENT_SCOUT_PHOTO =
-  'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=600&q=80';
+const DEFAULT_OPPONENT_SCOUT_PHOTO = 'geo://map-pin';
 
 /**
  * Generates an opponent team's scouted target inside the arena boundary

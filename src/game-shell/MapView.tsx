@@ -30,6 +30,7 @@ interface MapViewProps {
   isMapLocked?: boolean;
   userHeading?: number | null;
   role?: Role;
+  zoomLevel?: number;
 }
 
 export const MapView = memo(function MapView({
@@ -45,18 +46,37 @@ export const MapView = memo(function MapView({
   isMapLocked = false,
   userHeading = null,
   role = 'runner',
+  zoomLevel = 16,
 }: MapViewProps) {
   const { colors, isDark } = useTheme();
   const cameraRef = useRef<CameraRef>(null);
   const lastCameraCenterRef = useRef<[number, number] | null>(null);
   const currentBearingRef = useRef<number>(0);
+  const lastZoomRef = useRef<number>(zoomLevel);
   const lastUpdateTimeRef = useRef<number>(0);
 
   // Centered Operative Heading-Up Lock:
   // The centered operative remains fixed pointing UP (12 o'clock) while the map smoothly rotates
   // and follows beneath the player. Uses angular and spatial deadbands to eliminate sensor jitter.
   useEffect(() => {
-    if (!ownFix || !cameraRef.current) return;
+    if (!cameraRef.current) return;
+
+    const zoomChanged = Math.abs(zoomLevel - lastZoomRef.current) >= 0.05;
+
+    // Allow + / - zoom buttons to resize map even before GPS fix locks
+    if (!ownFix) {
+      if (zoomChanged) {
+        lastZoomRef.current = zoomLevel;
+        cameraRef.current.easeTo({
+          center: [area.longitude, area.latitude],
+          zoom: zoomLevel,
+          padding: { top: 120, bottom: 40, left: 0, right: 0 },
+          duration: 180,
+          easing: 'linear',
+        });
+      }
+      return;
+    }
 
     const now = Date.now();
     const targetHeading = userHeading !== null && userHeading !== undefined ? userHeading : 0;
@@ -79,17 +99,18 @@ export const MapView = memo(function MapView({
     // 2. Spatial deadband: ignore GPS micro-wander < 1.5 meters when stationary
     const shouldPan = distMoved >= 1.5;
 
-    // If neither threshold is crossed, keep camera completely frozen (rock solid on table)
-    if (!shouldRotate && !shouldPan && lastCameraCenterRef.current !== null) {
+    // If neither threshold is crossed and zoom unchanged, keep camera frozen (rock solid on table)
+    if (!shouldRotate && !shouldPan && !zoomChanged && lastCameraCenterRef.current !== null) {
       return;
     }
 
-    // Rate-limit camera easeTo calls to at most once per 75ms for high-responsiveness real-time tracking
-    if (now - lastUpdateTimeRef.current < 75 && lastCameraCenterRef.current !== null) {
+    // Rate-limit camera easeTo calls unless user tapped +/- zoom
+    if (!zoomChanged && now - lastUpdateTimeRef.current < 75 && lastCameraCenterRef.current !== null) {
       return;
     }
 
     lastUpdateTimeRef.current = now;
+    lastZoomRef.current = zoomLevel;
 
     const nextBearing = shouldRotate
       ? currentBearingRef.current + angleDelta
@@ -104,12 +125,12 @@ export const MapView = memo(function MapView({
     cameraRef.current.easeTo({
       center: nextCenter,
       bearing: nextBearing,
-      zoom: 16.5,
+      zoom: zoomLevel,
       padding: { top: 120, bottom: 40, left: 0, right: 0 },
-      duration: 100,
+      duration: zoomChanged ? 180 : 100,
       easing: 'linear',
     });
-  }, [ownFix, userHeading]);
+  }, [ownFix, userHeading, zoomLevel, area.longitude, area.latitude]);
   // Memoized GeoJSON features
   const areaRing = useMemo(() => {
     return circleRing({ longitude: area.longitude, latitude: area.latitude }, area.radius_m);
@@ -197,7 +218,7 @@ export const MapView = memo(function MapView({
   }, [ownFix]);
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents={isMapLocked ? 'none' : 'auto'}>
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <MapLibreMap
         attribution={false}
         compass={false}
@@ -209,7 +230,7 @@ export const MapView = memo(function MapView({
         touchRotate={false}
         touchPitch={false}
         mapStyle={isDark ? DARK_MAP_STYLE : DAY_MAP_STYLE}
-        onPress={isMapLocked ? undefined : onPressMap}
+        onPress={undefined}
         style={StyleSheet.absoluteFill}
       >
         <Camera

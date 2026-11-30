@@ -108,6 +108,12 @@ export const PinpointTargetThumbnailWidget = memo(function PinpointTargetThumbna
   const totalRounds = pp.total_rounds ?? 3;
   const roundTitle = (pp.round_title as string | null) ?? `Landmark Objective ${roundNum}`;
   const clueLevel = pp.clues_unlocked ?? 0;
+  const hasRealPhoto = Boolean(
+    targetPhoto &&
+      (targetPhoto.startsWith('https://') ||
+        targetPhoto.startsWith('http://') ||
+        targetPhoto.startsWith('file://'))
+  );
 
   const handleOpenViewfinder = () => {
     if (waitingForRival) return;
@@ -123,11 +129,21 @@ export const PinpointTargetThumbnailWidget = memo(function PinpointTargetThumbna
           onPress={() => setPreviewOpen(true)}
           style={styles.thumbnailContainer}
           accessibilityRole="button"
-          accessibilityLabel="Inspect full-size target reference photo"
+          accessibilityLabel={
+            hasRealPhoto
+              ? 'Inspect full-size target reference photo'
+              : 'Inspect target OSM landmark details'
+          }
         >
-          <Image source={{ uri: targetPhoto }} style={styles.targetImage} resizeMode="cover" />
+          {hasRealPhoto ? (
+            <Image source={{ uri: targetPhoto }} style={styles.targetImage} resizeMode="cover" />
+          ) : (
+            <View style={styles.noPhotoThumb}>
+              <Ionicons name="location" size={22} color="#00F0FF" />
+            </View>
+          )}
           <View style={styles.thumbnailLabel}>
-            <Text style={styles.thumbnailLabelText}>INSPECT</Text>
+            <Text style={styles.thumbnailLabelText}>{hasRealPhoto ? 'INSPECT' : 'MAP PIN'}</Text>
           </View>
         </TouchableOpacity>
       )}
@@ -200,7 +216,17 @@ export const PinpointTargetThumbnailWidget = memo(function PinpointTargetThumbna
                 </Pressable>
               </View>
 
-              <Image source={{ uri: targetPhoto }} style={styles.previewImage} resizeMode="cover" />
+              {hasRealPhoto ? (
+                <Image source={{ uri: targetPhoto }} style={styles.previewImage} resizeMode="cover" />
+              ) : (
+                <View style={styles.noPhotoPreview}>
+                  <Ionicons name="compass-outline" size={44} color="#00F0FF" />
+                  <Text style={styles.noPhotoPreviewTitle}>REAL OSM LOCATION PIN</Text>
+                  <Text style={styles.noPhotoPreviewSub}>
+                    No public street photo exists for {roundTitle} in open databases. Use the live sonar, sector quadrant, and azimuth clues to reach this spot and snap your capture.
+                  </Text>
+                </View>
+              )}
 
               <View style={styles.previewHintBox}>
                 <Ionicons name="compass-outline" size={16} color="#00F0FF" />
@@ -506,6 +532,37 @@ const styles = StyleSheet.create({
     height: 320,
     borderRadius: 10,
     backgroundColor: '#1E293B',
+  },
+  noPhotoThumb: {
+    flex: 1,
+    backgroundColor: '#0B1324',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingBottom: 10,
+  },
+  noPhotoPreview: {
+    width: '100%',
+    minHeight: 200,
+    borderRadius: 10,
+    backgroundColor: '#0B1324',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+    gap: 10,
+  },
+  noPhotoPreviewTitle: {
+    fontFamily: 'Archivo-Bold',
+    fontSize: 13,
+    color: '#00F0FF',
+    letterSpacing: 1,
+  },
+  noPhotoPreviewSub: {
+    fontSize: 12,
+    color: '#94A3B8',
+    textAlign: 'center',
+    lineHeight: 18,
   },
   previewHintBox: {
     flexDirection: 'row',

@@ -267,6 +267,13 @@ export default function HostRulesScreen() {
                 />
               );
             })}
+            {modeId === 'pinpoint' && (modeParams.pinpoint?.photo_source ?? 'scout_and_swap') === 'map_poi' && (
+              <View style={{ marginTop: spacing.xs, padding: 10, borderRadius: 8, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.borderDark }}>
+                <Text variant="caption" style={{ color: colors.textMuted, lineHeight: 16 }}>
+                  Auto-Drop uses real OpenStreetMap, Wikipedia &amp; Wikimedia landmarks in your zone. Residential streets without public photos drop as OSM location pins — use Method A (Scout &amp; Swap) or Method B (Host Pre-Drop) for custom camera targets anywhere.
+                </Text>
+              </View>
+            )}
           </Card>
         )}
 

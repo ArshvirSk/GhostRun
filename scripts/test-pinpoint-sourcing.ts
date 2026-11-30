@@ -4,6 +4,9 @@ import {
   parseOverpassPoiElements,
   selectSpacedPois,
   fetchWikimediaGeoPois,
+  fetchPhotonRealPlaces,
+  resolveVerifiedPoiPhotoUrl,
+  NO_PUBLIC_PHOTO_SENTINEL,
   type OverpassElement,
 } from '../src/modes/pinpoint/poiEngine';
 import { buildPinpointRoundsFromParams } from '../src/modes/pinpoint/liveHelpers';
@@ -167,14 +170,17 @@ async function runTests() {
     assert.strictEqual(fb.length, 3);
     for (const r of fb) {
       assert.ok(
-        !r.targetPhotoUrl.includes('1541872703') && !r.targetPhotoUrl.includes('1508873696983'),
-        `Fallback round URL must not use retired photo: ${r.targetPhotoUrl}`
+        !r.targetPhotoUrl.includes('unsplash.com'),
+        `Fallback round URL must never fabricate Unsplash stock photos: ${r.targetPhotoUrl}`
       );
+      assert.strictEqual(r.targetPhotoUrl, NO_PUBLIC_PHOTO_SENTINEL);
       const dist = distanceM({ latitude: centerLat, longitude: centerLng }, { latitude: r.latitude, longitude: r.longitude });
       assert.ok(dist <= radiusM);
     }
     assert.strictEqual(typeof fetchWikimediaGeoPois, 'function');
-    console.log('PASS Test 6: Pinpoint fallback imagery valid and geofenced');
+    assert.strictEqual(typeof fetchPhotonRealPlaces, 'function');
+    assert.strictEqual(typeof resolveVerifiedPoiPhotoUrl, 'function');
+    console.log('PASS Test 6: Pinpoint fallback avoids fake stock photos and stays geofenced');
   }
 
   console.log('\nAll 6 Pinpoint Method A & Method C test suites passed cleanly!');

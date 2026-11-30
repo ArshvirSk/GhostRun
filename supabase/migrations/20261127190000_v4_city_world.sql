@@ -201,7 +201,7 @@ begin
         v_sector,
         v_idx,
         coalesce(nullif(v_item->>'title', ''), 'City Landmark #' || v_idx),
-        coalesce(nullif(v_item->>'targetPhotoUrl', ''), 'https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=600&q=80'),
+        coalesce(nullif(v_item->>'targetPhotoUrl', ''), 'geo://map-pin'),
         extensions.st_setsrid(
           extensions.st_makepoint(
             coalesce((v_item->>'longitude')::double precision, p_lng),

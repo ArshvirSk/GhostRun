@@ -165,6 +165,7 @@ export function GameShell({ gameId }: GameShellProps) {
   const [radioVisible, setRadioVisible] = useState(false);
   const [unreadRadioCount, setUnreadRadioCount] = useState(0);
   const [sprintMode, setSprintMode] = useState(false);
+  const [mapZoom, setMapZoom] = useState(16.0);
 
   // Location state
   const [sharing, setSharing] = useState<SharingState>('idle');
@@ -1504,12 +1505,7 @@ export function GameShell({ gameId }: GameShellProps) {
         <MapView
           area={state.game.area}
           modeLayers={mapLayerWidgets}
-          onPressMap={() => {
-            if (!isCompact && !isMapLocked) {
-              LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-              setIsCompact(true);
-            }
-          }}
+          onPressMap={undefined}
           ownFix={ownFix}
           pings={pings}
           tagRadiusM={state.game.tag_radius_m || 20}
@@ -1519,6 +1515,7 @@ export function GameShell({ gameId }: GameShellProps) {
           isMapLocked={isMapLocked}
           userHeading={userHeading}
           role={myRole}
+          zoomLevel={mapZoom}
         />
       )}
 
@@ -1709,6 +1706,43 @@ export function GameShell({ gameId }: GameShellProps) {
         visible={checkinVisible && !sosVisible && !pinpointViewfinderOpen && !pinpointLastResult}
       />
 
+      {/* Map Zoom Controls (+/- is the only map interaction) */}
+      {!isBlackoutMode && !showHeadStartMiniMap && !sprintMode && (
+        <View
+          style={[
+            styles.zoomDock,
+            {
+              backgroundColor: colors.surfaceElevated,
+              borderColor: colors.borderDark,
+            },
+          ]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Zoom in map"
+            onPress={() => {
+              triggerHaptic('buttonTap');
+              setMapZoom((z) => Math.min(19.0, Math.round((z + 0.75) * 100) / 100));
+            }}
+            style={styles.zoomBtn}
+          >
+            <Ionicons name="add" size={20} color={colors.text} />
+          </Pressable>
+          <View style={[styles.zoomDivider, { backgroundColor: colors.borderDark }]} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Zoom out map"
+            onPress={() => {
+              triggerHaptic('buttonTap');
+              setMapZoom((z) => Math.max(13.0, Math.round((z - 0.75) * 100) / 100));
+            }}
+            style={styles.zoomBtn}
+          >
+            <Ionicons name="remove" size={20} color={colors.text} />
+          </Pressable>
+        </View>
+      )}
+
       {/* Emergency SOS Corner Trigger (bottom-left, clears centered action bar) */}
       {!sprintMode && (
         <Pressable
@@ -1859,6 +1893,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
+  },
+  zoomDock: {
+    position: 'absolute',
+    right: 14,
+    top: '50%',
+    marginTop: -44,
+    width: 42,
+    borderRadius: 12,
+    borderWidth: 1,
+    overflow: 'hidden',
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.35,
+    shadowRadius: 4,
+    zIndex: 45,
+  },
+  zoomBtn: {
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zoomDivider: {
+    height: 1,
+    width: '100%',
   },
   sosFab: {
     position: 'absolute',

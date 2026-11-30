@@ -11,8 +11,7 @@ export interface AnimatedPlayerPointerProps {
 
 /**
  * AnimatedPlayerPointer
- * Directional tactical heading chevron that smoothly rotates with device gyro/compass
- * and features a gentle breathing vision cone emission.
+ * Directional tactical heading arrow (no vision cone) that smoothly rotates with device gyro/compass.
  */
 export function AnimatedPlayerPointer({
   role = 'runner',
@@ -22,7 +21,6 @@ export function AnimatedPlayerPointer({
 }: AnimatedPlayerPointerProps): React.JSX.Element {
   const reducedMotion = useReducedMotion();
   const animatedHeading = useRef(new Animated.Value(heading)).current;
-  const pulseAnim = useRef(new Animated.Value(0)).current;
 
   // Smooth rotation when heading updates
   useEffect(() => {
@@ -34,39 +32,9 @@ export function AnimatedPlayerPointer({
     }).start();
   }, [heading, reducedMotion, animatedHeading]);
 
-  // Breathing forward vision cone
-  useEffect(() => {
-    if (reducedMotion) return;
-
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1,
-          duration: 1200,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 0,
-          duration: 1200,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-      ])
-    );
-
-    loop.start();
-    return () => loop.stop();
-  }, [reducedMotion, pulseAnim]);
-
   const rotation = animatedHeading.interpolate({
     inputRange: [0, 360],
     outputRange: ['0deg', '360deg'],
-  });
-
-  const coneOpacity = pulseAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.85, 1.0],
   });
 
   const imageSource =
@@ -74,8 +42,7 @@ export function AnimatedPlayerPointer({
       ? require('../../../assets/map/pointers/hunter-pointer.png')
       : require('../../../assets/map/pointers/runner-pointer.png');
 
-  // Both pointer assets (128x128) have their visual centroid at (64, 64),
-  // so no vertical translation offset is needed to align with the GPS coordinate and tag ring.
+  // Both pointer assets (128x128) are centered at (64, 64) with no vision cone.
   return (
     <View style={[styles.container, { width: size, height: size }, style]}>
       <Animated.View
@@ -83,7 +50,6 @@ export function AnimatedPlayerPointer({
           width: size,
           height: size,
           transform: [{ rotate: rotation }],
-          opacity: reducedMotion ? 1 : coneOpacity,
         }}
       >
         <Image

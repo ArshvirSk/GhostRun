@@ -62,9 +62,10 @@ async function runTests() {
     });
 
     assert.strictEqual(rounds.length, 3);
-    assert.ok(rounds[0].targetPhotoUrl.startsWith('https://'));
+    assert.strictEqual(rounds[0].targetPhotoUrl, 'geo://map-pin');
+    assert.strictEqual(rounds[0].hasRealPhoto, false);
     assert.strictEqual(rounds[2].roundNumber, 3);
-    console.log('PASS Test 2: Fallback round generator produces 3 valid in-bounds landmarks');
+    console.log('PASS Test 2: Fallback round generator produces 3 honest geo-pin sector markers without fake stock URLs');
   }
 
   // Test 3: Sector Quadrant Polygon GeoJSON Bounds (NW, NE, SW, SE)

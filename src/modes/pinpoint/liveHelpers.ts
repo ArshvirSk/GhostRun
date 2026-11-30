@@ -12,21 +12,18 @@ export interface LivePinpointRound {
   roundNumber: number;
   title: string;
   targetPhotoUrl: string;
+  hasRealPhoto?: boolean;
   latitude: number;
   longitude: number;
   heading: number;
   durationSec: number;
 }
 
-const DEFAULT_FALLBACK_PHOTOS = [
-  'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80',
-  'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=800&q=80',
-  'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=800&q=80',
-];
+const NO_PUBLIC_PHOTO = 'geo://map-pin';
 
 /**
  * Resolves live Pinpoint rounds from host drops or generates deterministic
- * fallback landmarks inside the arena boundary when running offline/simulated.
+ * geofenced sector pins when offline or waiting for live map POI resolution.
  */
 export function buildPinpointRoundsFromParams(params: {
   centerLat: number;
@@ -42,28 +39,26 @@ export function buildPinpointRoundsFromParams(params: {
     : undefined;
 
   if (hostDrops && hostDrops.length > 0) {
-    return hostDrops.slice(0, totalRounds).map((d, idx) => ({
-      id: d.id || `round-${idx + 1}`,
-      roundNumber: d.roundNumber || idx + 1,
-      title: d.title || `Landmark Drop ${idx + 1}`,
-      targetPhotoUrl: d.photoUrl || DEFAULT_FALLBACK_PHOTOS[idx % DEFAULT_FALLBACK_PHOTOS.length],
-      latitude: d.latitude,
-      longitude: d.longitude,
-      heading: d.heading ?? 0,
-      durationSec,
-    }));
+    return hostDrops.slice(0, totalRounds).map((d, idx) => {
+      const hasReal = Boolean(d.photoUrl && d.photoUrl.startsWith('http'));
+      return {
+        id: d.id || `round-${idx + 1}`,
+        roundNumber: d.roundNumber || idx + 1,
+        title: d.title || `Landmark Drop ${idx + 1}`,
+        targetPhotoUrl: d.photoUrl || NO_PUBLIC_PHOTO,
+        hasRealPhoto: hasReal,
+        latitude: d.latitude,
+        longitude: d.longitude,
+        heading: d.heading ?? 0,
+        durationSec,
+      };
+    });
   }
 
-  // Fallback radial distribution inside 55% of arena radius
+  // Fallback radial distribution inside 55% of arena radius (honest sector labels, no fake stock photos)
   const safeOffsetM = Math.min(params.radiusM * 0.55, 220);
   const cosLat = Math.max(0.2, Math.cos((params.centerLat * Math.PI) / 180));
-  const defaultTitles = [
-    'Main Plaza Fountain',
-    'North Trail Pavilion',
-    'Stone Arch Bridge',
-    'Historic Clock Tower',
-    'Overlook Terrace',
-  ];
+  const sectorLabels = ['NE Sector Pin', 'SE Sector Pin', 'SW Sector Pin', 'NW Sector Pin', 'Center Sector Pin'];
 
   const rounds: LivePinpointRound[] = [];
   for (let i = 0; i < totalRounds; i++) {
@@ -73,8 +68,9 @@ export function buildPinpointRoundsFromParams(params: {
     rounds.push({
       id: `sim-round-${i + 1}`,
       roundNumber: i + 1,
-      title: defaultTitles[i % defaultTitles.length],
-      targetPhotoUrl: DEFAULT_FALLBACK_PHOTOS[i % DEFAULT_FALLBACK_PHOTOS.length],
+      title: sectorLabels[i % sectorLabels.length],
+      targetPhotoUrl: NO_PUBLIC_PHOTO,
+      hasRealPhoto: false,
       latitude: params.centerLat + dLat,
       longitude: params.centerLng + dLng,
       heading: (i * 90 + 45) % 360,

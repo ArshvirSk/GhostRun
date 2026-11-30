@@ -42,6 +42,13 @@ export function PinpointViewfinder({
   const [capturing, setCapturing] = useState<boolean>(false);
   const cameraRef = useRef<CameraView>(null);
 
+  const hasRealGhostPhoto = Boolean(
+    targetPhotoUrl &&
+      (targetPhotoUrl.startsWith('https://') ||
+        targetPhotoUrl.startsWith('http://') ||
+        targetPhotoUrl.startsWith('file://'))
+  );
+
   if (!visible) return null;
 
   const cardinal =
@@ -107,8 +114,8 @@ export function PinpointViewfinder({
           </View>
         )}
 
-        {/* Semi-transparent onion skin ghost image (hunt mode only) */}
-        {mode === 'hunt' && Boolean(targetPhotoUrl) && (
+        {/* Semi-transparent onion skin ghost image (hunt mode with verified photo only) */}
+        {mode === 'hunt' && hasRealGhostPhoto && (
           <Image
             source={{ uri: targetPhotoUrl }}
             style={[styles.ghostImage, { opacity: ghostOpacity }]}
@@ -145,8 +152,8 @@ export function PinpointViewfinder({
         </View>
       </View>
 
-      {/* 4. Opacity Controls (hunt mode only) */}
-      {mode === 'hunt' && (
+      {/* 4. Opacity Controls (hunt mode with verified photo only) */}
+      {mode === 'hunt' && hasRealGhostPhoto && (
         <View style={styles.opacitySelectorRow}>
           <Text style={styles.opacityTitle}>GHOST</Text>
           <View style={styles.opacityButtonGroup}>

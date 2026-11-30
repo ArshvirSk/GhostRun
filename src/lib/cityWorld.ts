@@ -45,7 +45,7 @@ export async function fetchCityWorldState(
       const seeds = await fetchMapPoiRounds({
         centerLat: lat,
         centerLng: lng,
-        radiusM: 700,
+        radiusM: 1500,
         totalRounds: 3,
         roundDurationSec: 180,
       });

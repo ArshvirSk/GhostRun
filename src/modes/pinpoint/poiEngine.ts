@@ -28,27 +28,17 @@ export interface ParsedPoiCandidate {
   tags?: Record<string, string>;
 }
 
-const POI_CATEGORY_PHOTOS: Record<ParsedPoiCandidate['category'], string> = {
-  historic:
-    'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80',
-  leisure:
-    'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=800&q=80',
-  tourism:
-    'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=800&q=80',
-  amenity:
-    'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=800&q=80',
-  bridge:
-    'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=800&q=80',
-};
+export const NO_PUBLIC_PHOTO_SENTINEL = 'geo://map-pin';
 
 const OVERPASS_ENDPOINTS = [
-  'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
-  'https://overpass.private.coffee/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass-api.de/api/interpreter',
 ];
 
 const GEO_FETCH_HEADERS = {
-  'User-Agent': 'GhostRun/1.0 (https://ghostrun.app)',
+  Accept: 'application/json, */*',
+  'User-Agent': 'GhostRun/3.0 (Android; Outdoor Tag Game)',
 };
 
 /**
@@ -60,12 +50,14 @@ export function buildOverpassPoiQuery(
   radiusMeters: number
 ): string {
   const safeRadius = Math.min(750, Math.max(100, Math.round(radiusMeters)));
-  return `[out:json][timeout:4];
+  return `[out:json][timeout:10];
 (
   nwr["historic"](around:${safeRadius},${centerLat},${centerLng});
-  nwr["tourism"~"artwork|attraction|viewpoint"](around:${safeRadius},${centerLat},${centerLng});
-  nwr["leisure"~"pavilion|bandstand|picnic_table|gazebo"](around:${safeRadius},${centerLat},${centerLng});
+  nwr["tourism"~"artwork|attraction|viewpoint|museum|monument"](around:${safeRadius},${centerLat},${centerLng});
+  nwr["leisure"~"pavilion|bandstand|picnic_table|gazebo|park|garden|playground|sports_centre"]["name"](around:${safeRadius},${centerLat},${centerLng});
+  nwr["amenity"~"fountain|clock|place_of_worship|community_centre|library|school|hospital"]["name"](around:${safeRadius},${centerLat},${centerLng});
   nwr["amenity"~"fountain|clock"](around:${safeRadius},${centerLat},${centerLng});
+  nwr["railway"~"station|halt|subway_entrance"]["name"](around:${safeRadius},${centerLat},${centerLng});
   nwr["bridge"="yes"]["highway"~"footway|path|pedestrian"](around:${safeRadius},${centerLat},${centerLng});
 );
 out center 40;`;
@@ -176,11 +168,130 @@ export function selectSpacedPois(
 }
 
 /**
- * Resolves a real outdoor photograph for an OSM POI from OSM tags (`image`,
- * `wikimedia_commons`, `wikipedia`) or Wikimedia Commons Geosearch (no API key
- * required), falling back to category stock imagery only if none exist.
+ * Queries real nearby OSM places/landmarks via Photon (komoot.io) when Overpass
+ * is at capacity or lacks POIs in residential neighborhoods.
  */
-export async function resolvePoiPhotoUrl(poi: ParsedPoiCandidate): Promise<string> {
+export async function fetchPhotonRealPlaces(params: {
+  centerLat: number;
+  centerLng: number;
+  radiusM: number;
+}): Promise<ParsedPoiCandidate[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7000);
+  try {
+    const radiusKm = Math.max(0.2, Math.min(2.0, params.radiusM / 1000));
+    const url =
+      `https://photon.komoot.io/reverse?lat=${params.centerLat}&lon=${params.centerLng}` +
+      `&radius=${radiusKm.toFixed(2)}&limit=25`;
+    const res = await fetch(url, { signal: controller.signal, headers: GEO_FETCH_HEADERS });
+    if (!res.ok) return [];
+    const json = (await res.json()) as {
+      features?: Array<{
+        geometry?: { coordinates?: [number, number] };
+        properties?: {
+          osm_id?: number;
+          osm_type?: string;
+          osm_key?: string;
+          osm_value?: string;
+          name?: string;
+          street?: string;
+          type?: string;
+        };
+      }>;
+    };
+    const namedSpots: ParsedPoiCandidate[] = [];
+    const streets: ParsedPoiCandidate[] = [];
+    const seen = new Set<string>();
+    for (const f of json.features || []) {
+      const coords = f.geometry?.coordinates;
+      const p = f.properties || {};
+      if (!coords || coords.length < 2) continue;
+      if (p.type === 'other' || (p.osm_key === 'place' && p.osm_value === 'postcode')) continue;
+      const lng = coords[0];
+      const lat = coords[1];
+      const dist = distanceM(
+        { latitude: params.centerLat, longitude: params.centerLng },
+        { latitude: lat, longitude: lng }
+      );
+      if (dist > params.radiusM) continue;
+      const title = p.name || p.street;
+      if (!title) continue;
+      const gridKey = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+      if (seen.has(gridKey)) continue;
+      seen.add(gridKey);
+      const cand: ParsedPoiCandidate = {
+        id: `photon-${p.osm_type || 'N'}-${p.osm_id || namedSpots.length + streets.length}`,
+        title,
+        category: p.osm_key === 'leisure' ? 'leisure' : 'tourism',
+        latitude: lat,
+        longitude: lng,
+        distanceFromCenterM: Math.round(dist),
+      };
+      // Prefer real named buildings/parks/amenities over bare street segments
+      if (p.type !== 'street' && p.osm_key !== 'highway') {
+        namedSpots.push(cand);
+      } else {
+        streets.push(cand);
+      }
+    }
+    return [...namedSpots, ...streets];
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Optionally resolves real street-level imagery via Google Street View or Mapillary
+ * when EXPO_PUBLIC_GOOGLE_MAPS_API_KEY or EXPO_PUBLIC_MAPILLARY_TOKEN is set.
+ */
+async function resolveStreetLevelPhoto(lat: number, lng: number, heading: number): Promise<string | null> {
+  const gKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
+  if (gKey) {
+    try {
+      const metaRes = await fetch(
+        `https://maps.googleapis.com/maps/api/streetview/metadata?location=${lat},${lng}&radius=80&key=${encodeURIComponent(gKey)}`
+      );
+      if (metaRes.ok) {
+        const meta = (await metaRes.json()) as { status?: string };
+        if (meta.status === 'OK') {
+          return `https://maps.googleapis.com/maps/api/streetview?size=800x800&location=${lat},${lng}&heading=${Math.round(heading)}&fov=85&key=${encodeURIComponent(gKey)}`;
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const mToken = process.env.EXPO_PUBLIC_MAPILLARY_TOKEN;
+  if (mToken) {
+    try {
+      const delta = 0.0012;
+      const bbox = `${lng - delta},${lat - delta},${lng + delta},${lat + delta}`;
+      const mRes = await fetch(
+        `https://graph.mapillary.com/images?access_token=${encodeURIComponent(mToken)}&fields=id,thumb_1024_url,compass_angle&bbox=${bbox}&limit=5`
+      );
+      if (mRes.ok) {
+        const mj = (await mRes.json()) as { data?: Array<{ thumb_1024_url?: string }> };
+        const img = mj.data?.find((d) => Boolean(d.thumb_1024_url))?.thumb_1024_url;
+        if (img) return img;
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return null;
+}
+
+/**
+ * Resolves a real photograph for an OSM POI strictly from verified outdoor sources
+ * (no fake stock photo substitution). Returns null if none is publicly available.
+ */
+export async function resolveVerifiedPoiPhotoUrl(
+  poi: ParsedPoiCandidate,
+  heading = 0
+): Promise<string | null> {
   const tags = poi.tags || {};
 
   if (tags.image && tags.image.startsWith('https://')) {
@@ -213,30 +324,41 @@ export async function resolvePoiPhotoUrl(poi: ParsedPoiCandidate): Promise<strin
         }
       }
     } catch {
-      // Ignore and try geosearch
+      // ignore
     }
   }
 
+  const streetUrl = await resolveStreetLevelPhoto(poi.latitude, poi.longitude, heading);
+  if (streetUrl) return streetUrl;
+
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3000);
+    const timer = setTimeout(() => controller.abort(), 3500);
     const geoUrl =
       `https://commons.wikimedia.org/w/api.php?action=query&generator=geosearch` +
-      `&ggscoord=${poi.latitude}|${poi.longitude}&ggsradius=250&ggsnamespace=6&ggslimit=3` +
+      `&ggscoord=${poi.latitude}|${poi.longitude}&ggsradius=50&ggsnamespace=6&ggslimit=5` +
       `&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`;
-    const res = await fetch(geoUrl, { signal: controller.signal });
+    const res = await fetch(geoUrl, { signal: controller.signal, headers: GEO_FETCH_HEADERS });
     clearTimeout(timer);
     if (res.ok) {
       const json = (await res.json()) as {
         query?: {
           pages?: Record<
             string,
-            { imageinfo?: Array<{ thumburl?: string; url?: string }> }
+            { title?: string; imageinfo?: Array<{ thumburl?: string; url?: string }> }
           >;
         };
       };
+      const titleTokens = poi.title
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length >= 4 && !['landmark', 'point', 'road', 'street', 'marg'].includes(w));
       const pages = Object.values(json.query?.pages || {});
       for (const page of pages) {
+        const imgTitle = (page.title || '').toLowerCase();
+        if (titleTokens.length > 0 && !titleTokens.some((tok) => imgTitle.includes(tok))) {
+          continue;
+        }
         const imgUrl = page.imageinfo?.[0]?.thumburl || page.imageinfo?.[0]?.url;
         if (imgUrl && imgUrl.startsWith('https://') && /\.(jpe?g|png|webp)(\?|$)/i.test(imgUrl)) {
           return imgUrl;
@@ -244,10 +366,19 @@ export async function resolvePoiPhotoUrl(poi: ParsedPoiCandidate): Promise<strin
       }
     }
   } catch {
-    // Offline or timeout -> fall back to category photo
+    // ignore
   }
 
-  return POI_CATEGORY_PHOTOS[poi.category];
+  return null;
+}
+
+/**
+ * Legacy helper kept for compatibility — delegates to verified photo resolution
+ * with category fallback only for callers explicitly requesting stock fallback.
+ */
+export async function resolvePoiPhotoUrl(poi: ParsedPoiCandidate): Promise<string> {
+  const real = await resolveVerifiedPoiPhotoUrl(poi);
+  return real ?? NO_PUBLIC_PHOTO_SENTINEL;
 }
 
 /**
@@ -260,12 +391,22 @@ export async function fetchWikimediaGeoPois(params: {
   radiusM: number;
 }): Promise<Array<ParsedPoiCandidate & { photoUrl: string }>> {
   const safeRadius = Math.min(10000, Math.max(150, Math.round(params.radiusM)));
-  const found: Array<ParsedPoiCandidate & { photoUrl: string }> = [];
+  const wpFound: Array<ParsedPoiCandidate & { photoUrl: string }> = [];
+  const commonsFound: Array<ParsedPoiCandidate & { photoUrl: string }> = [];
 
   const isUsefulTitleAndImage = (title: string, url: string) => {
     const t = title.toLowerCase();
-    if (/(logo|icon|emblem|flag|seal|map|diagram|coat_of_arms)/.test(t)) return false;
+    if (/(logo|icon|emblem|flag|seal|map|diagram|coat_of_arms|food|dish|meal|recipe|dessert|sweet|snack|puri|dabeli|laadu|laddu|bhog|kadubu|holige|selfie|portrait|receipt|menu|flower|fistula)/.test(t)) {
+      return false;
+    }
     return url.startsWith('https://') && /\.(jpe?g|png|webp)(\?|$)/i.test(url);
+  };
+
+  // Skip imprecise rounded city/district centroid coordinates (< 4 decimal precision on both lat & lon)
+  const hasPinpointCoords = (lat: number, lon: number) => {
+    const latRound3 = Math.abs(lat * 1000 - Math.round(lat * 1000)) < 1e-6;
+    const lonRound3 = Math.abs(lon * 1000 - Math.round(lon * 1000)) < 1e-6;
+    return !(latRound3 && lonRound3);
   };
 
   const wpPromise = (async () => {
@@ -301,7 +442,7 @@ export async function fetchWikimediaGeoPois(params: {
           { latitude: coord.lat, longitude: coord.lon }
         );
         if (dist > params.radiusM) continue;
-        found.push({
+        wpFound.push({
           id: `wp-${page.pageid || title}`,
           title,
           category: 'tourism',
@@ -349,12 +490,13 @@ export async function fetchWikimediaGeoPois(params: {
           .replace(/\.(jpe?g|png|webp)$/i, '')
           .replace(/_/g, ' ');
         if (!coord || !imgUrl || !isUsefulTitleAndImage(rawTitle, imgUrl)) continue;
+        if (!hasPinpointCoords(coord.lat, coord.lon)) continue;
         const dist = distanceM(
           { latitude: params.centerLat, longitude: params.centerLng },
           { latitude: coord.lat, longitude: coord.lon }
         );
         if (dist > params.radiusM) continue;
-        found.push({
+        commonsFound.push({
           id: `commons-${page.pageid || rawTitle}`,
           title: rawTitle.slice(0, 48),
           category: 'historic',
@@ -372,13 +514,13 @@ export async function fetchWikimediaGeoPois(params: {
   })();
 
   await Promise.allSettled([wpPromise, commonsPromise]);
-  return found;
+  return [...wpFound, ...commonsFound];
 }
 
 async function fetchOverpassElementsWithFallback(query: string): Promise<OverpassElement[]> {
   const tryEndpoint = async (endpoint: string): Promise<OverpassElement[]> => {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
+    const timeout = setTimeout(() => controller.abort(), 14000);
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -410,8 +552,9 @@ async function fetchOverpassElementsWithFallback(query: string): Promise<Overpas
 }
 
 /**
- * Fetches OSM POIs (via Overpass mirrors) and Wikimedia/Wikipedia Geosearch POIs
- * in parallel inside the arena geofence, filling any remaining slots safely.
+ * Fetches real nearby OSM places (Overpass + Photon) and verified Wikimedia/Street-Level
+ * photos strictly inside the geofence. Never fabricates fake stock Unsplash landmarks
+ * when a spot lacks a public street photograph — marks it as `NO_PUBLIC_PHOTO_SENTINEL`.
  */
 export async function fetchMapPoiRounds(params: {
   centerLat: number;
@@ -422,9 +565,14 @@ export async function fetchMapPoiRounds(params: {
 }): Promise<LivePinpointRound[]> {
   const query = buildOverpassPoiQuery(params.centerLat, params.centerLng, params.radiusM);
 
-  const [overpassElements, wikiCandidates] = await Promise.all([
+  const [overpassElements, wikiCandidates, photonCandidates] = await Promise.all([
     fetchOverpassElementsWithFallback(query).catch(() => [] as OverpassElement[]),
     fetchWikimediaGeoPois({
+      centerLat: params.centerLat,
+      centerLng: params.centerLng,
+      radiusM: params.radiusM,
+    }).catch(() => []),
+    fetchPhotonRealPlaces({
       centerLat: params.centerLat,
       centerLng: params.centerLng,
       radiusM: params.radiusM,
@@ -437,41 +585,74 @@ export async function fetchMapPoiRounds(params: {
     params.centerLng,
     params.radiusM
   );
+  const namedOsm = parsedOsm.filter((p) => Boolean(p.tags?.name));
+  const genericOsm = parsedOsm.filter((p) => !p.tags?.name);
+  const wpWiki = wikiCandidates.filter((c) => c.id.startsWith('wp-'));
+  const commonsWiki = wikiCandidates.filter((c) => !c.id.startsWith('wp-'));
 
+  // Rank curated Wikipedia landmarks & named OSM landmarks first, then Photon OSM spots, then Commons files
   const combinedCandidates: Array<ParsedPoiCandidate & { photoUrl?: string }> = [
-    ...wikiCandidates,
-    ...parsedOsm,
+    ...wpWiki,
+    ...namedOsm,
+    ...photonCandidates,
+    ...genericOsm,
+    ...commonsWiki,
   ];
 
   const picked = selectSpacedPois(combinedCandidates, params.totalRounds) as Array<
     ParsedPoiCandidate & { photoUrl?: string }
   >;
 
-  const realRounds: LivePinpointRound[] = [];
   if (picked.length > 0) {
     const resolvedUrls = await Promise.all(
-      picked.map((poi) => (poi.photoUrl ? Promise.resolve(poi.photoUrl) : resolvePoiPhotoUrl(poi)))
+      picked.map((poi, idx) =>
+        poi.photoUrl
+          ? Promise.resolve(poi.photoUrl)
+          : resolveVerifiedPoiPhotoUrl(poi, (idx * 90 + 30) % 360)
+      )
     );
-    for (let idx = 0; idx < picked.length; idx++) {
-      const poi = picked[idx];
-      realRounds.push({
+    const rounds: LivePinpointRound[] = picked.map((poi, idx) => {
+      const realUrl = resolvedUrls[idx];
+      return {
         id: poi.id,
         roundNumber: idx + 1,
         title: poi.title,
-        targetPhotoUrl: resolvedUrls[idx] || POI_CATEGORY_PHOTOS[poi.category],
+        targetPhotoUrl: realUrl || NO_PUBLIC_PHOTO_SENTINEL,
+        hasRealPhoto: Boolean(realUrl),
         latitude: poi.latitude,
         longitude: poi.longitude,
         heading: (idx * 90 + 30) % 360,
         durationSec: params.roundDurationSec,
+      };
+    });
+    if (rounds.length >= params.totalRounds) {
+      return rounds.slice(0, params.totalRounds);
+    }
+    const padding = buildPinpointRoundsFromParams({
+      centerLat: params.centerLat,
+      centerLng: params.centerLng,
+      radiusM: params.radiusM,
+      modeParams: {
+        pinpoint: {
+          total_rounds: params.totalRounds,
+          round_duration_s: params.roundDurationSec,
+        },
+      },
+    });
+    for (let i = rounds.length; i < params.totalRounds; i++) {
+      const p = padding[i] || padding[0];
+      rounds.push({
+        ...p,
+        roundNumber: i + 1,
+        targetPhotoUrl: NO_PUBLIC_PHOTO_SENTINEL,
+        hasRealPhoto: false,
       });
     }
+    return rounds;
   }
 
-  if (realRounds.length >= params.totalRounds) {
-    return realRounds.slice(0, params.totalRounds);
-  }
-
-  const fallbackRounds = buildPinpointRoundsFromParams({
+  // Last-resort offline geometry (still flagged honestly as map pin without fake photo)
+  return buildPinpointRoundsFromParams({
     centerLat: params.centerLat,
     centerLng: params.centerLng,
     radiusM: params.radiusM,
@@ -481,15 +662,9 @@ export async function fetchMapPoiRounds(params: {
         round_duration_s: params.roundDurationSec,
       },
     },
-  });
-
-  const merged = [...realRounds];
-  for (let i = realRounds.length; i < params.totalRounds; i++) {
-    const fb = fallbackRounds[i] || fallbackRounds[0];
-    merged.push({
-      ...fb,
-      roundNumber: i + 1,
-    });
-  }
-  return merged;
+  }).map((r) => ({
+    ...r,
+    targetPhotoUrl: NO_PUBLIC_PHOTO_SENTINEL,
+    hasRealPhoto: false,
+  }));
 }
