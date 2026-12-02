@@ -25,6 +25,7 @@ import { startLocationPrewarm } from '../../src/lib/locationCache';
 import { CipherEventModal } from '../../src/components/CipherEventModal';
 import { PrivacyDefaultsModal, PRIVACY_DEFAULTS_ACK_KEY } from '../../src/components/PrivacyDefaultsModal';
 import { WhatsNewModal, PATCH_NOTES_LAST_SEEN_KEY } from '../../src/components/WhatsNewModal';
+import { ServicesStatusModal } from '../../src/components/ServicesStatusModal';
 import { UpdateAvailableBanner } from '../../src/components/UpdateAvailableBanner';
 import { shouldDisplayPatchNotes, LOCAL_PATCH_NOTES, PatchNotesPayload } from '../../src/lib/patchNotesCore';
 import { fetchRemoteConfigFlags } from '../../src/lib/admin';
@@ -59,6 +60,7 @@ export function PlayContent() {
   const [cipherModalVisible, setCipherModalVisible] = useState(false);
   const [privacyModalVisible, setPrivacyModalVisible] = useState(false);
   const [whatsNewModalVisible, setWhatsNewModalVisible] = useState(false);
+  const [servicesModalVisible, setServicesModalVisible] = useState(false);
   const [activePatchNotes, setActivePatchNotes] = useState<PatchNotesPayload>(LOCAL_PATCH_NOTES);
 
   const checkPatchNotesAck = useCallback(async () => {
@@ -313,6 +315,25 @@ export function PlayContent() {
                   </Text>
                 </View>
               )}
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Services Status"
+              onPress={() => {
+                triggerHaptic('buttonTap');
+                setServicesModalVisible(true);
+              }}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+              style={[
+                styles.headerIconButton,
+                {
+                  backgroundColor: isDark ? colors.surfaceElevated : colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Ionicons name="pulse-outline" size={19} color={colors.accent || '#F59E0B'} />
             </Pressable>
 
             <Pressable
@@ -837,6 +858,12 @@ export function PlayContent() {
         visible={whatsNewModalVisible}
         onClose={() => setWhatsNewModalVisible(false)}
         patchNotes={activePatchNotes}
+      />
+
+      {/* Unified Services & Permissions Drawer */}
+      <ServicesStatusModal
+        visible={servicesModalVisible}
+        onClose={() => setServicesModalVisible(false)}
       />
     </View>
   );

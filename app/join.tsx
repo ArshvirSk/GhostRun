@@ -26,6 +26,14 @@ import { playSound } from '../src/lib/audio';
 import { supabase } from '../src/lib/supabase';
 import { parseInviteUrl } from '../src/lib/invite';
 import { consumeFriendInvite } from '../src/lib/friends';
+import { getModeModule } from '../src/modes/registry';
+import { getFastestGpsCoords, getInstantLocation } from '../src/lib/locationCache';
+import {
+  fetchNearbyPublicGames,
+  formatDistanceAway,
+  formatLobbyAge,
+  NearbyPublicGame,
+} from '../src/lib/publicDiscovery';
 
 const GHOSTRUN_MARK_MINT = require('../assets/ghostrun-mark-mint.png');
 const GHOSTRUN_MARK_OLIVE = require('../assets/ghostrun-mark-olive.png');
@@ -48,6 +56,9 @@ export default function JoinGameScreen() {
   const [scanFeedback, setScanFeedback] = useState<{ success: boolean; message: string } | null>(
     null,
   );
+  const [nearbyGames, setNearbyGames] = useState<NearbyPublicGame[]>([]);
+  const [nearbyLoading, setNearbyLoading] = useState(true);
+  const [nearbyError, setNearbyError] = useState<string | null>(null);
 
   const initialCode =
     typeof params.code === 'string'
@@ -67,6 +78,48 @@ export default function JoinGameScreen() {
 
   const scanLineAnim = useRef(new Animated.Value(0)).current;
   const lastScannedRef = useRef<string | null>(null);
+
+  const loadNearbyOpenGames = async () => {
+    if (!supabase) {
+      setNearbyLoading(false);
+      setNearbyError('Supabase is not configured.');
+      return;
+    }
+    setNearbyLoading(true);
+    setNearbyError(null);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData?.session) {
+        setNearbyGames([]);
+        setNearbyError('Sign in to discover nearby public lobbies.');
+        setNearbyLoading(false);
+        return;
+      }
+      const coords = getInstantLocation() || (await getFastestGpsCoords());
+      if (!coords) {
+        setNearbyGames([]);
+        setNearbyError('Enable GPS location to scan nearby open lobbies.');
+        setNearbyLoading(false);
+        return;
+      }
+      const res = await fetchNearbyPublicGames(coords[1], coords[0], 5000);
+      if (res.error) {
+        setNearbyError(res.error);
+        setNearbyGames([]);
+      } else {
+        setNearbyGames(res.games);
+      }
+    } catch (e: unknown) {
+      setNearbyError(e instanceof Error ? e.message : 'Unable to scan nearby games.');
+      setNearbyGames([]);
+    } finally {
+      setNearbyLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadNearbyOpenGames();
+  }, []);
 
   // Animated laser sweep for camera viewfinder
   useEffect(() => {
@@ -628,6 +681,152 @@ export default function JoinGameScreen() {
             )}
           </View>
         )}
+
+        {/* NEARBY OPEN GAMES (Public Lobby Discovery within 5km) */}
+        <View style={{ marginTop: spacing.xl }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: spacing.sm,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Ionicons name="radio-outline" size={16} color={colors.accent} />
+              <Text
+                variant="label"
+                style={{ color: colors.text, fontSize: 12, letterSpacing: 1.2 }}
+              >
+                NEARBY OPEN GAMES
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Refresh nearby open games"
+              onPress={() => {
+                triggerHaptic('buttonTap');
+                void loadNearbyOpenGames();
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                paddingHorizontal: 8,
+                paddingVertical: 4,
+                borderRadius: 8,
+                backgroundColor: colors.surfaceElevated,
+              }}
+            >
+              <Ionicons name="refresh" size={13} color={colors.primary} />
+              <Text variant="caption" style={{ color: colors.primary, fontSize: 11 }}>
+                SCAN
+              </Text>
+            </Pressable>
+          </View>
+
+          {nearbyLoading ? (
+            <Card variant="default" style={{ padding: spacing.md, alignItems: 'center' }}>
+              <ActivityIndicator color={colors.primary} size="small" />
+              <Text variant="caption" style={{ color: colors.textMuted, marginTop: 6 }}>
+                Scanning 5km radius for open lobbies…
+              </Text>
+            </Card>
+          ) : nearbyError ? (
+            <Card variant="default" style={{ padding: spacing.md }}>
+              <Text variant="caption" style={{ color: colors.textMuted }}>
+                {nearbyError}
+              </Text>
+            </Card>
+          ) : nearbyGames.length === 0 ? (
+            <Card variant="default" style={{ padding: spacing.md }}>
+              <Text variant="caption" style={{ color: colors.textMuted }}>
+                No public games open within 5km right now. Ask your host to enable Nearby Public or enter their 4-letter code above.
+              </Text>
+            </Card>
+          ) : (
+            <View style={{ gap: spacing.sm }}>
+              {nearbyGames.map((lobby) => {
+                const mod = getModeModule(lobby.mode_id);
+                return (
+                  <Pressable
+                    key={lobby.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Join ${mod?.name || lobby.mode_id} hosted by ${lobby.host_name}`}
+                    disabled={busy}
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      void handleJoin(lobby.code);
+                    }}
+                    style={[
+                      {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: spacing.md,
+                        borderRadius: radii.card,
+                        borderWidth: 1,
+                        borderColor: colors.borderDark,
+                        backgroundColor: colors.surface,
+                        gap: 10,
+                      },
+                    ]}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Text
+                          variant="title"
+                          style={{ color: colors.text, fontSize: 15 }}
+                          numberOfLines={1}
+                        >
+                          {mod?.name || lobby.mode_id}
+                        </Text>
+                        <View
+                          style={{
+                            paddingHorizontal: 6,
+                            paddingVertical: 2,
+                            borderRadius: 6,
+                            backgroundColor: `${colors.accent}20`,
+                          }}
+                        >
+                          <Text
+                            variant="mono"
+                            style={{ color: colors.accent, fontSize: 10, fontWeight: '700' }}
+                          >
+                            {lobby.code}
+                          </Text>
+                        </View>
+                      </View>
+                      <Text
+                        variant="caption"
+                        style={{ color: colors.textMuted, marginTop: 3 }}
+                        numberOfLines={1}
+                      >
+                        Host {lobby.host_name} · {formatDistanceAway(lobby.distance_m)} ·{' '}
+                        {lobby.player_count} in lobby · {formatLobbyAge(lobby.created_at)}
+                      </Text>
+                    </View>
+                    <View
+                      style={{
+                        paddingHorizontal: 12,
+                        paddingVertical: 7,
+                        borderRadius: 10,
+                        backgroundColor: colors.primary,
+                      }}
+                    >
+                      <Text
+                        variant="label"
+                        style={{ color: '#070B0E', fontSize: 11, fontWeight: '900' }}
+                      >
+                        JOIN
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

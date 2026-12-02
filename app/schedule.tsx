@@ -22,6 +22,7 @@ import { Button } from '../src/ui/Button';
 import { Chip } from '../src/ui/Chip';
 import { SegmentBar } from '../src/ui/SegmentBar';
 import { triggerHaptic } from '../src/motion/haptics';
+import { getAllBaseModes } from '../src/modes/registry';
 import {
   ScheduledGame,
   RsvpStatus,
@@ -46,11 +47,7 @@ const PRESET_TIMES: PresetTimeConfig[] = [
   { label: 'Saturday (14:00)', dayOfWeek: 6, fixedHour: 14 },
 ];
 
-const MODES = [
-  { id: 'classic_chase', name: 'Classic Chase' },
-  { id: 'tag_hunt', name: 'Tag Hunt' },
-  { id: 'jailbreak', name: 'Jailbreak' },
-];
+const MODES = getAllBaseModes().map((m) => ({ id: m.id, name: m.name }));
 
 type TabKey = 'upcoming' | 'create';
 

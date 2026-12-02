@@ -15,6 +15,7 @@ export interface HostRulesState {
   boundaryGraceS: number;
   boundaryPenalty: BoundaryPenalty;
   curfewMinutes: number | null;
+  endRallyS?: number;
 }
 
 export interface HostState {
@@ -41,10 +42,12 @@ export interface HostState {
   centerMode: 'my_location' | 'custom';
   radius: number;
   placements: Record<string, [number, number]>; // kind -> [lng, lat]
+  isPublic: boolean;
   setCenter: (center: [number, number], mode?: 'my_location' | 'custom') => void;
   setRadius: (radius: number) => void;
   setPlacement: (kind: string, coords: [number, number]) => void;
   clearPlacement: (kind: string) => void;
+  setIsPublic: (isPublic: boolean) => void;
 
   // Build Payload
   buildCreateGamePayload: () => {
@@ -59,6 +62,7 @@ export interface HostState {
       tag_radius_m: number;
       boundary_grace_s: number;
       boundary_penalty: BoundaryPenalty;
+      is_public?: boolean;
       roles?: string[];
       modifiers?: string[];
       mode_params: Record<string, any>;
@@ -78,6 +82,7 @@ export const PRESET_VALUES: Record<'casual' | 'standard' | 'hardcore' | 'blackou
     boundaryGraceS: 45,
     boundaryPenalty: 'warn',
     curfewMinutes: null,
+    endRallyS: 0,
   },
   standard: {
     headStartS: 180,
@@ -87,6 +92,7 @@ export const PRESET_VALUES: Record<'casual' | 'standard' | 'hardcore' | 'blackou
     boundaryGraceS: 30,
     boundaryPenalty: 'warn',
     curfewMinutes: null,
+    endRallyS: 0,
   },
   hardcore: {
     headStartS: 90,
@@ -96,6 +102,7 @@ export const PRESET_VALUES: Record<'casual' | 'standard' | 'hardcore' | 'blackou
     boundaryGraceS: 15,
     boundaryPenalty: 'extra_ping',
     curfewMinutes: null,
+    endRallyS: 0,
   },
   blackout: {
     headStartS: 60,
@@ -105,6 +112,7 @@ export const PRESET_VALUES: Record<'casual' | 'standard' | 'hardcore' | 'blackou
     boundaryGraceS: 15,
     boundaryPenalty: 'reveal_live',
     curfewMinutes: null,
+    endRallyS: 0,
   },
 };
 
@@ -119,6 +127,8 @@ export const useHostStore = create<HostState>((set, get) => ({
       initial_health_s: 360,
       antidote_boost_hp: 65,
       drift_velocity_mps: 0.6,
+      ranged_health: false,
+      recharge_speed_s: 40,
     },
   },
   selectedModifiers: [],
@@ -127,6 +137,7 @@ export const useHostStore = create<HostState>((set, get) => ({
   centerMode: 'my_location',
   radius: 600,
   placements: {},
+  isPublic: false,
 
   setMode: (modeId: string) => {
     const mod = getModeModule(modeId);
@@ -151,6 +162,8 @@ export const useHostStore = create<HostState>((set, get) => ({
         initial_health_s: 360,
         antidote_boost_hp: 65,
         drift_velocity_mps: 0.6,
+        ranged_health: false,
+        recharge_speed_s: 40,
       };
     } else if (modeId === 'ghost_duel') {
       nextModeParams.ghost_duel = { variant: 'time_trial' };
@@ -274,6 +287,10 @@ export const useHostStore = create<HostState>((set, get) => ({
     });
   },
 
+  setIsPublic: (isPublic: boolean) => {
+    set({ isPublic });
+  },
+
   buildCreateGamePayload: () => {
     const state = get();
     const isGhostDuel = state.mode === 'ghost_duel';
@@ -315,6 +332,10 @@ export const useHostStore = create<HostState>((set, get) => ({
       modeParamsCombined.difficulty = state.preset;
     }
 
+    if ((state.rules.endRallyS ?? 0) > 0) {
+      modeParamsCombined.end_rally_s = state.rules.endRallyS;
+    }
+
     return {
       mode: state.mode,
       lat: state.center[1],
@@ -327,6 +348,7 @@ export const useHostStore = create<HostState>((set, get) => ({
         tag_radius_m: state.rules.tagRadiusM,
         boundary_grace_s: state.rules.boundaryGraceS,
         boundary_penalty: state.rules.boundaryPenalty,
+        is_public: state.isPublic,
         ...(state.selectedRoles.length > 0 ? { roles: state.selectedRoles } : {}),
         ...(state.selectedModifiers.length > 0 ? { modifiers: state.selectedModifiers } : {}),
         mode_params: modeParamsCombined,
@@ -346,6 +368,7 @@ export const useHostStore = create<HostState>((set, get) => ({
       centerMode: 'my_location',
       radius: 600,
       placements: {},
+      isPublic: false,
     });
   },
 }));

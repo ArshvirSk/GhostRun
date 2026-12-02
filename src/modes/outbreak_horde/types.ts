@@ -95,6 +95,8 @@ export interface OutbreakPresetConfig {
   distressThresholdS: number;
   antidoteCapacity: number;
   tagRadiusM: number;
+  rangedHealth?: boolean;
+  rechargeSpeedS?: number;
 }
 
 export const OUTBREAK_PRESETS: Record<'casual' | 'standard' | 'extreme', OutbreakPresetConfig> = {

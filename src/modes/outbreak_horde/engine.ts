@@ -70,6 +70,24 @@ export function createInitialOutbreakState(
 }
 
 /**
+ * Computes bio-health decay multiplier when rangedHealth is enabled:
+ * - >120m from nearest active antidote: 1.5x strain
+ * - <=40m from nearest active antidote: 0.7x ambient mitigation
+ * - otherwise or disabled: 1.0x baseline
+ */
+export function computeBioDecayMultiplier(
+  rangedHealth: boolean,
+  distanceToNearestSafeM?: number
+): number {
+  if (!rangedHealth || distanceToNearestSafeM === undefined || !Number.isFinite(distanceToNearestSafeM)) {
+    return 1.0;
+  }
+  if (distanceToNearestSafeM > 120) return 1.5;
+  if (distanceToNearestSafeM <= 40) return 0.7;
+  return 1.0;
+}
+
+/**
  * Ticks biological health decay for all surviving runners.
  * Automatically converts any player to Zombie if HP reaches 0.
  */
@@ -77,7 +95,8 @@ export function tickBioHealth(
   player: OutbreakPlayerState,
   deltaS: number,
   nowMs: number = Date.now(),
-  preset: OutbreakPresetConfig = OUTBREAK_PRESETS.standard
+  preset: OutbreakPresetConfig = OUTBREAK_PRESETS.standard,
+  options?: { rangedHealth?: boolean; distanceToNearestSafeM?: number }
 ): {
   updatedPlayer: OutbreakPlayerState;
   didConvert: boolean;
@@ -103,8 +122,15 @@ export function tickBioHealth(
     hasteExpiresAt = null;
   }
 
-  // Biological health decay
-  const newHealth = Math.max(0, player.bioHealthSeconds - preset.decayRateHpPerS * deltaS);
+  // Biological health decay (optionally scaled by proximity to nearest antidote)
+  const decayMultiplier = computeBioDecayMultiplier(
+    Boolean(options?.rangedHealth ?? preset.rangedHealth),
+    options?.distanceToNearestSafeM
+  );
+  const newHealth = Math.max(
+    0,
+    player.bioHealthSeconds - preset.decayRateHpPerS * decayMultiplier * deltaS
+  );
 
   // Terminal infection trigger at 0 HP
   if (newHealth <= 0) {

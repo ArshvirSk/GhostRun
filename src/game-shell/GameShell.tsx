@@ -86,7 +86,9 @@ import { SprintLayout } from './layouts/SprintLayout';
 import { getActiveHudWidgets } from '../modes/hud-registry';
 import { triggerHaptic } from '../motion/haptics';
 import { generateProceduralZones, haversineDistanceM, updateZonePhysics } from '../modes/outbreak_horde/zoneEngine';
+import { computeBioDecayMultiplier } from '../modes/outbreak_horde/engine';
 import { OUTBREAK_PRESETS, type DynamicZone } from '../modes/outbreak_horde/types';
+import { computeRallyRemainingS, formatReturnBearing } from '../lib/publicDiscoveryCore';
 import { PinpointViewfinder } from '../components/PinpointViewfinder';
 import {
   evaluatePinpointClues,
@@ -176,6 +178,8 @@ export function GameShell({ gameId }: GameShellProps) {
 
   // Out of bounds grace tracking
   const [outOfBoundsSince, setOutOfBoundsSince] = useState<number | null>(null);
+  const [rallySkipped, setRallySkipped] = useState(false);
+  const [rallyStartedAtMs, setRallyStartedAtMs] = useState<number | null>(null);
   const serverNow = now + serverOffset;
 
   // Periodic Safety Check-in (NF-06)
@@ -299,15 +303,36 @@ export function GameShell({ gameId }: GameShellProps) {
     };
   }, [loadState]);
 
-  // Phase transition routing
+  const endRallyS = Math.max(0, Number((state?.game?.mode_params as any)?.end_rally_s ?? 0));
+  const rallyRemainingS = computeRallyRemainingS(rallyStartedAtMs, endRallyS, serverNow);
+
+  // Phase transition routing (honors optional Post-Match Return-to-Start Rally Window)
   useEffect(() => {
     if (!state) return;
     if (state.game.status === 'lobby') {
       router.replace({ pathname: '/lobby/[id]', params: { id: gameId } });
     } else if (state.game.status === 'ended') {
+      if (endRallyS > 0 && !rallySkipped) {
+        if (rallyStartedAtMs === null) {
+          const parsedEnd = state.game.ended_at ? Date.parse(state.game.ended_at) : NaN;
+          setRallyStartedAtMs(!Number.isNaN(parsedEnd) ? parsedEnd : serverNow);
+          return;
+        }
+        if (rallyRemainingS > 0) return;
+      }
       router.replace({ pathname: '/result/[id]', params: { id: gameId } });
     }
-  }, [gameId, router, state, state?.game?.status]);
+  }, [
+    gameId,
+    router,
+    state,
+    state?.game?.status,
+    endRallyS,
+    rallySkipped,
+    rallyStartedAtMs,
+    rallyRemainingS,
+    serverNow,
+  ]);
 
   // Location sharing lifecycle
   const startSharing = useCallback(async () => {
@@ -832,6 +857,8 @@ export function GameShell({ gameId }: GameShellProps) {
   const [dynamicZones, setDynamicZones] = useState<DynamicZone[]>([]);
   const [bioHealth, setBioHealth] = useState<number>(300);
   const [nearestAntidoteDistM, setNearestAntidoteDistM] = useState<number | null>(null);
+  const nearestAntidoteRef = useRef<number | null>(null);
+  nearestAntidoteRef.current = nearestAntidoteDistM;
   const [lastHealAt, setLastHealAt] = useState<number>(0);
 
   // Outbreak Horde: Dynamic zone drift & procedural generation
@@ -891,10 +918,16 @@ export function GameShell({ gameId }: GameShellProps) {
   // Outbreak Horde: Biological health decay loop
   useEffect(() => {
     if (!isOutbreakHorde || state?.game?.status !== 'live' || myRole !== 'runner') return;
+    const obCfg = ((state?.game?.mode_params as any)?.outbreak_horde || {}) as Record<string, any>;
+    const rangedHealth = Boolean(obCfg.ranged_health);
 
     const interval = setInterval(() => {
+      const mult = computeBioDecayMultiplier(
+        rangedHealth,
+        nearestAntidoteRef.current ?? undefined
+      );
       setBioHealth((currHealth) => {
-        const nextHealth = Math.max(0, currHealth - 1);
+        const nextHealth = Math.max(0, currHealth - 1 * mult);
         if (nextHealth <= 0 && currHealth > 0) {
           triggerHaptic('error');
           void actions.attemptTag();
@@ -904,11 +937,16 @@ export function GameShell({ gameId }: GameShellProps) {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [isOutbreakHorde, state?.game?.status, myRole, actions]);
+  }, [isOutbreakHorde, state?.game?.status, state?.game?.mode_params, myRole, actions]);
 
   // Outbreak Horde: Antidote proximity detection & decontamination
   useEffect(() => {
     if (!isOutbreakHorde || !ownFix || dynamicZones.length === 0) return;
+
+    const obCfg = ((state?.game?.mode_params as any)?.outbreak_horde || {}) as Record<string, any>;
+    const rechargeCooldownMs = Math.max(5000, Number(obCfg.recharge_speed_s ?? 40) * 1000);
+    const boostHp = Number(obCfg.antidote_boost_hp ?? 65);
+    const maxHealthS = Number(obCfg.initial_health_s ?? 360);
 
     let nearestM: number | null = null;
     let didHeal = false;
@@ -922,7 +960,7 @@ export function GameShell({ gameId }: GameShellProps) {
             nearestM = dist;
           }
 
-          if (dist <= zone.radius_m && Date.now() - lastHealAt > 10000 && myRole === 'runner') {
+          if (dist <= zone.radius_m && Date.now() - lastHealAt > rechargeCooldownMs && myRole === 'runner') {
             didHeal = true;
             modified = true;
             return {
@@ -941,10 +979,10 @@ export function GameShell({ gameId }: GameShellProps) {
 
     if (didHeal) {
       setLastHealAt(Date.now());
-      setBioHealth((h) => Math.min(360, h + 65));
+      setBioHealth((h) => Math.min(maxHealthS, h + boostHp));
       triggerHaptic('tagConfirmed');
     }
-  }, [isOutbreakHorde, ownFix, dynamicZones, lastHealAt, myRole]);
+  }, [isOutbreakHorde, ownFix, dynamicZones, lastHealAt, myRole, state?.game?.mode_params]);
 
   // Tactical Proximity Heartbeat & Audio Engine (Pillar 2)
   const nearestOpponentDistM = useMemo(() => {
@@ -1882,6 +1920,48 @@ export function GameShell({ gameId }: GameShellProps) {
               <Text style={styles.pinpointResultBtnText}>
                 {pinpointLastResult.isFinalRound ? 'VIEW FINAL RESULTS' : 'NEXT ROUND'}
               </Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+
+      {/* Post-Match Return-to-Start Rally Overlay */}
+      {state?.game?.status === 'ended' && endRallyS > 0 && !rallySkipped && rallyRemainingS > 0 && (
+        <View style={styles.pinpointResultBackdrop}>
+          <View style={styles.pinpointResultCard}>
+            <Text style={styles.pinpointResultSub}>
+              MATCH COMPLETE // REGROUP AT STAGING ZONE
+            </Text>
+            <Text style={[styles.pinpointResultBadge, { color: colors.accent }]}>
+              RETURN TO START
+            </Text>
+            <Text style={styles.pinpointResultScore}>
+              {Math.floor(rallyRemainingS / 60)}:
+              {String(rallyRemainingS % 60).padStart(2, '0')}
+            </Text>
+            <View style={styles.pinpointResultMetrics}>
+              <Text style={styles.pinpointResultMetricText}>
+                {ownFix && state.game.area
+                  ? `RALLY VECTOR: ${formatReturnBearing(
+                      ownFix.latitude,
+                      ownFix.longitude,
+                      state.game.area.latitude,
+                      state.game.area.longitude,
+                      distanceM(ownFix, state.game.area)
+                    )}`
+                  : 'Head back to the host staging point.'}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Skip rally timer and view debrief"
+              onPress={() => {
+                triggerHaptic('buttonTap');
+                setRallySkipped(true);
+              }}
+              style={styles.pinpointResultBtn}
+            >
+              <Text style={styles.pinpointResultBtnText}>SKIP TO DEBRIEF</Text>
             </Pressable>
           </View>
         </View>

@@ -24,6 +24,7 @@ import { SeasonRecapModal } from '../../src/components/SeasonRecapModal';
 import { fetchSeasonRecap, SeasonRecapData } from '../../src/lib/seasonRecap';
 import { useUserStore } from '../../src/stores/userStore';
 import { HoloOperativeCardModal } from '../../src/components/HoloOperativeCardModal';
+import { ServicesStatusModal } from '../../src/components/ServicesStatusModal';
 import { listFriends, fetchOperativeProfile } from '../../src/lib/friends';
 import { getPlayerEchoProfile, PlayerEchoProfile } from '../../src/lib/echo';
 import { TacticalPullRefreshScrollView } from '../../src/components/TacticalPullRefresh';
@@ -76,6 +77,7 @@ export function YouContent() {
   }, [storedProfile, isEditing]);
   const [savingProfile, setSavingProfile] = useState(false);
   const [shareCardVisible, setShareCardVisible] = useState(false);
+  const [servicesModalVisible, setServicesModalVisible] = useState(false);
   const [history, setHistory] = useState<MatchHistoryItem[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [earnedBadges, setEarnedBadges] = useState<Set<string>>(new Set());
@@ -386,6 +388,25 @@ export function YouContent() {
           <View style={styles.headerActions}>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Services Status"
+              onPress={() => {
+                triggerHaptic('buttonTap');
+                setServicesModalVisible(true);
+              }}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+              style={[
+                styles.headerIconButton,
+                {
+                  backgroundColor: isDark ? colors.surfaceElevated : colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Ionicons name="pulse-outline" size={19} color={colors.accent || colors.primary} />
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
               accessibilityLabel="Settings"
               onPress={() => {
                 triggerHaptic('buttonTap');
@@ -417,8 +438,16 @@ export function YouContent() {
           ]}
         >
           <View style={styles.heroRow}>
-            {/* Avatar Circle with Radar Signature & Initial */}
-            <View style={styles.avatarWrapper}>
+            {/* Avatar Circle with Radar Signature & Initial (Tap for QR ID Card) */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open Operative QR ID Card"
+              onPress={() => {
+                triggerHaptic('buttonTap');
+                setShareCardVisible(true);
+              }}
+              style={styles.avatarWrapper}
+            >
               <View
                 style={[
                   styles.avatarCircle,
@@ -430,8 +459,15 @@ export function YouContent() {
               >
                 <Text style={styles.avatarInitial}>{initial}</Text>
               </View>
-              <View style={[styles.avatarLiveBadge, { backgroundColor: signatureColor }]} />
-            </View>
+              <View
+                style={[
+                  styles.avatarQrBadge,
+                  { backgroundColor: colors.surfaceElevated, borderColor: colors.accent },
+                ]}
+              >
+                <Ionicons name="qr-code-outline" size={12} color={colors.accent} />
+              </View>
+            </Pressable>
 
             {/* Operative Callsign & Credentials */}
             <View style={styles.heroMeta}>
@@ -1221,6 +1257,11 @@ export function YouContent() {
         stats={stats}
         isCipher={Boolean(profile?.is_cipher || profile?.is_vanguard)}
       />
+
+      <ServicesStatusModal
+        visible={servicesModalVisible}
+        onClose={() => setServicesModalVisible(false)}
+      />
     </View>
   );
 }
@@ -1370,6 +1411,17 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     borderWidth: 2,
     borderColor: '#FFFFFF',
+  },
+  avatarQrBadge: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   heroMeta: {
     flex: 1,

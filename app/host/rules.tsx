@@ -483,6 +483,54 @@ export default function HostRulesScreen() {
                 })}
               </View>
             </View>
+
+            {/* Post-Match Return-to-Start Rally Window */}
+            <View style={{ marginTop: spacing.md }}>
+              <Text variant="title" style={{ color: colors.text, fontSize: 14 }}>
+                Post-Match Rally Window
+              </Text>
+              <Text variant="caption" style={{ color: colors.textMuted, fontSize: 12, marginTop: 2, marginBottom: spacing.sm }}>
+                Optional regroup timer guiding all operatives back to the staging point before final debrief.
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {[
+                  { val: 0, label: 'Off' },
+                  { val: 60, label: '1 min' },
+                  { val: 120, label: '2 min' },
+                  { val: 180, label: '3 min' },
+                ].map((opt) => {
+                  const isSelected = (rules.endRallyS ?? 0) === opt.val;
+                  return (
+                    <Pressable
+                      key={opt.val}
+                      accessibilityRole="button"
+                      onPress={() => {
+                        triggerHaptic('buttonTap');
+                        setRule('endRallyS', opt.val);
+                      }}
+                      style={[
+                        styles.penaltyChip,
+                        {
+                          backgroundColor: isSelected ? colors.primary : colors.surfaceElevated,
+                          borderColor: isSelected ? colors.primary : colors.borderDark,
+                        },
+                      ]}
+                    >
+                      <Text
+                        variant="label"
+                        style={{
+                          color: isSelected ? '#000' : colors.text,
+                          fontSize: 11,
+                          fontWeight: isSelected ? '700' : '500',
+                        }}
+                      >
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
           </Card>
         )}
       </ScrollView>

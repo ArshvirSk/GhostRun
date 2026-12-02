@@ -1,5 +1,13 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  Pressable,
+  ActivityIndicator,
+  Modal,
+  ScrollView,
+  TextInput,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,6 +24,12 @@ import { TacticalRangeSelector } from '../../src/ui/TacticalRangeSelector';
 import { useHostStore, LAST_LOCATION_KEY } from '../../src/stores/hostStore';
 import { triggerHaptic } from '../../src/motion/haptics';
 import {
+  listSavedArenasFromServer,
+  saveArenaToServer,
+  deleteSavedArenaFromServer,
+  type SavedArena,
+} from '../../src/lib/publicDiscovery';
+import {
   getInstantLocation,
   getFastestGpsCoords,
   updateCachedLocation,
@@ -26,6 +40,27 @@ const DAY_MAP_STYLE =
   process.env.EXPO_PUBLIC_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/liberty';
 const DARK_MAP_STYLE =
   process.env.EXPO_PUBLIC_MAP_DARK_STYLE_URL || 'https://tiles.openfreemap.org/styles/dark';
+
+const SATELLITE_MAP_STYLE = {
+  version: 8,
+  sources: {
+    sat: {
+      type: 'raster',
+      tiles: [
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      ],
+      tileSize: 256,
+      maxzoom: 19,
+    },
+  },
+  layers: [
+    {
+      id: 'sat-layer',
+      type: 'raster',
+      source: 'sat',
+    },
+  ],
+};
 
 
 const AREA_MAP_PADDING = { top: 275, bottom: 120, left: 24, right: 24 };
@@ -71,6 +106,23 @@ export default function HostAreaScreen() {
   const [locating, setLocating] = useState(false);
   const [placementError, setPlacementError] = useState('');
   const [placementMode, setPlacementMode] = useState<'zone' | 'target' | 'jail'>('zone');
+  const [mapLayerMode, setMapLayerMode] = useState<'vector' | 'satellite'>('vector');
+  const [savedArenas, setSavedArenas] = useState<SavedArena[]>([]);
+  const [saveArenaModalOpen, setSaveArenaModalOpen] = useState(false);
+  const [arenaNameInput, setArenaNameInput] = useState('');
+  const [savingArena, setSavingArena] = useState(false);
+  const [arenaFeedback, setArenaFeedback] = useState('');
+
+  const refreshSavedArenas = useCallback(async () => {
+    const res = await listSavedArenasFromServer();
+    if (!res.error) {
+      setSavedArenas(res.arenas);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshSavedArenas();
+  }, [refreshSavedArenas]);
 
   const applyCameraCenter = useCallback((coords: [number, number], animate = false) => {
     pendingCameraTargetRef.current = coords;
@@ -371,7 +423,13 @@ export default function HostAreaScreen() {
         attribution={false}
         compass={false}
         logo={false}
-        mapStyle={isDark ? DARK_MAP_STYLE : DAY_MAP_STYLE}
+        mapStyle={
+          mapLayerMode === 'satellite'
+            ? (SATELLITE_MAP_STYLE as any)
+            : isDark
+              ? DARK_MAP_STYLE
+              : DAY_MAP_STYLE
+        }
         onDidFinishLoadingStyle={() => {
           mapLoadedRef.current = true;
           if (pendingCameraTargetRef.current && cameraRef.current) {
@@ -539,7 +597,38 @@ export default function HostAreaScreen() {
                 STEP 4 OF 5: AREA & BOUNDARY
               </Text>
             </View>
-            <View style={{ width: 36 }} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Toggle satellite map layer"
+              onPress={() => {
+                triggerHaptic('buttonTap');
+                setMapLayerMode((m) => (m === 'vector' ? 'satellite' : 'vector'));
+              }}
+              style={[
+                styles.mapModeToggle,
+                {
+                  backgroundColor:
+                    mapLayerMode === 'satellite' ? `${colors.accent}25` : colors.surfaceElevated,
+                  borderColor: mapLayerMode === 'satellite' ? colors.accent : colors.borderDark,
+                },
+              ]}
+            >
+              <Ionicons
+                name={mapLayerMode === 'satellite' ? 'earth' : 'layers-outline'}
+                size={14}
+                color={mapLayerMode === 'satellite' ? colors.accent : colors.textMuted}
+              />
+              <Text
+                variant="caption"
+                style={{
+                  fontSize: 10,
+                  fontWeight: '800',
+                  color: mapLayerMode === 'satellite' ? colors.accent : colors.textMuted,
+                }}
+              >
+                {mapLayerMode === 'satellite' ? 'SAT' : 'MAP'}
+              </Text>
+            </Pressable>
           </View>
 
           {/* Mode Selector (When mode has secondary targets like classic chase or jailbreak) */}
@@ -624,6 +713,90 @@ export default function HostAreaScreen() {
             style={{ marginTop: spacing.xs }}
           />
 
+          {/* Saved Reusable Arenas Strip */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginTop: spacing.xs }}
+            contentContainerStyle={{ gap: 6, alignItems: 'center' }}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Save current arena"
+              onPress={() => {
+                triggerHaptic('buttonTap');
+                setArenaNameInput('');
+                setArenaFeedback('');
+                setSaveArenaModalOpen(true);
+              }}
+              style={[
+                styles.arenaChip,
+                {
+                  backgroundColor: `${colors.primary}20`,
+                  borderColor: colors.primary,
+                },
+              ]}
+            >
+              <Ionicons name="bookmark-outline" size={12} color={colors.primary} />
+              <Text variant="caption" style={{ color: colors.primary, fontSize: 10, fontWeight: '800' }}>
+                SAVE ARENA
+              </Text>
+            </Pressable>
+
+            {savedArenas.map((arena) => (
+              <View
+                key={arena.id}
+                style={[
+                  styles.arenaChip,
+                  {
+                    backgroundColor: colors.surfaceElevated,
+                    borderColor: colors.borderDark,
+                  },
+                ]}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Load saved arena ${arena.name}`}
+                  onPress={() => {
+                    triggerHaptic('buttonTap');
+                    const coords: [number, number] = [arena.longitude, arena.latitude];
+                    setCenter(coords, 'custom');
+                    const nextR = isPinpoint
+                      ? Math.min(750, Math.max(150, arena.radius_m))
+                      : arena.radius_m;
+                    setRadius(nextR);
+                    if (isPinpoint) {
+                      setModeParam('pinpoint', 'radius_meters', nextR);
+                    }
+                    applyCameraCenter(coords, true);
+                  }}
+                >
+                  <Text
+                    variant="caption"
+                    style={{ color: colors.text, fontSize: 10, fontWeight: '700' }}
+                  >
+                    {arena.name} · {arena.radius_m}m
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Delete saved arena ${arena.name}`}
+                  onPress={() => {
+                    triggerHaptic('buttonTap');
+                    void deleteSavedArenaFromServer(arena.id).then((res) => {
+                      if (res.ok) {
+                        setSavedArenas((prev) => prev.filter((a) => a.id !== arena.id));
+                      }
+                    });
+                  }}
+                  hitSlop={6}
+                >
+                  <Ionicons name="close-circle" size={13} color={colors.textMuted} />
+                </Pressable>
+              </View>
+            ))}
+          </ScrollView>
+
           {/* Placement Guide Message */}
           <View style={[styles.guideRow, { marginTop: spacing.sm }]}>
             <Ionicons
@@ -706,6 +879,95 @@ export default function HostAreaScreen() {
           );
         })()}
       </View>
+
+      {/* Save Reusable Arena Modal */}
+      <Modal
+        transparent
+        visible={saveArenaModalOpen}
+        animationType="fade"
+        onRequestClose={() => setSaveArenaModalOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <Card
+            variant="elevated"
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderDark,
+                padding: spacing.lg,
+              },
+            ]}
+          >
+            <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+              Save Tactical Arena
+            </Text>
+            <Text variant="caption" style={{ color: colors.textMuted, marginTop: 4 }}>
+              Saves center ({center[1].toFixed(4)}, {center[0].toFixed(4)}) and {radius}m geofence to reuse in future matches.
+            </Text>
+            <TextInput
+              value={arenaNameInput}
+              onChangeText={(txt) => {
+                setArenaNameInput(txt);
+                setArenaFeedback('');
+              }}
+              placeholder="e.g. Shivaji Park Loop"
+              placeholderTextColor={colors.textMuted}
+              maxLength={64}
+              style={[
+                styles.arenaInput,
+                {
+                  color: colors.text,
+                  borderColor: colors.borderDark,
+                  backgroundColor: colors.surfaceElevated,
+                },
+              ]}
+            />
+            {arenaFeedback !== '' && (
+              <Text variant="caption" style={{ color: colors.danger, marginTop: 6 }}>
+                {arenaFeedback}
+              </Text>
+            )}
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: spacing.md }}>
+              <Button
+                title="Cancel"
+                variant="secondary"
+                size="sm"
+                style={{ flex: 1 }}
+                onPress={() => setSaveArenaModalOpen(false)}
+              />
+              <Button
+                title={savingArena ? 'Saving…' : 'Save Arena'}
+                variant="primary"
+                size="sm"
+                style={{ flex: 1 }}
+                loading={savingArena}
+                disabled={savingArena}
+                onPress={() => {
+                  void (async () => {
+                    setSavingArena(true);
+                    const res = await saveArenaToServer(
+                      arenaNameInput,
+                      center[1],
+                      center[0],
+                      radius
+                    );
+                    setSavingArena(false);
+                    if (res.error || !res.arena) {
+                      setArenaFeedback(res.error || 'Could not save arena.');
+                      triggerHaptic('error');
+                      return;
+                    }
+                    setSavedArenas((prev) => [res.arena!, ...prev]);
+                    triggerHaptic('tagConfirmed');
+                    setSaveArenaModalOpen(false);
+                  })();
+                }}
+              />
+            </View>
+          </Card>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -778,5 +1040,44 @@ const styles = StyleSheet.create({
     right: 0,
     borderTopWidth: 1,
     zIndex: 10,
+  },
+  mapModeToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  arenaChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.68)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 360,
+    borderWidth: 1,
+    borderRadius: 14,
+  },
+  arenaInput: {
+    marginTop: 12,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
   },
 });

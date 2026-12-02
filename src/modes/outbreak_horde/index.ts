@@ -55,6 +55,25 @@ export const outbreakHordeMode: ModeModule = {
       unit: 'm/s',
       description: 'Movement speed of dynamic antidote centroids gliding across arena paths.',
     },
+    {
+      key: 'ranged_health',
+      label: 'Ranged Health Strain',
+      type: 'boolean',
+      defaultValue: false,
+      description: 'Decay runs 1.5x faster beyond 120m from an antidote drop and 0.7x slower within 40m.',
+    },
+    {
+      key: 'recharge_speed_s',
+      label: 'Antidote Recharge Speed',
+      type: 'enum',
+      defaultValue: 40,
+      description: 'Cooldown duration before a survivor can trigger another antidote boost.',
+      options: [
+        { label: '20s (Fast)', value: 20 },
+        { label: '40s (Standard)', value: 40 },
+        { label: '60s (Slow)', value: 60 },
+      ],
+    },
   ],
   presets: {
     casual: {

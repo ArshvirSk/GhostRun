@@ -29,6 +29,8 @@ export default function HostReviewScreen() {
   const center = useHostStore((s) => s.center);
   const placements = useHostStore((s) => s.placements);
   const modeParams = useHostStore((s) => s.modeParams);
+  const isPublic = useHostStore((s) => s.isPublic);
+  const setIsPublic = useHostStore((s) => s.setIsPublic);
   const buildCreateGamePayload = useHostStore((s) => s.buildCreateGamePayload);
 
   const [busy, setBusy] = useState(false);
@@ -202,7 +204,7 @@ export default function HostReviewScreen() {
         <MatchDurationTimeline
           headStartS={rules.headStartS}
           durationMinutes={Math.round(rules.durationS / 60)}
-          regroupMinutes={2}
+          regroupMinutes={Math.round((rules.endRallyS ?? 0) / 60)}
           style={{ marginBottom: spacing.md }}
         />
 
@@ -270,6 +272,84 @@ export default function HostReviewScreen() {
               ))}
           </Card>
         )}
+
+        {/* Lobby Visibility Selector (Private vs Nearby Public) */}
+        <Card variant="default" style={{ padding: spacing.md, marginBottom: spacing.md }}>
+          <Text variant="label" style={{ color: colors.textMuted, marginBottom: spacing.xs }}>
+            LOBBY VISIBILITY
+          </Text>
+          <Text variant="caption" style={{ color: colors.textMuted, marginBottom: spacing.sm }}>
+            {isPublic
+              ? 'Operatives within 5km can discover and join from Nearby Open Games.'
+              : 'Invite-only: operatives join strictly via 4-letter code or QR.'}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Private Code Only"
+              onPress={() => {
+                triggerHaptic('buttonTap');
+                setIsPublic(false);
+              }}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                paddingVertical: 10,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: !isPublic ? colors.primary : colors.borderDark,
+                backgroundColor: !isPublic ? `${colors.primary}20` : colors.surfaceElevated,
+              }}
+            >
+              <Ionicons
+                name="lock-closed"
+                size={15}
+                color={!isPublic ? colors.primary : colors.textMuted}
+              />
+              <Text
+                variant="label"
+                style={{ color: !isPublic ? colors.primary : colors.textMuted, fontSize: 12 }}
+              >
+                PRIVATE CODE
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Nearby Public Lobby"
+              onPress={() => {
+                triggerHaptic('buttonTap');
+                setIsPublic(true);
+              }}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                paddingVertical: 10,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: isPublic ? colors.accent : colors.borderDark,
+                backgroundColor: isPublic ? `${colors.accent}20` : colors.surfaceElevated,
+              }}
+            >
+              <Ionicons
+                name="globe-outline"
+                size={15}
+                color={isPublic ? colors.accent : colors.textMuted}
+              />
+              <Text
+                variant="label"
+                style={{ color: isPublic ? colors.accent : colors.textMuted, fontSize: 12 }}
+              >
+                NEARBY PUBLIC
+              </Text>
+            </Pressable>
+          </View>
+        </Card>
 
         {/* Discord Squad Integration Panel (NF-22) */}
         <DiscordWebhookConfigCard hostName="Host Operative" />

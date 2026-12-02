@@ -37,6 +37,7 @@ import { triggerHaptic } from '../../src/motion/haptics';
 import { buildInvitePayload } from '../../src/lib/invite';
 import { pregenerateQrUri } from '../../src/lib/qrCache';
 import { Camera, GeoJSONSource, Layer, Map as MapLibreMap, type CameraRef } from '../../src/lib/map';
+import { setGameVisibilityOnServer, toggleCoHostOnServer } from '../../src/lib/publicDiscovery';
 import { circleRing } from '../../src/lib/geo';
 import { getInstantLocation } from '../../src/lib/locationCache';
 import {
@@ -65,6 +66,8 @@ interface LobbyGame {
   id: string;
   code: string;
   host_id: string;
+  is_public?: boolean;
+  co_host_ids?: string[];
   mode: string;
   mode_id: string;
   modifiers: string[];
@@ -158,6 +161,49 @@ export default function LobbyScreen() {
     },
     [gameId],
   );
+
+  const handleToggleCoHost = async (targetUserId: string) => {
+    if (!gameId) return;
+    setBusyAction('cohost');
+    setErrorMessage('');
+    const res = await toggleCoHostOnServer(gameId, targetUserId);
+    setBusyAction('');
+    if (res.error) {
+      setErrorMessage(res.error);
+      triggerHaptic('error');
+    } else {
+      triggerHaptic('tagConfirmed');
+      await loadState();
+    }
+  };
+
+  const handleTogglePublicVisibility = async () => {
+    if (!state || !gameId) return;
+    if (!isOrganiser) {
+      setBannerMessage(
+        state.game.is_public
+          ? 'This lobby is Nearby Public (visible within 5km).'
+          : 'This lobby is Private (invite code or QR only).',
+      );
+      return;
+    }
+    const nextPublic = !Boolean(state.game.is_public);
+    setBusyAction('visibility');
+    const res = await setGameVisibilityOnServer(gameId, nextPublic);
+    setBusyAction('');
+    if (res.error) {
+      setErrorMessage(res.error);
+      triggerHaptic('error');
+    } else {
+      triggerHaptic('buttonTap');
+      setBannerMessage(
+        res.isPublic
+          ? 'Lobby is now NEARBY PUBLIC within 5km.'
+          : 'Lobby is now PRIVATE (code/QR only).',
+      );
+      await loadState();
+    }
+  };
 
   const handleRunDiagnostic = useCallback(async () => {
     setIsProbingHealth(true);
@@ -289,6 +335,10 @@ export default function LobbyScreen() {
   }, [gameId, router, state]);
 
   const isHost = Boolean(state && userId && state.game.host_id === userId);
+  const isCoHost = Boolean(
+    state && userId && Array.isArray(state.game.co_host_ids) && state.game.co_host_ids.includes(userId),
+  );
+  const isOrganiser = isHost || isCoHost;
   const activePlayers = useMemo(
     () => state?.players.filter((p) => p.status === 'active') ?? [],
     [state],
@@ -890,6 +940,25 @@ export default function LobbyScreen() {
               color={healthReport?.overall === 'healthy' ? colors.accent : colors.warning}
             />
           </Pressable>
+
+          <Pressable
+            onPress={() => void handleTogglePublicVisibility()}
+            style={[
+              styles.tacticalIconPill,
+              {
+                backgroundColor: colors.surfaceElevated,
+                borderColor: state.game.is_public ? colors.accent : colors.borderDark,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={state.game.is_public ? 'Lobby is nearby public' : 'Lobby is private'}
+          >
+            <Ionicons
+              name={state.game.is_public ? 'globe-outline' : 'eye-off-outline'}
+              size={16}
+              color={state.game.is_public ? colors.accent : colors.textMuted}
+            />
+          </Pressable>
         </View>
 
         {/* Banners (Errors or notices) */}
@@ -1012,9 +1081,12 @@ export default function LobbyScreen() {
                     <PlayerRow
                       key={player.id}
                       player={player}
-                      isHost={isHost}
+                      isHost={isOrganiser}
                       isSelf={player.id === state.my_player_id}
                       isGameHost={player.user_id === state.game.host_id}
+                      isGameCoHost={Boolean(state.game.co_host_ids?.includes(player.user_id))}
+                      canManageCoHost={isHost && player.user_id !== state.game.host_id}
+                      onToggleCoHost={() => void handleToggleCoHost(player.user_id)}
                       kickingId={kickingPlayerId}
                       colors={colors}
                       radii={radii}
@@ -1065,9 +1137,12 @@ export default function LobbyScreen() {
                           <View key={p.id}>
                             <PlayerRow
                               player={p}
-                              isHost={isHost}
+                              isHost={isOrganiser}
                               isSelf={p.id === state.my_player_id}
                               isGameHost={p.user_id === state.game.host_id}
+                              isGameCoHost={Boolean(state.game.co_host_ids?.includes(p.user_id))}
+                              canManageCoHost={isHost && p.user_id !== state.game.host_id}
+                              onToggleCoHost={() => void handleToggleCoHost(p.user_id)}
                               kickingId={kickingPlayerId}
                               colors={colors}
                               radii={radii}
@@ -1136,9 +1211,12 @@ export default function LobbyScreen() {
                           <View key={p.id}>
                             <PlayerRow
                               player={p}
-                              isHost={isHost}
+                              isHost={isOrganiser}
                               isSelf={p.id === state.my_player_id}
                               isGameHost={p.user_id === state.game.host_id}
+                              isGameCoHost={Boolean(state.game.co_host_ids?.includes(p.user_id))}
+                              canManageCoHost={isHost && p.user_id !== state.game.host_id}
+                              onToggleCoHost={() => void handleToggleCoHost(p.user_id)}
                               kickingId={kickingPlayerId}
                               colors={colors}
                               radii={radii}
@@ -1198,9 +1276,12 @@ export default function LobbyScreen() {
                             <PlayerRow
                               key={p.id}
                               player={p}
-                              isHost={isHost}
+                              isHost={isOrganiser}
                               isSelf={false}
                               isGameHost={p.user_id === state.game.host_id}
+                              isGameCoHost={Boolean(state.game.co_host_ids?.includes(p.user_id))}
+                              canManageCoHost={isHost && p.user_id !== state.game.host_id}
+                              onToggleCoHost={() => void handleToggleCoHost(p.user_id)}
                               kickingId={kickingPlayerId}
                               colors={colors}
                               radii={radii}
@@ -1215,7 +1296,7 @@ export default function LobbyScreen() {
                   )}
 
                   {/* HOST TACTICAL CONTROLS */}
-                  {isHost && (
+                  {isOrganiser && (
                     <View style={[styles.hostControlsCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}>
                       <Text style={styles.hostControlsLabel}>HOST TACTICAL COMMANDS</Text>
                       <View style={styles.hostControlsButtons}>
@@ -1367,8 +1448,8 @@ export default function LobbyScreen() {
               />
             )}
 
-            {/* Host Modifiers Management (For Host) */}
-            {isHost && (
+            {/* Host Modifiers Management (For Host & Co-Host) */}
+            {isOrganiser && (
               <Card
                 variant="default"
                 style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}
@@ -1593,7 +1674,7 @@ export default function LobbyScreen() {
                 <Text style={styles.areaDetailValue}>Stealth penalty triggers after 30s exiting geofence</Text>
               </View>
 
-              {isHost && (
+              {isOrganiser && (
                 <Button
                   title="CHANGE AREA"
                   variant="secondary"
@@ -1626,7 +1707,7 @@ export default function LobbyScreen() {
                     ? `Facility armed at coordinates (${state.game.jail?.latitude.toFixed(4)}, ${state.game.jail?.longitude.toFixed(4)})`
                     : 'The jail facility must be set inside the boundary before the match can launch.'}
                 </Text>
-                {isHost && !jailPlaced && (
+                {isOrganiser && !jailPlaced && (
                   <Button
                     title="Set Jail at Boundary Center"
                     variant="primary"
@@ -1654,7 +1735,7 @@ export default function LobbyScreen() {
                     size="sm"
                   />
                 </View>
-                {isHost && !state.game.extraction && (
+                {isOrganiser && !state.game.extraction && (
                   <Button
                     title="Set Extraction at Boundary Center"
                     variant="secondary"
@@ -1687,14 +1768,14 @@ export default function LobbyScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
-              canStart && everyoneReady && isHost
+              canStart && everyoneReady && isOrganiser
                 ? 'Launch mission'
                 : ownPlayer?.is_ready
                 ? 'Stand down'
                 : 'Ready up'
             }
             onPress={() => {
-              if (canStart && everyoneReady && isHost) {
+              if (canStart && everyoneReady && isOrganiser) {
                 void startRound();
               } else {
                 void toggleReady();
@@ -1704,7 +1785,7 @@ export default function LobbyScreen() {
               styles.dockReadyBtn,
               {
                 backgroundColor:
-                  canStart && everyoneReady && isHost
+                  canStart && everyoneReady && isOrganiser
                     ? '#CCFF00'
                     : ownPlayer?.is_ready
                     ? colors.surfaceElevated
@@ -1717,7 +1798,7 @@ export default function LobbyScreen() {
                 styles.dockReadyBtnText,
                 {
                   color:
-                    canStart && everyoneReady && isHost
+                    canStart && everyoneReady && isOrganiser
                       ? '#000000'
                       : ownPlayer?.is_ready
                       ? colors.accent
@@ -1725,13 +1806,13 @@ export default function LobbyScreen() {
                 },
               ]}
             >
-              {canStart && everyoneReady && isHost
+              {canStart && everyoneReady && isOrganiser
                 ? 'LAUNCH MISSION'
                 : ownPlayer?.is_ready
                 ? 'STAND DOWN'
                 : 'READY UP'}
             </Text>
-            {canStart && everyoneReady && isHost && (
+            {canStart && everyoneReady && isOrganiser && (
               <Ionicons name="rocket-outline" size={16} color="#000000" style={{ marginLeft: 6 }} />
             )}
           </Pressable>
@@ -1787,6 +1868,9 @@ function PlayerRow({
   isHost,
   isSelf,
   isGameHost,
+  isGameCoHost = false,
+  canManageCoHost = false,
+  onToggleCoHost,
   kickingId,
   colors,
   radii,
@@ -1800,6 +1884,9 @@ function PlayerRow({
   isHost: boolean;
   isSelf: boolean;
   isGameHost: boolean;
+  isGameCoHost?: boolean;
+  canManageCoHost?: boolean;
+  onToggleCoHost?: () => void;
   kickingId: string | null;
   colors: any;
   radii: any;
@@ -1853,6 +1940,11 @@ function PlayerRow({
                 <MaterialCommunityIcons name="crown" size={10} color="#000000" />
                 <Text style={styles.hostBadgeText}>HOST</Text>
               </View>
+            ) : isGameCoHost ? (
+              <View style={styles.coHostBadge}>
+                <Ionicons name="shield-checkmark" size={10} color="#000000" />
+                <Text style={styles.hostBadgeText}>CO-HOST</Text>
+              </View>
             ) : isSelf ? (
               <View style={styles.youBadge}>
                 <Text style={styles.youBadgeText}>YOU</Text>
@@ -1893,6 +1985,15 @@ function PlayerRow({
 
       {isHost && !isSelf && (
         <View style={[styles.playerActionsRow, { borderTopWidth: 1, borderTopColor: colors.borderDark }]}>
+          {canManageCoHost && onToggleCoHost && (
+            <Button
+              title={isGameCoHost ? 'Revoke Co-Host' : 'Make Co-Host'}
+              variant="ghost"
+              size="sm"
+              onPress={onToggleCoHost}
+            />
+          )}
+
           {onToggleRemote && (
             <Button
               title={player.is_remote ? 'Revoke Remote' : 'Make Remote'}
@@ -1902,7 +2003,7 @@ function PlayerRow({
             />
           )}
 
-          {!isKickingThis ? (
+          {isGameHost ? null : !isKickingThis ? (
             <Button
               title="Kick"
               variant="danger"
@@ -2446,6 +2547,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#F59E0B',
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+    borderRadius: 4,
+    marginLeft: 5,
+    gap: 2,
+    flexShrink: 0,
+  },
+  coHostBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#00F0FF',
     paddingHorizontal: 4,
     paddingVertical: 1,
     borderRadius: 4,

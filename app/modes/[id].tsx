@@ -135,6 +135,24 @@ export default function ModeDetailScreen() {
           <Chip label={module.layer.toUpperCase()} variant="default" size="sm" />
         </View>
 
+        {/* Field Prep & Gear Requirements Tags */}
+        <View style={styles.prepRow}>
+          <View style={[styles.prepTag, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
+            <Ionicons name="phone-portrait-outline" size={12} color={colors.primary} />
+            <Text variant="caption" style={{ color: colors.textMuted, fontSize: 11 }}>
+              {module.id === 'pinpoint' ? 'Smartphones · GPS + Camera' : 'Smartphones · GPS + Motion'}
+            </Text>
+          </View>
+          <View style={[styles.prepTag, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
+            <Ionicons name="walk-outline" size={12} color={colors.accent} />
+            <Text variant="caption" style={{ color: colors.textMuted, fontSize: 11 }}>
+              {module.id === 'pinpoint'
+                ? 'Outdoor Plaza / Landmarks'
+                : 'Open Park / Urban Blocks'}
+            </Text>
+          </View>
+        </View>
+
         {/* Mode Rules Overview */}
         <View style={{ marginTop: spacing.md }}>
           <RulesCard module={module} />
@@ -299,6 +317,21 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 12,
     flexWrap: 'wrap',
+  },
+  prepRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 8,
+    flexWrap: 'wrap',
+  },
+  prepTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
   },
   intelCard: {
     padding: 16,

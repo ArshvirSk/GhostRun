@@ -239,6 +239,8 @@ export interface RoundState {
     modifiers?: string[];
     roles?: string[];
     status: Phase;
+    is_public?: boolean;
+    co_host_ids?: string[];
     head_start_s: number;
     duration_s: number;
     ping_interval_s: number;
@@ -247,6 +249,7 @@ export interface RoundState {
     head_start_at: string | null;
     live_at: string | null;
     ends_at: string | null;
+    ended_at?: string | null;
     next_ping_at: string | null;
     winner: 'runners' | 'hunters' | 'solo' | null;
     end_reason: string | null;
