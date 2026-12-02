@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
+  Animated,
   Linking,
   Modal,
   Pressable,
@@ -12,12 +12,12 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import { useCameraPermissions } from 'expo-camera';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../ui/Text';
-import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { triggerHaptic } from '../motion/haptics';
-import { supabase } from '../lib/supabase';
+import { useSheetModalAnimation } from '../motion';
 
 export interface ServicesStatusModalProps {
   visible: boolean;
@@ -38,12 +38,15 @@ interface ServiceProbeItem {
 
 export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalProps) {
   const { colors, spacing } = useTheme();
+  const insets = useSafeAreaInsets();
   const [cameraPerm, requestCameraPerm] = useCameraPermissions();
   const [probing, setProbing] = useState(false);
-  const [netOk, setNetOk] = useState<boolean | null>(null);
   const [fgGranted, setFgGranted] = useState<boolean | null>(null);
   const [bgGranted, setBgGranted] = useState<boolean | null>(null);
   const [notifGranted, setNotifGranted] = useState<boolean | null>(null);
+  const { mounted, fadeAnim, slideAnim, handleClose } = useSheetModalAnimation(visible, onClose, {
+    slideDistance: 380,
+  });
 
   const runProbes = useCallback(async () => {
     setProbing(true);
@@ -57,15 +60,6 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
       setFgGranted(Boolean(fg.granted));
       setBgGranted(Boolean(bg.granted));
       setNotifGranted(Boolean(notif.granted));
-
-      if (supabase) {
-        const { error } = await supabase.from('profiles').select('id').limit(1);
-        setNetOk(!error);
-      } else {
-        setNetOk(false);
-      }
-    } catch {
-      setNetOk(false);
     } finally {
       setProbing(false);
     }
@@ -151,19 +145,33 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
   };
 
   return (
-    <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <Card
-          variant="elevated"
+    <Modal transparent visible={mounted} animationType="none" statusBarTranslucent onRequestClose={handleClose}>
+      <View style={styles.overlay}>
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            styles.backdropDim,
+            { opacity: fadeAnim },
+          ]}
+        >
+          <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+        </Animated.View>
+
+        <Animated.View
           style={[
             styles.sheet,
             {
               backgroundColor: colors.surface,
               borderColor: colors.borderDark,
-              padding: spacing.lg,
+              paddingHorizontal: spacing.lg,
+              paddingTop: spacing.sm,
+              paddingBottom: Math.max(insets.bottom, 16) + spacing.md,
+              transform: [{ translateY: slideAnim }],
             },
           ]}
         >
+          <View style={[styles.grabHandle, { backgroundColor: colors.borderDark }]} />
+
           <View style={styles.headerRow}>
             <Text variant="title" style={{ color: colors.text, fontSize: 18, flex: 1 }}>
               Permissions
@@ -171,14 +179,14 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close Permissions"
-              onPress={onClose}
+              onPress={handleClose}
               style={[styles.closeBtn, { backgroundColor: colors.surfaceElevated }]}
             >
               <Ionicons name="close" size={18} color={colors.text} />
             </Pressable>
           </View>
 
-          <ScrollView style={{ maxHeight: 420, marginTop: spacing.md }} showsVerticalScrollIndicator={false}>
+          <ScrollView style={{ maxHeight: 460, marginTop: spacing.md }} showsVerticalScrollIndicator={false}>
             <View style={{ gap: 10 }}>
               {items.map((item) => {
                 const badge = getBadgeStyle(item.state);
@@ -244,7 +252,7 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
 
           <View style={styles.footerRow}>
             <Button
-              title={probing ? 'Scanning…' : 'Re-Check'}
+              title="Re-Check"
               variant="secondary"
               size="sm"
               style={{ flex: 1 }}
@@ -265,30 +273,34 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
               }}
             />
           </View>
-          {probing && (
-            <View style={{ alignItems: 'center', marginTop: 8 }}>
-              <ActivityIndicator size="small" color={colors.primary} />
-            </View>
-          )}
-        </Card>
+        </Animated.View>
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
+  overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.72)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 18,
+    justifyContent: 'flex-end',
+  },
+  backdropDim: {
+    backgroundColor: 'rgba(0,0,0,0.6)',
   },
   sheet: {
     width: '100%',
-    maxWidth: 420,
-    borderWidth: 1,
-    borderRadius: 16,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+  },
+  grabHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 12,
   },
   headerRow: {
     flexDirection: 'row',

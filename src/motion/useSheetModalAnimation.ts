@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Animated } from 'react-native';
+import { Animated, Easing } from 'react-native';
 
 export interface UseSheetModalAnimationOptions {
   slideDistance?: number;
@@ -14,9 +14,9 @@ export function useSheetModalAnimation(
   options?: UseSheetModalAnimationOptions
 ) {
   const slideDistance = options?.slideDistance ?? 500;
-  const fadeInDuration = options?.fadeInDuration ?? 220;
-  const fadeOutDuration = options?.fadeOutDuration ?? 180;
-  const slideOutDuration = options?.slideOutDuration ?? 200;
+  const fadeInDuration = options?.fadeInDuration ?? 130;
+  const fadeOutDuration = options?.fadeOutDuration ?? 100;
+  const slideOutDuration = options?.slideOutDuration ?? 120;
 
   const [mounted, setMounted] = useState(visible);
   const fadeAnim = useRef(new Animated.Value(visible ? 1 : 0)).current;
@@ -41,10 +41,10 @@ export function useSheetModalAnimation(
           duration: fadeInDuration,
           useNativeDriver: true,
         }),
-        Animated.spring(slideAnim, {
+        Animated.timing(slideAnim, {
           toValue: 0,
-          damping: 26,
-          stiffness: 260,
+          duration: 150,
+          easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
       ]).start();
@@ -101,8 +101,8 @@ export function useDialogModalAnimation(
   onClose: () => void,
   options?: UseDialogModalAnimationOptions
 ) {
-  const fadeInDuration = options?.fadeInDuration ?? 220;
-  const fadeOutDuration = options?.fadeOutDuration ?? 180;
+  const fadeInDuration = options?.fadeInDuration ?? 130;
+  const fadeOutDuration = options?.fadeOutDuration ?? 100;
 
   const [mounted, setMounted] = useState(visible);
   const fadeAnim = useRef(new Animated.Value(visible ? 1 : 0)).current;
@@ -127,10 +127,10 @@ export function useDialogModalAnimation(
           duration: fadeInDuration,
           useNativeDriver: true,
         }),
-        Animated.spring(scaleAnim, {
+        Animated.timing(scaleAnim, {
           toValue: 1,
-          damping: 24,
-          stiffness: 240,
+          duration: 130,
+          easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
       ]).start();
