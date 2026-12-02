@@ -222,12 +222,25 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
                     <View style={[styles.iconWrap, { backgroundColor: `${badge.color}18` }]}>
                       <Ionicons name={item.icon} size={18} color={badge.color} />
                     </View>
-                    <View style={{ flex: 1 }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
                       <View style={styles.itemTitleRow}>
-                        <Text variant="title" style={{ color: colors.text, fontSize: 13 }}>
+                        <Text
+                          variant="title"
+                          numberOfLines={2}
+                          style={{ color: colors.text, fontSize: 13, flex: 1, flexShrink: 1 }}
+                        >
                           {item.title}
                         </Text>
-                        <Text variant="label" style={{ color: badge.color, fontSize: 10 }}>
+                        <Text
+                          variant="label"
+                          numberOfLines={1}
+                          style={{
+                            color: badge.color,
+                            fontSize: 9.5,
+                            letterSpacing: 0.4,
+                            flexShrink: 0,
+                          }}
+                        >
                           {badge.label}
                         </Text>
                       </View>
@@ -257,7 +270,7 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
 
           <View style={styles.footerRow}>
             <Button
-              title={probing ? 'Scanning…' : 'Re-Check All'}
+              title={probing ? 'Scanning…' : 'Re-Check'}
               variant="secondary"
               size="sm"
               style={{ flex: 1 }}
@@ -268,7 +281,7 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
               }}
             />
             <Button
-              title="OS App Settings"
+              title="Settings"
               variant="primary"
               size="sm"
               style={{ flex: 1 }}
@@ -335,7 +348,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 6,
   },
   actionPill: {
     paddingHorizontal: 8,

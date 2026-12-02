@@ -296,8 +296,9 @@ export default function HostReviewScreen() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 6,
+                gap: 5,
                 paddingVertical: 10,
+                paddingHorizontal: 8,
                 borderRadius: 10,
                 borderWidth: 1,
                 borderColor: !isPublic ? colors.primary : colors.borderDark,
@@ -306,12 +307,18 @@ export default function HostReviewScreen() {
             >
               <Ionicons
                 name="lock-closed"
-                size={15}
+                size={14}
                 color={!isPublic ? colors.primary : colors.textMuted}
               />
               <Text
                 variant="label"
-                style={{ color: !isPublic ? colors.primary : colors.textMuted, fontSize: 12 }}
+                numberOfLines={1}
+                style={{
+                  color: !isPublic ? colors.primary : colors.textMuted,
+                  fontSize: 10.5,
+                  letterSpacing: 0.3,
+                  flexShrink: 1,
+                }}
               >
                 PRIVATE CODE
               </Text>
@@ -328,8 +335,9 @@ export default function HostReviewScreen() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 6,
+                gap: 5,
                 paddingVertical: 10,
+                paddingHorizontal: 8,
                 borderRadius: 10,
                 borderWidth: 1,
                 borderColor: isPublic ? colors.accent : colors.borderDark,
@@ -338,14 +346,20 @@ export default function HostReviewScreen() {
             >
               <Ionicons
                 name="globe-outline"
-                size={15}
+                size={14}
                 color={isPublic ? colors.accent : colors.textMuted}
               />
               <Text
                 variant="label"
-                style={{ color: isPublic ? colors.accent : colors.textMuted, fontSize: 12 }}
+                numberOfLines={1}
+                style={{
+                  color: isPublic ? colors.accent : colors.textMuted,
+                  fontSize: 10.5,
+                  letterSpacing: 0.3,
+                  flexShrink: 1,
+                }}
               >
-                NEARBY PUBLIC
+                PUBLIC (5KM)
               </Text>
             </Pressable>
           </View>
