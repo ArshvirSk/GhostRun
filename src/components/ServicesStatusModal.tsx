@@ -74,13 +74,8 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
   const items: ServiceProbeItem[] = [
     {
       id: 'gps-fg',
-      title: 'Location Access',
-      subtitle:
-        fgGranted === null
-          ? 'Checking location permission...'
-          : fgGranted
-            ? 'Allowed — required for the map and tagging.'
-            : 'Needed to show the map and join games.',
+      title: 'Location',
+      subtitle: 'Map & tagging',
       icon: 'navigate-outline',
       state: fgGranted === null ? 'checking' : fgGranted ? 'ready' : 'blocked',
       actionLabel: fgGranted === false ? 'Allow' : undefined,
@@ -93,13 +88,8 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
     },
     {
       id: 'gps-bg',
-      title: 'Always-On Location',
-      subtitle:
-        bgGranted === null
-          ? 'Checking background access...'
-          : bgGranted
-            ? 'Allowed — keeps tracking accurate in your pocket.'
-            : 'Optional — lets tracking continue when screen is off.',
+      title: 'Background GPS',
+      subtitle: 'Works while locked',
       icon: 'radio-outline',
       state: bgGranted === null ? 'checking' : bgGranted ? 'ready' : 'warn',
       actionLabel: bgGranted === false ? 'Settings' : undefined,
@@ -108,9 +98,7 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
     {
       id: 'camera',
       title: 'Camera',
-      subtitle: cameraPerm?.granted
-        ? 'Allowed — ready for QR scans and photo rounds.'
-        : 'Optional — needed for QR invites or Pinpoint.',
+      subtitle: 'QR & photo rounds',
       icon: 'camera-outline',
       state: cameraPerm?.granted ? 'ready' : 'warn',
       actionLabel: !cameraPerm?.granted ? 'Allow' : undefined,
@@ -119,12 +107,7 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
     {
       id: 'notifications',
       title: 'Notifications',
-      subtitle:
-        notifGranted === null
-          ? 'Checking notification access...'
-          : notifGranted
-            ? 'Allowed — game start and safety alerts active.'
-            : 'Recommended so you never miss game alerts.',
+      subtitle: 'Match alerts',
       icon: 'notifications-outline',
       state: notifGranted === null ? 'checking' : notifGranted ? 'ready' : 'warn',
       actionLabel: notifGranted === false ? 'Allow' : undefined,
@@ -137,11 +120,11 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
     },
   ];
 
-  const getBadgeStyle = (state: ProbeState) => {
-    if (state === 'ready') return { color: colors.accent, label: 'READY' };
-    if (state === 'blocked') return { color: colors.danger, label: 'NEEDED' };
-    if (state === 'warn') return { color: colors.warning, label: 'OPTIONAL' };
-    return { color: colors.textMuted, label: 'CHECK' };
+  const getStateColor = (state: ProbeState) => {
+    if (state === 'ready') return colors.accent;
+    if (state === 'blocked') return colors.danger;
+    if (state === 'warn') return colors.warning;
+    return colors.textMuted;
   };
 
   return (
@@ -187,9 +170,9 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
           </View>
 
           <ScrollView style={{ maxHeight: 460, marginTop: spacing.md }} showsVerticalScrollIndicator={false}>
-            <View style={{ gap: 10 }}>
+            <View style={{ gap: 8 }}>
               {items.map((item) => {
-                const badge = getBadgeStyle(item.state);
+                const statusColor = getStateColor(item.state);
                 return (
                   <View
                     key={item.id}
@@ -201,48 +184,53 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
                       },
                     ]}
                   >
-                    <View style={[styles.iconWrap, { backgroundColor: `${badge.color}18` }]}>
-                      <Ionicons name={item.icon} size={18} color={badge.color} />
+                    <View style={[styles.iconWrap, { backgroundColor: `${statusColor}18` }]}>
+                      <Ionicons name={item.icon} size={18} color={statusColor} />
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <View style={styles.itemTitleRow}>
-                        <Text
-                          variant="title"
-                          numberOfLines={2}
-                          style={{ color: colors.text, fontSize: 13, flex: 1, flexShrink: 1 }}
-                        >
-                          {item.title}
-                        </Text>
-                        <Text
-                          variant="label"
-                          numberOfLines={1}
-                          style={{
-                            color: badge.color,
-                            fontSize: 9.5,
-                            letterSpacing: 0.4,
-                            flexShrink: 0,
-                          }}
-                        >
-                          {badge.label}
-                        </Text>
-                      </View>
-                      <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
+                      <Text
+                        variant="title"
+                        numberOfLines={1}
+                        style={{ color: colors.text, fontSize: 14 }}
+                      >
+                        {item.title}
+                      </Text>
+                      <Text variant="caption" numberOfLines={1} style={{ color: colors.textMuted, marginTop: 1 }}>
                         {item.subtitle}
                       </Text>
                     </View>
-                    {item.actionLabel && item.onAction && (
+                    {item.actionLabel && item.onAction ? (
                       <Pressable
                         accessibilityRole="button"
                         onPress={() => {
                           triggerHaptic('buttonTap');
                           item.onAction?.();
                         }}
-                        style={[styles.actionPill, { borderColor: badge.color }]}
+                        style={[styles.actionPill, { borderColor: statusColor }]}
                       >
-                        <Text variant="label" style={{ color: badge.color, fontSize: 10 }}>
+                        <Text variant="label" style={{ color: statusColor, fontSize: 11 }}>
                           {item.actionLabel}
                         </Text>
                       </Pressable>
+                    ) : (
+                      <Ionicons
+                        name={
+                          item.state === 'ready'
+                            ? 'checkmark-circle'
+                            : item.state === 'checking'
+                              ? 'ellipsis-horizontal'
+                              : 'alert-circle'
+                        }
+                        size={22}
+                        color={statusColor}
+                        accessibilityLabel={
+                          item.state === 'ready'
+                            ? `${item.title} enabled`
+                            : item.state === 'checking'
+                              ? `Checking ${item.title}`
+                              : `${item.title} disabled`
+                        }
+                      />
                     )}
                   </View>
                 );
