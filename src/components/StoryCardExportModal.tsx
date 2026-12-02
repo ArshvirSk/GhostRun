@@ -110,7 +110,7 @@ export function StoryCardExportModal({
     if (!shareTrailConsent) {
       return {
         hasValidTrail: false,
-        reason: 'Route confidential (consent C3 respected).',
+        reason: 'Route hidden for privacy.',
         points: [],
         startPoint: null,
         endPoint: null,
@@ -292,22 +292,17 @@ export function StoryCardExportModal({
             >
               {/* Header Branding */}
               <View style={styles.cardHeader}>
-                <View>
-                  <Text
-                    variant="caption"
-                    style={{
-                      color: colors.accent,
-                      letterSpacing: 2,
-                      fontSize: 10,
-                      fontWeight: '800',
-                    }}
-                  >
-                    GHOSTRUN // TACTICAL
-                  </Text>
-                  <Text variant="caption" style={{ color: colors.textMuted, fontSize: 9 }}>
-                    STORY DISPATCH
-                  </Text>
-                </View>
+                <Text
+                  variant="caption"
+                  style={{
+                    color: colors.accent,
+                    letterSpacing: 2,
+                    fontSize: 10,
+                    fontWeight: '800',
+                  }}
+                >
+                  GHOSTRUN
+                </Text>
 
                 {gameCode ? (
                   <View style={[styles.codeBadge, { borderColor: colors.borderDark }]}>
@@ -443,7 +438,7 @@ export function StoryCardExportModal({
                         variant="caption"
                         style={{ color: colors.primary, fontSize: 8, marginLeft: 4, fontWeight: '700' }}
                       >
-                        150M ORIGIN BUFFER SHIELDED
+                        START & END TRIMMED (150M)
                       </Text>
                     </View>
                   </>
@@ -461,13 +456,13 @@ export function StoryCardExportModal({
                         fontWeight: '700',
                       }}
                     >
-                      CLASSIFIED TACTICAL ROUTE
+                      PRIVATE ROUTE HIDDEN
                     </Text>
                     <Text
                       variant="caption"
                       style={{ color: colors.textMuted, fontSize: 8, marginTop: 2, textAlign: 'center' }}
                     >
-                      Origin & extraction vectors protected (NF-10)
+                      Start & end points hidden for privacy
                     </Text>
                   </View>
                 )}
@@ -547,7 +542,7 @@ export function StoryCardExportModal({
                     }}
                     variant="caption"
                   >
-                    SCAN QR TO INFILTRATE
+                    SCAN QR TO PLAY
                   </Text>
                 </View>
 

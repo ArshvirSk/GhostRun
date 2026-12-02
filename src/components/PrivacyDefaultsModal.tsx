@@ -78,18 +78,12 @@ export function PrivacyDefaultsModal({ visible, onClose }: PrivacyDefaultsModalP
             <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
           </View>
 
-          {/* Tactical Header Badge */}
+          {/* Header Close */}
           <View style={styles.headerRow}>
-            <View style={styles.statusTag}>
-              <View style={[styles.pulseDot, { backgroundColor: colors.primary }]} />
-              <Text style={[styles.statusTagText, { color: colors.primary }]}>
-                TACTICAL HUD // PRIVACY DIRECTIVE
-              </Text>
-            </View>
-
+            <View style={{ flex: 1 }} />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Close Privacy Directive"
+              accessibilityLabel="Close privacy notice"
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               onPress={handleAcknowledge}
               style={[
@@ -111,10 +105,10 @@ export function PrivacyDefaultsModal({ visible, onClose }: PrivacyDefaultsModalP
                 <Ionicons name="shield-checkmark" size={32} color={colors.primary} />
               </View>
               <Text style={[styles.title, { color: colors.text }]}>
-                Privacy Defaults Active
+                Privacy Settings
               </Text>
               <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-                To streamline live operative discovery, multiplayer lobbies, and squad coordination, all privacy features are enabled by default for your profile.
+                Social and route-sharing features are turned on by default so you can easily find friends and play games.
               </Text>
             </View>
 
@@ -123,11 +117,8 @@ export function PrivacyDefaultsModal({ visible, onClose }: PrivacyDefaultsModalP
               <View style={styles.featureItem}>
                 <Ionicons name="radio-outline" size={18} color={colors.primary} style={styles.featureIcon} />
                 <View style={styles.featureTextCol}>
-                  <Text style={[styles.featureTitle, { color: colors.text }]}>Live Presence & Radar</Text>
-                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Allows mutual squad friends to see when you are online and hosting matches.</Text>
-                </View>
-                <View style={[styles.activeTag, { backgroundColor: 'rgba(163, 230, 53, 0.15)', borderColor: colors.primary }]}>
-                  <Text style={[styles.activeTagText, { color: colors.primary }]}>ON</Text>
+                  <Text style={[styles.featureTitle, { color: colors.text }]}>Friends Online Status</Text>
+                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Lets mutual friends see when you are online or hosting a game.</Text>
                 </View>
               </View>
 
@@ -137,10 +128,7 @@ export function PrivacyDefaultsModal({ visible, onClose }: PrivacyDefaultsModalP
                 <Ionicons name="person-add-outline" size={18} color={colors.primary} style={styles.featureIcon} />
                 <View style={styles.featureTextCol}>
                   <Text style={[styles.featureTitle, { color: colors.text }]}>Friend Requests & Invites</Text>
-                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Enables other operatives to search your codename or scan your QR code.</Text>
-                </View>
-                <View style={[styles.activeTag, { backgroundColor: 'rgba(163, 230, 53, 0.15)', borderColor: colors.primary }]}>
-                  <Text style={[styles.activeTagText, { color: colors.primary }]}>ON</Text>
+                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Lets other players find your username or scan your QR code.</Text>
                 </View>
               </View>
 
@@ -149,11 +137,8 @@ export function PrivacyDefaultsModal({ visible, onClose }: PrivacyDefaultsModalP
               <View style={styles.featureItem}>
                 <Ionicons name="git-branch-outline" size={18} color={colors.primary} style={styles.featureIcon} />
                 <View style={styles.featureTextCol}>
-                  <Text style={[styles.featureTitle, { color: colors.text }]}>Ghost Route Contributions</Text>
-                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Contributes trimmed, anonymous routes to the Ghost Library for solo runs.</Text>
-                </View>
-                <View style={[styles.activeTag, { backgroundColor: 'rgba(163, 230, 53, 0.15)', borderColor: colors.primary }]}>
-                  <Text style={[styles.activeTagText, { color: colors.primary }]}>ON</Text>
+                  <Text style={[styles.featureTitle, { color: colors.text }]}>Solo Ghost Routes</Text>
+                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Shares trimmed, anonymous routes so players can race ghost replays.</Text>
                 </View>
               </View>
 
@@ -162,28 +147,24 @@ export function PrivacyDefaultsModal({ visible, onClose }: PrivacyDefaultsModalP
               <View style={styles.featureItem}>
                 <Ionicons name="trophy-outline" size={18} color={colors.primary} style={styles.featureIcon} />
                 <View style={styles.featureTextCol}>
-                  <Text style={[styles.featureTitle, { color: colors.text }]}>Echo Score & Leaderboards</Text>
-                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Displays your tactical rank on seasonal and friends leaderboards.</Text>
-                </View>
-                <View style={[styles.activeTag, { backgroundColor: 'rgba(163, 230, 53, 0.15)', borderColor: colors.primary }]}>
-                  <Text style={[styles.activeTagText, { color: colors.primary }]}>ON</Text>
+                  <Text style={[styles.featureTitle, { color: colors.text }]}>Leaderboards</Text>
+                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Shows your score and rank on seasonal and friends leaderboards.</Text>
                 </View>
               </View>
             </View>
 
-            {/* Tactical Control Reassurance Notice */}
+            {/* Reassurance Notice */}
             <View style={[styles.noticeCard, { backgroundColor: 'rgba(234, 179, 8, 0.08)', borderColor: TACTICAL_GOLD.border }]}>
               <Ionicons name="information-circle-outline" size={20} color={TACTICAL_GOLD.primary} style={{ marginTop: 1 }} />
               <Text style={[styles.noticeText, { color: colors.text }]}>
-                <Text style={{ fontWeight: '700', color: TACTICAL_GOLD.primary }}>Tactical Control: </Text>
-                You can change, customize, or disable any of your privacy settings at any time in <Text style={{ fontWeight: '700' }}>Settings &gt; Privacy</Text>.
+                You can change or disable any of these at any time in <Text style={{ fontWeight: '700' }}>Settings &gt; Privacy</Text>.
               </Text>
             </View>
 
             {/* OK Button */}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Acknowledge and proceed"
+              accessibilityLabel="Got it"
               onPress={handleAcknowledge}
               style={({ pressed }) => [
                 styles.okButton,
@@ -191,7 +172,7 @@ export function PrivacyDefaultsModal({ visible, onClose }: PrivacyDefaultsModalP
                 pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
               ]}
             >
-              <Text style={styles.okButtonText}>OK, UNDERSTOOD</Text>
+              <Text style={styles.okButtonText}>GOT IT</Text>
             </Pressable>
           </ScrollView>
         </Animated.View>

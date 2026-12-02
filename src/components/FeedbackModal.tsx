@@ -58,8 +58,8 @@ export function FeedbackModal({ visible, onClose }: FeedbackModalProps) {
       } else {
         triggerHaptic('tagConfirmed');
         Alert.alert(
-          'Feedback Dispatched',
-          'Thank you for reporting. Your field intelligence helps improve GhostRun operations.'
+          'Feedback Sent',
+          'Thank you for helping us improve GhostRun.'
         );
         setMessage('');
         onClose();
@@ -99,14 +99,9 @@ export function FeedbackModal({ visible, onClose }: FeedbackModalProps) {
           >
             {/* Header */}
             <View style={styles.header}>
-              <View>
-                <Text variant="label" style={{ color: colors.accent, letterSpacing: 1.5 }}>
-                  FIELD INTELLIGENCE
-                </Text>
-                <Text variant="title" style={{ color: colors.text, marginTop: 2 }}>
-                  Report Bug / Feedback
-                </Text>
-              </View>
+              <Text variant="title" style={{ color: colors.text }}>
+                Send Feedback
+              </Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Close feedback modal"
@@ -158,7 +153,7 @@ export function FeedbackModal({ visible, onClose }: FeedbackModalProps) {
 
           {/* Text Input */}
           <Text variant="label" style={{ color: colors.textMuted, marginTop: spacing.md, marginBottom: 6, fontSize: 11 }}>
-            TRANSMISSION DETAILS
+            DETAILS
           </Text>
           <TextInput
             style={[
@@ -182,10 +177,10 @@ export function FeedbackModal({ visible, onClose }: FeedbackModalProps) {
           <View style={[styles.diagRow, { borderColor: colors.borderDark, marginTop: spacing.md }]}>
             <View style={{ flex: 1, paddingRight: spacing.sm }}>
               <Text variant="title" style={{ color: colors.text, fontSize: 13 }}>
-                Attach System Diagnostics
+                Include App Version Info
               </Text>
               <Text variant="caption" style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>
-                Includes OS version & app version. Zero coordinates or personal names attached.
+                Helps debug crashes. No location or personal names included.
               </Text>
             </View>
             <Switch
@@ -205,7 +200,7 @@ export function FeedbackModal({ visible, onClose }: FeedbackModalProps) {
           {/* Action Buttons */}
           <View style={{ gap: spacing.sm, marginTop: spacing.lg }}>
             <Button
-              title="Transmit Feedback"
+              title="Submit"
               variant="primary"
               size="lg"
               disabled={!message.trim() || submitting}

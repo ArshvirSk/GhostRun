@@ -157,7 +157,7 @@ export default function ScheduleScreen() {
     setSubmitting(false);
 
     if (!result.success || !result.gameId) {
-      setErrorMessage(result.error || 'Failed to schedule operation');
+      setErrorMessage(result.error || 'Failed to schedule game');
       triggerHaptic('error');
       return;
     }
@@ -288,7 +288,7 @@ export default function ScheduleScreen() {
             <View style={styles.centerBox}>
               <ActivityIndicator color={colors.primary} size="large" />
               <Text variant="caption" style={{ color: colors.textMuted, marginTop: spacing.sm }}>
-                Scanning tactical calendar...
+                Loading upcoming games...
               </Text>
             </View>
           ) : upcomingGames.length === 0 ? (
@@ -519,12 +519,12 @@ export default function ScheduleScreen() {
               ]}
             >
               <Text variant="label" style={{ color: colors.textMuted, marginBottom: spacing.xs }}>
-                OPERATION TITLE *
+                GAME TITLE *
               </Text>
               <TextInput
                 value={title}
                 onChangeText={setTitle}
-                placeholder="e.g. Midnight Sector Extraction"
+                placeholder="e.g. Friday Night Chase"
                 placeholderTextColor={colors.textSubtle}
                 style={[
                   styles.input,
@@ -570,7 +570,7 @@ export default function ScheduleScreen() {
                   marginBottom: spacing.xs,
                 }}
               >
-                RENDEZVOUS TIME
+                START TIME
               </Text>
               <View style={styles.presetsGrid}>
                 {PRESET_TIMES.map((preset, idx) => {
@@ -646,7 +646,7 @@ export default function ScheduleScreen() {
                   marginBottom: spacing.xs,
                 }}
               >
-                RENDEZVOUS LOCATION (OPTIONAL)
+                MEETING PLACE (OPTIONAL)
               </Text>
               <TextInput
                 value={areaName}
@@ -674,12 +674,12 @@ export default function ScheduleScreen() {
                   marginBottom: spacing.xs,
                 }}
               >
-                OPERATIONAL NOTES (OPTIONAL)
+                NOTES (OPTIONAL)
               </Text>
               <TextInput
                 value={notes}
                 onChangeText={setNotes}
-                placeholder="Tactical rules, gear requirements, or squad details..."
+                placeholder="Rules, meeting info, or game details..."
                 placeholderTextColor={colors.textSubtle}
                 multiline
                 numberOfLines={3}
@@ -697,7 +697,7 @@ export default function ScheduleScreen() {
               />
 
               <Button
-                title={submitting ? 'Transmitting Schedule...' : 'Schedule Operation'}
+                title={submitting ? 'Scheduling...' : 'Schedule Game'}
                 disabled={submitting || !title.trim()}
                 variant="primary"
                 style={{ marginTop: spacing.lg }}

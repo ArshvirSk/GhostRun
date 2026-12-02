@@ -67,14 +67,7 @@ export function SafetyCheckinModal({
             </View>
 
             <Text
-              style={[styles.eyebrow, { color: '#FFB800', textAlign: 'center' }]}
-              variant="label"
-            >
-              PERIODIC SAFETY CHECK-IN
-            </Text>
-
-            <Text
-              style={[styles.title, { color: colors.textPrimary, textAlign: 'center' }]}
+              style={[styles.title, { color: colors.textPrimary, textAlign: 'center', marginTop: 10 }]}
               variant="headline"
             >
               Are you OK?

@@ -187,10 +187,10 @@ export function ScheduleGameModal({ visible, onClose, onGameCreated }: ScheduleG
           <View style={[styles.header, { borderBottomColor: colors.borderLight }]}>
             <View>
               <Text variant="title" style={styles.title}>
-                Schedule Operation
+                Schedule Game
               </Text>
               <Text variant="caption" style={{ color: colors.textSecondary }}>
-                Plan an upcoming match and notify squads
+                Plan an upcoming game and invite friends
               </Text>
             </View>
             <Pressable
@@ -207,7 +207,7 @@ export function ScheduleGameModal({ visible, onClose, onGameCreated }: ScheduleG
               <View style={styles.successContainer}>
                 <Ionicons name="calendar-outline" size={48} color={colors.runner} />
                 <Text variant="title" style={{ marginTop: spacing.sm, textAlign: 'center' }}>
-                  Operation Scheduled
+                  Game Scheduled
                 </Text>
                 <Text
                   variant="body"
@@ -228,7 +228,7 @@ export function ScheduleGameModal({ visible, onClose, onGameCreated }: ScheduleG
 
                 <View style={{ marginTop: spacing.lg, width: '100%', gap: spacing.sm }}>
                   <Button
-                    title="Export / Share .ICS Calendar"
+                    title="Add to Calendar (.ICS)"
                     onPress={handleExportCalendar}
                     variant="primary"
                   />
@@ -239,7 +239,7 @@ export function ScheduleGameModal({ visible, onClose, onGameCreated }: ScheduleG
               <>
                 {/* Title */}
                 <Text variant="label" style={{ marginBottom: spacing.xs }}>
-                  Operation Title
+                  Game Title
                 </Text>
                 <TextInput
                   value={title}
@@ -259,7 +259,7 @@ export function ScheduleGameModal({ visible, onClose, onGameCreated }: ScheduleG
 
                 {/* Mode Selector */}
                 <Text variant="label" style={{ marginTop: spacing.md, marginBottom: spacing.xs }}>
-                  Tactical Mode
+                  Game Mode
                 </Text>
                 <View style={styles.row}>
                   {MODES.map((mode) => (
@@ -291,7 +291,7 @@ export function ScheduleGameModal({ visible, onClose, onGameCreated }: ScheduleG
 
                 {/* Scheduled Time Preset */}
                 <Text variant="label" style={{ marginTop: spacing.md, marginBottom: spacing.xs }}>
-                  Rendezvous Time
+                  Start Time
                 </Text>
                 <View style={styles.presetsGrid}>
                   {PRESET_TIMES.map((preset, idx) => (
@@ -393,7 +393,7 @@ export function ScheduleGameModal({ visible, onClose, onGameCreated }: ScheduleG
 
                 <View style={{ marginTop: spacing.lg }}>
                   <Button
-                    title={submitting ? 'Scheduling...' : 'Confirm Operation'}
+                    title={submitting ? 'Scheduling...' : 'Schedule Game'}
                     onPress={handleSchedule}
                     variant="primary"
                     disabled={submitting || title.trim().length < 3}

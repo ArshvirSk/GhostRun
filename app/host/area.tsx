@@ -594,7 +594,7 @@ export default function HostAreaScreen() {
             </Pressable>
             <View style={{ flex: 1, alignItems: 'center' }}>
               <Text variant="label" style={{ color: colors.accent }}>
-                STEP 4 OF 5: AREA & BOUNDARY
+                STEP 4 OF 5 · PLAY AREA
               </Text>
             </View>
             <Pressable
@@ -900,10 +900,10 @@ export default function HostAreaScreen() {
             ]}
           >
             <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-              Save Tactical Arena
+              Save Play Area
             </Text>
             <Text variant="caption" style={{ color: colors.textMuted, marginTop: 4 }}>
-              Saves center ({center[1].toFixed(4)}, {center[0].toFixed(4)}) and {radius}m geofence to reuse in future matches.
+              Saves this {radius}m play area so you can reuse it in future matches.
             </Text>
             <TextInput
               value={arenaNameInput}

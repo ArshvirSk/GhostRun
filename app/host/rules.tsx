@@ -74,9 +74,6 @@ export default function HostRulesScreen() {
           <Text variant="label" style={{ color: colors.accent }}>
             STEP 2 OF 5
           </Text>
-          <Text variant="label" style={{ color: colors.textMuted }}>
-            RULES & PRESETS
-          </Text>
         </View>
         <View style={{ width: 40 }} />
       </View>
@@ -96,7 +93,7 @@ export default function HostRulesScreen() {
           Configure Rules
         </Text>
         <Text variant="body" style={{ color: colors.textMuted, marginBottom: spacing.lg }}>
-          Select a balance preset or tailor individual tactical timing parameters.
+          Choose a difficulty preset or customize match timing below.
         </Text>
 
         {/* Presets Selector (2 x 2 Grid) */}
@@ -238,7 +235,7 @@ export default function HostRulesScreen() {
             {activePreset === 'casual' && 'Generous head start (4 min), longer round (60 min), and frequent 90s radar pings.'}
             {activePreset === 'standard' && 'Balanced competitive defaults: 3 min head start, 45 min round, 150s ping interval.'}
             {activePreset === 'hardcore' && 'High pressure: 90s head start, 30 min duration, delayed 240s pings, extra ping penalty.'}
-            {activePreset === 'blackout' && 'Extreme zero-vis combat: Map tiles disabled in favor of a 360° radial sonar with operative fixed at center, thermal proximity heat signatures, and vector guide lines to objectives.'}
+            {activePreset === 'blackout' && 'No map background — play using radar rings, proximity pulses, and objective arrows.'}
             {!activePreset && 'Customized rules applied. Select a preset above to reset defaults.'}
           </Text>
         </Card>
@@ -246,19 +243,19 @@ export default function HostRulesScreen() {
         {/* Mode-Specific Parameters (From Registry) */}
         {modeModule && modeModule.params.length > 0 && (
           <Card variant="default" style={{ padding: spacing.md, marginBottom: spacing.lg }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: spacing.xs }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: spacing.xs }}>
               <Text
                 variant="label"
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                minimumFontScale={0.85}
+                minimumFontScale={0.8}
                 style={{ color: colors.accent, flex: 1, flexShrink: 1 }}
               >
-                {modeModule.name.toUpperCase()} PARAMETERS
+                {modeId === 'pinpoint' ? 'ROUND OPTIONS' : `${modeModule.name.toUpperCase()} OPTIONS`}
               </Text>
               {modeId === 'pinpoint' && (
                 <Text variant="mono" style={{ color: colors.textMuted, fontSize: 11, flexShrink: 0 }}>
-                  {modeParams.pinpoint?.total_rounds ?? 3} RDS • {modeParams.pinpoint?.round_duration_s ?? 180}S/RD
+                  {modeParams.pinpoint?.total_rounds ?? 3} RDS · {modeParams.pinpoint?.round_duration_s ?? 180}s
                 </Text>
               )}
             </View>
@@ -282,7 +279,7 @@ export default function HostRulesScreen() {
             {modeId === 'pinpoint' && (modeParams.pinpoint?.photo_source ?? 'scout_and_swap') === 'map_poi' && (
               <View style={{ marginTop: spacing.xs, padding: 10, borderRadius: 8, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.borderDark }}>
                 <Text variant="caption" style={{ color: colors.textMuted, lineHeight: 16 }}>
-                  Auto-Drop uses real OpenStreetMap, Wikipedia &amp; Wikimedia landmarks in your zone. Residential streets without public photos drop as OSM location pins — use Method A (Scout &amp; Swap) or Method B (Host Pre-Drop) for custom camera targets anywhere.
+                  Auto-Drop uses nearby real-world landmarks in your play area. Use Scout &amp; Swap or Host Pre-Drop to capture custom photo spots anywhere.
                 </Text>
               </View>
             )}
@@ -435,13 +432,13 @@ export default function HostRulesScreen() {
             {/* Boundary Penalty Selector (NF-09) */}
             <View style={{ marginTop: spacing.md }}>
               <Text variant="title" style={{ color: colors.text, fontSize: 14 }}>
-                Excursion Penalty
+                Out-of-Bounds Rule
               </Text>
               <Text variant="caption" style={{ color: colors.textMuted, fontSize: 12, marginTop: 2, marginBottom: spacing.sm }}>
-                {rules.boundaryPenalty === 'warn' && 'Advisory warning only; no telemetry shared with hunters.'}
-                {rules.boundaryPenalty === 'extra_ping' && 'Releases immediate radar ping to hunters when boundary grace expires.'}
-                {rules.boundaryPenalty === 'reveal_live' && 'Continuous radar pings every 5s until runner returns inside boundary.'}
-                {rules.boundaryPenalty === 'auto_tag' && 'Runner is automatically eliminated after 120s outside boundary.'}
+                {rules.boundaryPenalty === 'warn' && 'Warning only; location stays hidden from hunters.'}
+                {rules.boundaryPenalty === 'extra_ping' && 'Sends an immediate location ping to hunters if grace time runs out.'}
+                {rules.boundaryPenalty === 'reveal_live' && 'Updates runner location every 5s until back inside the play area.'}
+                {rules.boundaryPenalty === 'auto_tag' && 'Runner is automatically eliminated after 120s outside the boundary.'}
               </Text>
 
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -487,10 +484,10 @@ export default function HostRulesScreen() {
             {/* Post-Match Return-to-Start Rally Window */}
             <View style={{ marginTop: spacing.md }}>
               <Text variant="title" style={{ color: colors.text, fontSize: 14 }}>
-                Post-Match Rally Window
+                Return-to-Start Timer
               </Text>
               <Text variant="caption" style={{ color: colors.textMuted, fontSize: 12, marginTop: 2, marginBottom: spacing.sm }}>
-                Optional regroup timer guiding all operatives back to the staging point before final debrief.
+                Optional meetup countdown guiding players back to the start point after the match.
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {[

@@ -730,7 +730,7 @@ export function ModifierPanel({
 
       {burnMark && (
         <Text style={styles.effectText}>
-          Burn mark: {burnMark.latitude.toFixed(4)}, {burnMark.longitude.toFixed(4)} · 10 s window
+          Ping marker active · 10 s window
         </Text>
       )}
 
@@ -742,15 +742,6 @@ export function ModifierPanel({
           {message}
         </Text>
       )}
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => void refresh()}
-        style={styles.refreshButton}
-      >
-        <Ionicons color="#1D4ED8" name="refresh" size={14} />
-        <Text style={styles.refreshText}>Refresh modifiers</Text>
-      </Pressable>
     </View>
   );
 }

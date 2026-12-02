@@ -78,7 +78,7 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
 
           <View style={styles.headerCenter}>
             <Text style={styles.headerSubtitle}>
-              ROUND {roundNumber} OF {totalRounds} PERSPECTIVE AUDIT
+              ROUND {roundNumber} OF {totalRounds}
             </Text>
             <Text style={styles.headerTitle} numberOfLines={1}>
               {targetTitle.toUpperCase()}
@@ -140,7 +140,7 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
                 viewMode === 'onion_skin' && styles.modeTabTextActive,
               ]}
             >
-              ONION-SKIN BLEND
+              OVERLAY BLEND
             </Text>
           </TouchableOpacity>
         </View>
@@ -150,10 +150,10 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
           contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 20) + 16 }]}
           showsVerticalScrollIndicator={false}
         >
-          {/* Telemetry Delta Ribbon */}
+          {/* Distance & Heading Ribbon */}
           <View style={styles.telemetryRibbon}>
             <View style={styles.telemetryCell}>
-              <Text style={styles.telemetryLabel}>DISTANCE DELTA</Text>
+              <Text style={styles.telemetryLabel}>DISTANCE OFF</Text>
               <Text style={[styles.telemetryValue, isBullseye ? styles.textLime : styles.textCyan]}>
                 {isBullseye ? `${distanceErrorM.toFixed(1)}m (BULLSEYE)` : `${distanceErrorM.toFixed(1)}m`}
               </Text>
@@ -162,7 +162,7 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
             <View style={styles.telemetryDivider} />
 
             <View style={styles.telemetryCell}>
-              <Text style={styles.telemetryLabel}>HEADING DELTA</Text>
+              <Text style={styles.telemetryLabel}>ANGLE OFF</Text>
               <Text style={[styles.telemetryValue, headingErrorDeg < 15 ? styles.textLime : styles.textAmber]}>
                 {headingErrorDeg.toFixed(1)}°
               </Text>

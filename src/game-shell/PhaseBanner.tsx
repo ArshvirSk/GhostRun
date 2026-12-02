@@ -66,8 +66,11 @@ export const PhaseBanner = memo(function PhaseBanner({
           </Text>
         </View>
         <Text variant="body" style={styles.bannerBody}>
-          Paused by {safety?.paused_by_name || 'a player'} (
-          {safety?.pause_reason || 'Safety Pause'}). Timers are frozen.
+          Paused by {safety?.paused_by_name || 'a player'}
+          {safety?.pause_reason &&
+          !['player_safety_pause', 'safety_pause'].includes(safety.pause_reason)
+            ? ` (${safety.pause_reason.replace(/_/g, ' ')})`
+            : ''}. Timers are frozen.
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -102,7 +105,7 @@ export const PhaseBanner = memo(function PhaseBanner({
       >
         <MaterialCommunityIcons color={tokens.colors.danger} name="speedometer-slow" size={20} />
         <Text variant="label" style={{ color: tokens.colors.danger, flex: 1 }}>
-          SPEED WARNING: Vehicle speed detected (&gt;8 m/s). GhostRun is on-foot!
+          SPEED ALERT: Slow down — GhostRun is played on foot.
         </Text>
       </View>
     );

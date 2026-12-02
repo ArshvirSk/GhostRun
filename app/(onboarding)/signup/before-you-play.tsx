@@ -233,7 +233,7 @@ export default function SignupBeforeYouPlayScreen() {
         {/* Step Header */}
         <View style={styles.header}>
           <Text style={styles.stepIndicator} variant="label">
-            {name.trim() ? 'STEP 4 OF 4 • SAFETY & PERMISSIONS' : 'ONBOARDING • SAFETY & PERMISSIONS'}
+            {name.trim() ? 'STEP 4 OF 4' : 'SAFETY & PERMISSIONS'}
           </Text>
           <Text style={styles.title} variant="headline">
             Before you play
@@ -272,7 +272,7 @@ export default function SignupBeforeYouPlayScreen() {
         {/* Section 2: Transparent Privacy Summary */}
         <Card style={styles.sectionCard} variant="default">
           <Text style={styles.sectionTitle} variant="title">
-            2. Privacy & Tactical Data
+            2. Privacy &amp; Data
           </Text>
           <View style={styles.bulletList}>
             {PRIVACY_SHORT_VERSION.map((item) => (
@@ -339,7 +339,7 @@ export default function SignupBeforeYouPlayScreen() {
                 Match Notifications
               </Text>
               <Text style={styles.permDesc} variant="caption">
-                Alerts when the host starts countdown and radar pings dispatch.
+                Alerts you when a match starts or location pings update.
               </Text>
             </View>
             <Button
@@ -388,11 +388,11 @@ export default function SignupBeforeYouPlayScreen() {
           <ActivityIndicator color={colors.primary} size="small" style={styles.loader} />
         ) : (
           <Button
-            accessibilityHint="Completes profile creation and enters the tactical grid"
+            accessibilityHint="Completes setup and opens the main app"
             disabled={!ageConfirmed}
             onPress={handleCompleteSetup}
             size="lg"
-            title="Complete Setup & Enter Grid"
+            title="Finish Setup"
             variant="primary"
           />
         )}

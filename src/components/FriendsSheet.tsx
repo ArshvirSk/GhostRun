@@ -212,10 +212,10 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
           <View style={styles.header}>
             <View>
               <Text variant="title" style={{ color: colors.primary }}>
-                OPERATIVE NETWORK
+                Friends
               </Text>
               <Text variant="caption" style={{ color: colors.textSecondary }}>
-                Private Friends & Presence Graph
+                Friends & Online Status
               </Text>
             </View>
             <Pressable
@@ -280,7 +280,7 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                     <View style={styles.emptyState}>
                       <Ionicons name="people-outline" size={40} color={colors.textSecondary} />
                       <Text variant="body" style={{ color: colors.textSecondary, marginTop: 8 }}>
-                        No operative connections yet.
+                        No friends added yet.
                       </Text>
                       <Text variant="caption" style={{ color: colors.textSecondary, marginTop: 4 }}>
                         Add friends by exact handle or share your invite link.
@@ -403,10 +403,10 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
               {activeTab === 'add' && (
                 <View>
                   <Text variant="label" style={{ color: colors.primary, marginBottom: 4 }}>
-                    CONNECT BY EXACT HANDLE
+                    ADD BY HANDLE
                   </Text>
                   <Text variant="caption" style={{ color: colors.textSecondary, marginBottom: 12 }}>
-                    No directory browsing or suggestions. Enter an operative's unique handle.
+                    Enter a friend's exact @handle to send a request.
                   </Text>
                   <View style={styles.inputRow}>
                     <TextInput
@@ -445,10 +445,10 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                   <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
                   <Text variant="label" style={{ color: colors.primary, marginBottom: 4 }}>
-                    INVITE TOKEN / QR
+                    INVITE LINK & QR
                   </Text>
                   <Text variant="caption" style={{ color: colors.textSecondary, marginBottom: 12 }}>
-                    Generate a single-use 24-hour invite link to share via message or QR code.
+                    Share a single-use invite link or QR code.
                   </Text>
                   <Button variant="secondary" onPress={handleShareInvite}>
                     Share Invite Link / QR

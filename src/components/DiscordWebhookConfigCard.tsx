@@ -25,7 +25,7 @@ export interface DiscordWebhookConfigCardProps {
 }
 
 export function DiscordWebhookConfigCard({
-  hostName = 'Operative',
+  hostName = 'Host',
   onWebhookChange,
 }: DiscordWebhookConfigCardProps) {
   const { colors, isDark } = useTheme();
@@ -79,7 +79,7 @@ export function DiscordWebhookConfigCard({
     if (res.success) {
       setTestResult({
         success: true,
-        message: 'Test transmission successful. Check your squad channel.',
+        message: 'Test message sent. Check your Discord channel.',
       });
       // Automatically save valid working webhook
       void AsyncStorage.setItem(DISCORD_WEBHOOK_STORAGE_KEY, webhookUrl);
@@ -104,21 +104,15 @@ export function DiscordWebhookConfigCard({
     >
       <View style={styles.headerRow}>
         <View style={styles.headerTitleCol}>
-          <View style={styles.badgeRow}>
-            <View style={[styles.pulseDot, { backgroundColor: isValid ? colors.primary : colors.textMuted }]} />
-            <Text style={[styles.badgeText, { color: isValid ? colors.primary : colors.textMuted }]}>
-              NF-22 // SQUAD DISCORD INTEGRATION
-            </Text>
-          </View>
           <Text variant="title" style={[styles.title, { color: colors.text }]}>
-            Squad Discord Webhook
+            Discord Updates
           </Text>
         </View>
         <Ionicons name="logo-discord" size={24} color="#5865F2" />
       </View>
 
       <Text variant="caption" style={[styles.description, { color: colors.textMuted }]}>
-        Automatically dispatches match lobbies, post-game tactical debriefs, and emergency SOS alerts with zero GPS coordinate leakage.
+        Posts lobby invites, match results, and safety alerts to your Discord channel without sharing GPS coordinates.
       </Text>
 
       {/* URL Input Field */}
@@ -174,7 +168,7 @@ export function DiscordWebhookConfigCard({
               fontSize: 11,
             }}
           >
-            {isValid ? 'WEBHOOK URL VALID // READY FOR DISPATCH' : 'INVALID WEBHOOK URL FORMAT'}
+            {isValid ? 'Valid Discord webhook URL' : 'Enter a valid Discord webhook URL'}
           </Text>
         </View>
       )}
@@ -224,7 +218,7 @@ export function DiscordWebhookConfigCard({
           {testing ? (
             <ActivityIndicator size="small" color="#0A0A0C" />
           ) : (
-            <Text style={styles.testButtonText}>TRANSMIT TEST</Text>
+            <Text style={styles.testButtonText}>SEND TEST</Text>
           )}
         </Pressable>
 

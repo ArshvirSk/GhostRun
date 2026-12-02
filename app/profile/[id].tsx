@@ -57,7 +57,7 @@ export default function OperativeProfileScreen() {
     try {
       const data = await fetchOperativeProfile(targetId);
       if (!data) {
-        setErrorDetail(`Operative dossier returned null for "${targetId}"`);
+        setErrorDetail('Profile unavailable.');
         setDossier(null);
       } else {
         setDossier(data);
@@ -484,7 +484,7 @@ export default function OperativeProfileScreen() {
                 <Text style={[styles.statVal, { color: colors.text }]}>
                   {dossier.rounds ?? 0}
                 </Text>
-                <Text style={[styles.statLbl, { color: colors.textMuted }]}>MISSIONS</Text>
+                <Text style={[styles.statLbl, { color: colors.textMuted }]}>GAMES</Text>
               </View>
               <View
                 style={[
@@ -553,7 +553,7 @@ export default function OperativeProfileScreen() {
             {/* Badges Section */}
             <View style={{ marginTop: 20 }}>
               <Text style={[styles.sectionSubtitle, { color: colors.textMuted, marginBottom: 10 }]}>
-                TACTICAL BADGES ({dossier.badges?.length || 0})
+                BADGES ({dossier.badges?.length || 0})
               </Text>
               {(!dossier.badges || dossier.badges.length === 0) ? (
                 <Card
@@ -567,7 +567,7 @@ export default function OperativeProfileScreen() {
                   ]}
                 >
                   <Text style={[styles.emptyBoxText, { color: colors.textMuted }]}>
-                    No tactical honors unlocked yet.
+                    No badges earned yet.
                   </Text>
                 </Card>
               ) : (

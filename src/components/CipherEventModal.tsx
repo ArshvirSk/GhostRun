@@ -94,16 +94,10 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
           </View>
 
           <View style={styles.headerRow}>
-            <View style={styles.statusTag}>
-              <View style={[styles.pulseDot, { backgroundColor: TACTICAL_GOLD.primary }]} />
-              <Text style={[styles.statusTagText, { color: TACTICAL_GOLD.primary }]}>
-                TACTICAL HUD // CLASSIFIED ACCESS
-              </Text>
-            </View>
-
+            <View style={{ flex: 1 }} />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Close Tactical Briefing"
+              accessibilityLabel="Close Founding Event"
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               onPress={() => {
                 triggerHaptic('buttonTap');
@@ -126,30 +120,13 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
               { paddingBottom: Math.max(insets.bottom, 24) + 40 },
             ]}
           >
-            {/* Title & Gimmick Briefing */}
+            {/* Title & Event Briefing */}
             <View style={styles.heroSection}>
-              <View
-                style={[
-                  styles.cipherPill,
-                  {
-                    borderColor: TACTICAL_GOLD.primary,
-                    backgroundColor: TACTICAL_GOLD.bgLight,
-                  },
-                ]}
-              >
-                <View style={styles.cpTagBoxSmall}>
-                  <Text style={styles.cpTagTextSmall}>CP</Text>
-                </View>
-                <Text style={[styles.cipherPillText, { color: TACTICAL_GOLD.primary }]}>
-                  CIPHER PROTOCOL · 14 DAYS LEFT
-                </Text>
-              </View>
-
               <Text style={[styles.heroTitle, { color: colors.text }]}>
-                Project Ghost Cipher
+                Gold Radar Event
               </Text>
               <Text style={[styles.heroSubtitle, { color: colors.textMuted }]}>
-                Season 1 Founding Operative clearance. Calibrate your tactical transponder during the 14-day launch window to permanently claim custom gold radar camouflage and priority access to prototype combat mutators.
+                Season 1 Founding Player perk (14-day launch window). Activate once for free to unlock the gold map pulse style and experimental game modifiers.
               </Text>
             </View>
 
@@ -217,7 +194,7 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                   </View>
 
                   <Text style={[styles.dossierSerial, { color: colors.textMuted }]}>
-                    SERIAL: GR-OP-{serialNumber} · FOUNDING CIPHER
+                    FOUNDING PASS #{serialNumber}
                   </Text>
                 </View>
               </View>
@@ -244,24 +221,24 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                     <View style={styles.radarStatusLine}>
                       <View style={[styles.pulseDot, { backgroundColor: TACTICAL_GOLD.glow }]} />
                       <Text style={[styles.radarStatusTitle, { color: TACTICAL_GOLD.glow }]}>
-                        Gold Radar Pulse Waveform
+                        Gold Map Pulse
                       </Text>
                     </View>
                     <Text style={[styles.radarStatusSub, { color: colors.textMuted }]}>
-                      Custom gold wave signature emitted across all squad GPS radars during sweeps.
+                      Adds a custom gold ring pulse to your ping on the map.
                     </Text>
                   </View>
                 </View>
               </View>
             </View>
 
-            {/* Tactical Protocol Clearances (Distinct GhostRun Capabilities) */}
+            {/* Perks */}
             <View style={styles.perksContainer}>
               <Text style={[styles.perksHeader, { color: colors.textMuted }]}>
-                CLEARANCES INCLUDED WITH CIPHER TRANSPONDER
+                INCLUDED PERKS
               </Text>
 
-              {/* Perk 1: Gold Radar Signature */}
+              {/* Perk 1 */}
               <View style={styles.perkCard}>
                 <View
                   style={[
@@ -276,15 +253,15 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                 </View>
                 <View style={styles.perkTextCol}>
                   <Text style={[styles.perkTitle, { color: colors.text }]}>
-                    Gold Tactical Radar Pulse
+                    Gold Ping Pulse
                   </Text>
                   <Text style={[styles.perkDescription, { color: colors.textMuted }]}>
-                    Your location pulses with an exclusive translucent gold ripple on live hunter and runner field maps.
+                    Your location pulses with a gold ripple on the live map.
                   </Text>
                 </View>
               </View>
 
-              {/* Perk 2: Experimental Mutators */}
+              {/* Perk 2 */}
               <View style={styles.perkCard}>
                 <View
                   style={[
@@ -299,15 +276,15 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                 </View>
                 <View style={styles.perkTextCol}>
                   <Text style={[styles.perkTitle, { color: colors.text }]}>
-                    Prototype Mutator Access
+                    Bonus Game Modifiers
                   </Text>
                   <Text style={[styles.perkDescription, { color: colors.textMuted }]}>
-                    Priority clearance to host arenas with experimental modifiers (Phantom Sprint, EMP Bursts, Decoy Beacons).
+                    Host games with extra modifiers like Sprint Boost, EMPs, and Decoys.
                   </Text>
                 </View>
               </View>
 
-              {/* Perk 3: Unrestricted Arenas */}
+              {/* Perk 3 */}
               <View style={styles.perkCard}>
                 <View
                   style={[
@@ -322,10 +299,10 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                 </View>
                 <View style={styles.perkTextCol}>
                   <Text style={[styles.perkTitle, { color: colors.text }]}>
-                    Unrestricted Squad Operations
+                    Large Private Lobbies
                   </Text>
                   <Text style={[styles.perkDescription, { color: colors.textMuted }]}>
-                    Host private and competitive arenas up to 20 operatives forever with custom GPS boundaries.
+                    Host custom play areas for up to 20 players anytime.
                   </Text>
                 </View>
               </View>
@@ -345,13 +322,13 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                 >
                   <Ionicons name="checkmark-circle" size={18} color={TACTICAL_GOLD.primary} style={{ marginRight: 6 }} />
                   <Text style={[styles.activatedButtonText, { color: TACTICAL_GOLD.primary }]}>
-                    CP CLEARANCE ACTIVE
+                    FOUNDING PASS ACTIVE
                   </Text>
                 </View>
               ) : (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Calibrate Cipher Transponder"
+                  accessibilityLabel="Activate Founding Pass"
                   onPress={handleActivate}
                   disabled={activating}
                   style={({ pressed }) => [
@@ -365,15 +342,15 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                 >
                   <Ionicons name="radio" size={18} color="#000000" style={{ marginRight: 8 }} />
                   <Text style={styles.primaryButtonText}>
-                    {activating ? 'CALIBRATING...' : 'CALIBRATE TRANSPONDER'}
+                    {activating ? 'ACTIVATING...' : 'CLAIM FREE PASS'}
                   </Text>
                 </Pressable>
               )}
 
               <Text style={[styles.finePrint, { color: colors.textMuted }]}>
                 {isCipher
-                  ? 'Transponder calibrated. [CP] tag active on your tactical profile.'
-                  : 'Season 1 Operative window · One-time calibration · Free launch clearance'}
+                  ? 'Active on your profile.'
+                  : 'Season 1 Launch Window · Free one-time unlock'}
               </Text>
             </View>
           </ScrollView>

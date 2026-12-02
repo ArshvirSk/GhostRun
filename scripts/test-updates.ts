@@ -12,15 +12,15 @@ async function runTests() {
   {
     assert.strictEqual(
       formatUpdateBannerText('2.9.24'),
-      'TACTICAL UPDATE READY // TAP TO RESTART (v2.9.24)'
+      'Update Ready — Tap to Restart (v2.9.24)'
     );
     assert.strictEqual(
       formatUpdateBannerText(''),
-      'TACTICAL UPDATE READY // TAP TO RESTART'
+      'Update Ready — Tap to Restart'
     );
     assert.strictEqual(
       formatUpdateBannerText(undefined),
-      'TACTICAL UPDATE READY // TAP TO RESTART'
+      'Update Ready — Tap to Restart'
     );
     console.log('✓ Test 1: formatUpdateBannerText produces clean tactical HUD notifications');
   }

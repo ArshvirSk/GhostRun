@@ -45,10 +45,10 @@ export const SpectatorLayout = memo(function SpectatorLayout({
           <MaterialCommunityIcons color={tokens.colors.danger} name="ghost" size={20} />
           <View style={{ flex: 1 }}>
             <Text variant="label" style={{ color: tokens.colors.danger }}>
-              SPECTATOR CHANNEL ACTIVE
+              SPECTATOR
             </Text>
             <Text variant="body" style={{ color: tokens.colors.textMuted, fontSize: 11 }}>
-              You were tagged or are observing. Live match updates are active.
+              Watching live game updates.
             </Text>
           </View>
         </View>

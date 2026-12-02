@@ -211,14 +211,11 @@ export default function SigninScreen() {
         >
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.eyebrow} variant="label">
-              GHOSTRUN ACCESS
-            </Text>
             <Text style={styles.title} variant="headline">
-              Sign in to your case file
+              Sign in
             </Text>
             <Text style={styles.subtitle} variant="body">
-              Resume your carrier record, stats, and tactical lobby access.
+              Access your match history, stats, and lobbies.
             </Text>
           </View>
 
@@ -238,7 +235,7 @@ export default function SigninScreen() {
                   setEmail(text);
                   if (errorMessage) setErrorMessage('');
                 }}
-                placeholder="operative@ghostrun.app"
+                placeholder="player@ghostrun.app"
                 placeholderTextColor={colors.textSubtle}
                 style={styles.textInput}
                 value={email}

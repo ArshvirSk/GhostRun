@@ -126,18 +126,12 @@ export function WhatsNewModal({ visible, onClose, patchNotes }: WhatsNewModalPro
             <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
           </View>
 
-          {/* Tactical Header Badge */}
+          {/* Close Header */}
           <View style={styles.headerRow}>
-            <View style={styles.statusTag}>
-              <View style={[styles.pulseDot, { backgroundColor: colors.primary }]} />
-              <Text style={[styles.statusTagText, { color: colors.primary }]}>
-                {`MISSION PATCH DIRECTIVE // v${notes.version}`}
-              </Text>
-            </View>
-
+            <View style={{ flex: 1 }} />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Close Patch Briefing"
+              accessibilityLabel="Close update notes"
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               onPress={handleAcknowledge}
               style={[
@@ -154,7 +148,7 @@ export function WhatsNewModal({ visible, onClose, patchNotes }: WhatsNewModalPro
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
           >
-            {/* Mission Hero Header */}
+            {/* Hero Header */}
             <View style={styles.heroSection}>
               <View
                 style={[
@@ -170,21 +164,6 @@ export function WhatsNewModal({ visible, onClose, patchNotes }: WhatsNewModalPro
 
               <Text style={[styles.title, { color: colors.text }]}>{notes.title}</Text>
               <Text style={[styles.subtitle, { color: colors.textMuted }]}>{notes.subtitle}</Text>
-
-              <View
-                style={[
-                  styles.metaBadge,
-                  {
-                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <Ionicons name="calendar-outline" size={12} color={colors.textMuted} />
-                <Text style={[styles.metaDateText, { color: colors.textMuted }]}>
-                  {`DEPLOYED ${notes.release_date}`}
-                </Text>
-              </View>
             </View>
 
             {/* Patch Highlights List */}
@@ -234,7 +213,7 @@ export function WhatsNewModal({ visible, onClose, patchNotes }: WhatsNewModalPro
             {/* Bottom Acknowledge Action Button */}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Acknowledge patch and deploy"
+              accessibilityLabel="Got it"
               onPress={handleAcknowledge}
               style={({ pressed }) => [
                 styles.deployButton,
@@ -242,7 +221,7 @@ export function WhatsNewModal({ visible, onClose, patchNotes }: WhatsNewModalPro
                 pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
               ]}
             >
-              <Text style={styles.deployButtonText}>ACKNOWLEDGE & DEPLOY</Text>
+              <Text style={styles.deployButtonText}>GOT IT</Text>
             </Pressable>
           </ScrollView>
         </Animated.View>

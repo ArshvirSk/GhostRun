@@ -527,7 +527,7 @@ export default function SettingsScreen() {
       await supabase.auth.signOut();
       router.replace('/auth');
       if (!accountRemoved) {
-        setNotice('Your tactical data is purged. Sign-in record will expire cleanly.');
+        setNotice('Your data has been deleted.');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Account deletion failed.');
@@ -607,7 +607,7 @@ export default function SettingsScreen() {
           <View>
             {/* 1. Tactical Display */}
         <Text variant="label" style={{ color: colors.textMuted, marginBottom: spacing.xs }}>
-          TACTICAL DISPLAY
+          DISPLAY
         </Text>
         <Card variant="default" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark, marginBottom: spacing.md }]}>
           <View style={styles.themeSection}>
@@ -958,7 +958,7 @@ export default function SettingsScreen() {
               Colorblind Palette Filter
             </Text>
             <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2, fontSize: 12 }}>
-              High-contrast tactical radar palettes for visual accessibility
+              High-contrast map palettes for visual accessibility
             </Text>
           </View>
 
@@ -1004,10 +1004,10 @@ export default function SettingsScreen() {
           <View style={{ marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark }}>
             <View style={{ marginBottom: spacing.sm }}>
               <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Tactical HUD Scale
+                HUD Scale
               </Text>
               <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2, fontSize: 12 }}>
-                Scale radar telemetry, distance markers, and countdown timers
+                Scale on-screen timers, distances, and map controls
               </Text>
             </View>
 
@@ -1158,13 +1158,13 @@ export default function SettingsScreen() {
           <View>
             {/* 3. Audio & Voice Narration Telemetry */}
         <Text variant="label" style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}>
-          AUDIO & VOICE TELEMETRY
+          SOUND &amp; VOICE
         </Text>
         <Card variant="default" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark, padding: 0 }]}>
           <View style={[styles.settingRow, { padding: spacing.md }]}>
             <View style={{ flex: 1, paddingRight: spacing.sm }}>
               <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Tactical Audio Cues
+                Sound Effects
               </Text>
             </View>
             <Switch
@@ -1195,7 +1195,7 @@ export default function SettingsScreen() {
           <View style={[styles.settingRow, { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark }]}>
             <View style={{ flex: 1, paddingRight: spacing.sm }}>
               <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                AI Tactical Voice Narration
+                Voice Announcements
               </Text>
             </View>
             <Switch
@@ -1273,17 +1273,14 @@ export default function SettingsScreen() {
           </View>
 
           <View style={{ padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark, backgroundColor: colors.surfaceElevated }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Ionicons name="battery-charging-outline" size={14} color={colors.primary} />
+            {deadZoneFixCount > 0 && (
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                 <Text variant="label" style={{ color: colors.primary, fontSize: 11 }}>
-                  DEAD-ZONE BUFFER: {deadZoneFixCount} FIXES QUEUED
+                  {deadZoneFixCount} OFFLINE {deadZoneFixCount === 1 ? 'UPDATE' : 'UPDATES'} PENDING
                 </Text>
-              </View>
-              {deadZoneFixCount > 0 && (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Clear dead-zone buffer"
+                  accessibilityLabel="Clear offline queue"
                   onPress={handleClearDeadZoneQueue}
                   style={{ paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: 4, backgroundColor: colors.surface }}
                 >
@@ -1291,10 +1288,10 @@ export default function SettingsScreen() {
                     Clear
                   </Text>
                 </Pressable>
-              )}
-            </View>
-            <Text variant="caption" style={{ color: colors.textMuted, marginTop: 4, lineHeight: 16 }}>
-              Critical Battery Sentinel: Below 15% charge, GhostRun locks into power-saving telemetry and limits HUD rendering overhead to prevent device shutdown.
+              </View>
+            )}
+            <Text variant="caption" style={{ color: colors.textMuted, lineHeight: 16 }}>
+              Battery Saver: Below 15% charge, GPS updates slow down automatically to keep your phone running longer.
             </Text>
           </View>
         </Card>
@@ -1321,7 +1318,7 @@ export default function SettingsScreen() {
           <View style={[styles.settingRow, { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark }]}>
             <View style={{ flex: 1, paddingRight: spacing.sm }}>
               <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Tactical Silent Alerts
+                Silent Alerts
               </Text>
             </View>
             <Switch
@@ -1392,14 +1389,13 @@ export default function SettingsScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                    Operative Privacy Center
+                    Privacy Controls
                   </Text>
                   <Text
                     variant="caption"
                     style={{ color: colors.textMuted, marginTop: 2, fontSize: 12, lineHeight: 16 }}
                   >
-                    Granular control over how other operatives discover your profile, track your
-                    presence, and interact with your tactical telemetry.
+                    Control who can find your profile, view your activity, and add you as a friend.
                   </Text>
                 </View>
               </View>
@@ -1410,7 +1406,7 @@ export default function SettingsScreen() {
               variant="label"
               style={{ color: colors.textMuted, marginBottom: spacing.xs, letterSpacing: 1 }}
             >
-              OPERATIVE VISIBILITY & NETWORK
+              PROFILE &amp; FRIENDS
             </Text>
             <Card
               variant="default"
@@ -1434,8 +1430,7 @@ export default function SettingsScreen() {
                     variant="caption"
                     style={{ color: colors.textMuted, marginTop: 2, fontSize: 12, lineHeight: 16 }}
                   >
-                    Allow other operatives to view tier, points, and badges. When disabled, your
-                    profile dossier is visible only to confirmed friends.
+                    Let other players view your tier, points, and badges. When off, only friends can see your profile.
                   </Text>
                 </View>
                 <Switch
@@ -1528,7 +1523,7 @@ export default function SettingsScreen() {
                     variant="caption"
                     style={{ color: colors.textMuted, marginTop: 2, fontSize: 12, lineHeight: 16 }}
                   >
-                    Permit other operatives to search your codename and send tactical ally invites.
+                    Let other players find you by username and send friend requests.
                   </Text>
                 </View>
                 <Switch
@@ -1547,7 +1542,7 @@ export default function SettingsScreen() {
               variant="label"
               style={{ color: colors.textMuted, marginBottom: spacing.xs, letterSpacing: 1 }}
             >
-              BLOCKED OPERATIVES ({blocks.length})
+              BLOCKED PLAYERS ({blocks.length})
             </Text>
             <Card
               variant="default"
@@ -1564,7 +1559,7 @@ export default function SettingsScreen() {
               {blocks.length === 0 ? (
                 <View style={{ padding: spacing.md, alignItems: 'center', justifyContent: 'center' }}>
                   <Text variant="caption" style={{ color: colors.textMuted, fontSize: 13 }}>
-                    Your blocked operatives roster is empty.
+                    No blocked players.
                   </Text>
                 </View>
               ) : (
@@ -1659,7 +1654,7 @@ export default function SettingsScreen() {
                     variant="caption"
                     style={{ color: colors.textMuted, marginTop: 2, fontSize: 12, lineHeight: 16 }}
                   >
-                    Display your verified codename on public boards instead of Anonymous Operative.
+                    Show your name on public leaderboards instead of Anonymous Player.
                   </Text>
                 </View>
                 <Switch
@@ -1723,14 +1718,14 @@ export default function SettingsScreen() {
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Export tactical data archive"
+                accessibilityLabel="Export my data archive"
                 disabled={busy !== ''}
                 onPress={() => void exportData()}
                 style={[styles.settingRow, { padding: spacing.md }]}
               >
                 <View style={{ flex: 1 }}>
                   <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                    Export My Tactical Data
+                    Export My Data
                   </Text>
                   <Text
                     variant="caption"
@@ -1833,7 +1828,7 @@ export default function SettingsScreen() {
           >
             <View style={{ flex: 1 }}>
               <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Contact Tactical Support
+                Contact Support
               </Text>
             </View>
             <Ionicons name="mail-outline" size={20} color={colors.primary} />
@@ -1887,7 +1882,7 @@ export default function SettingsScreen() {
                 Signed in as
               </Text>
               <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
-                {userEmail || 'Authenticated Operative'}
+                {userEmail || 'Signed-in Account'}
               </Text>
             </View>
             <Button
@@ -1915,11 +1910,11 @@ export default function SettingsScreen() {
           <View style={styles.alertHeader}>
             <Ionicons name="warning-outline" size={20} color={colors.danger} />
             <Text variant="title" style={{ color: colors.danger, marginLeft: spacing.xs, fontSize: 16 }}>
-              Delete Account & Tactical Data
+              Delete Account &amp; Data
             </Text>
           </View>
           <Text variant="body" style={{ color: colors.textMuted, marginTop: 6, lineHeight: 18, fontSize: 13 }}>
-            Permanently purges your operative profile, personal trail points, and anonymous ghost paths. This action cannot be undone.
+            Permanently deletes your profile, match history, and saved routes. This cannot be undone.
           </Text>
 
           {!confirmingDelete ? (
@@ -2005,7 +2000,7 @@ export default function SettingsScreen() {
             </Text>
           </Pressable>
           <Text variant="mono" style={{ color: colors.textSubtle, fontSize: 11 }}>
-            GhostRun v{APP_VERSION} · Operative Release
+            GhostRun v{APP_VERSION}
           </Text>
         </View>
       </ScrollView>

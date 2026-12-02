@@ -131,26 +131,12 @@ export default function ModeDetailScreen() {
 
         <View style={styles.badgeRow}>
           <Chip label={`PLAYERS: ${module.idealPlayers}`} variant="muted" size="sm" />
-          <Chip label={`TIER: ${difficultyStars}`} variant="accent" size="sm" />
-          <Chip label={module.layer.toUpperCase()} variant="default" size="sm" />
-        </View>
-
-        {/* Field Prep & Gear Requirements Tags */}
-        <View style={styles.prepRow}>
-          <View style={[styles.prepTag, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
-            <Ionicons name="phone-portrait-outline" size={12} color={colors.primary} />
-            <Text variant="caption" style={{ color: colors.textMuted, fontSize: 11 }}>
-              {module.id === 'pinpoint' ? 'Smartphones · GPS + Camera' : 'Smartphones · GPS + Motion'}
-            </Text>
-          </View>
-          <View style={[styles.prepTag, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
-            <Ionicons name="walk-outline" size={12} color={colors.accent} />
-            <Text variant="caption" style={{ color: colors.textMuted, fontSize: 11 }}>
-              {module.id === 'pinpoint'
-                ? 'Outdoor Plaza / Landmarks'
-                : 'Open Park / Urban Blocks'}
-            </Text>
-          </View>
+          <Chip label={`DIFFICULTY: ${difficultyStars}`} variant="accent" size="sm" />
+          <Chip
+            label={module.id === 'pinpoint' ? 'GPS + CAMERA' : 'GPS + MOTION'}
+            variant="default"
+            size="sm"
+          />
         </View>
 
         {/* Mode Rules Overview */}
@@ -158,11 +144,11 @@ export default function ModeDetailScreen() {
           <RulesCard module={module} />
         </View>
 
-        {/* Tactical Intel & Briefing */}
+        {/* Tips & Mechanics */}
         {module.briefing?.intel && module.briefing.intel.length > 0 && (
           <Card variant="default" style={[styles.intelCard, { marginTop: spacing.md, backgroundColor: colors.surface }]}>
             <Text variant="label" style={{ color: colors.radarScan, marginBottom: spacing.xs }}>
-              TACTICAL INTEL & KEY MECHANICS
+              TIPS & HOW IT WORKS
             </Text>
             {module.briefing.intel.map((bullet, idx) => (
               <View key={idx} style={styles.bulletRow}>

@@ -907,7 +907,7 @@ export default function ResultScreen() {
         ]}
       >
         <View style={styles.bannerTopRow}>
-          <Text style={styles.bannerDossierLabel}>TACTICAL DOSSIER // POST-MATCH</Text>
+          <Text style={styles.bannerDossierLabel}>MATCH RESULTS</Text>
           <View style={styles.bannerTopRight}>
             <View style={styles.roomCodePill}>
               <Text style={styles.roomCodeText}>#{game.code}</Text>
@@ -947,12 +947,12 @@ export default function ResultScreen() {
                   : isTerritory
                     ? 'TERRITORY CORPS'
                     : isGhostDuel
-                      ? 'SOLO OPERATIVE'
+                      ? 'SOLO'
                       : myPlayer?.team === 'hunter'
-                        ? 'HUNTER SQUAD'
+                        ? 'HUNTERS'
                         : myPlayer?.team === 'solo'
-                          ? 'SOLO OPERATIVE'
-                          : 'RUNNER SQUAD'}
+                          ? 'SOLO'
+                          : 'RUNNERS'}
             </Text>
           </View>
         </View>
@@ -1008,7 +1008,7 @@ export default function ResultScreen() {
               activeTab === 'operatives' && [styles.tabTextActive, { color: outcomeAccent }],
             ]}
           >
-            OPERATIVES
+            PLAYERS
           </Text>
         </Pressable>
 
@@ -1029,7 +1029,7 @@ export default function ResultScreen() {
               activeTab === 'map' && [styles.tabTextActive, { color: outcomeAccent }],
             ]}
           >
-            TACTICAL MAP
+            MAP
           </Text>
         </Pressable>
       </View>
@@ -1055,11 +1055,11 @@ export default function ResultScreen() {
               <View style={styles.progressionTopRow}>
                 <View style={styles.progressionTitleRow}>
                   <View style={[styles.progressionDot, { backgroundColor: outcomeAccent }]} />
-                  <Text style={styles.progressionTitle}>SEASON ECHO PROGRESSION</Text>
+                  <Text style={styles.progressionTitle}>SEASON POINTS</Text>
                 </View>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Season Echo Formula Breakdown"
+                  accessibilityLabel="Season Points Breakdown"
                   onPress={() => {
                     triggerHaptic('buttonTap');
                     setShowFormulaModal(true);
@@ -1073,20 +1073,17 @@ export default function ResultScreen() {
               <View style={styles.progressionNumbersRow}>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
                   <Text style={[styles.progressionGainText, { color: outcomeAccent }]}>
-                    +{roundScore ? Math.round(roundScore.echo) : (isVictory ? 70 : 51)}
+                    {roundScore ? `+${Math.round(roundScore.echo)}` : '--'}
                   </Text>
                   <Text style={styles.progressionUnitText}>PTS</Text>
                 </View>
-                <Text style={styles.progressionTierText}>TIER 14 // 840 / 1000</Text>
-              </View>
-
-              <View style={styles.progressBarTrack}>
-                <View
-                  style={[
-                    styles.progressBarFill,
-                    { backgroundColor: outcomeAccent, width: '84%' },
-                  ]}
-                />
+                <Text style={styles.progressionTierText}>
+                  {roundScore
+                    ? roundScore.counted
+                      ? 'COUNTED MATCH'
+                      : 'UNRANKED'
+                    : 'SCORE PENDING'}
+                </Text>
               </View>
             </View>
 
@@ -1289,10 +1286,7 @@ export default function ResultScreen() {
                       color: '#C8FF00',
                     }}
                   >
-                    PINPOINT PERSPECTIVE AUDIT ({effectivePinpointRounds.length} ROUNDS)
-                  </Text>
-                  <Text style={{ fontFamily: 'SegoeUI-Regular', fontSize: 11, color: '#94A3B8' }}>
-                    Photographic Ground Truth
+                    ROUND PHOTOS ({effectivePinpointRounds.length} ROUNDS)
                   </Text>
                 </View>
                 {effectivePinpointRounds.map((rnd) => (
@@ -1317,7 +1311,7 @@ export default function ResultScreen() {
             {/* 9:16 Vertical Story Card Export Action Card */}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Export Instagram/Snapchat 9:16 Tactical Story Card"
+              accessibilityLabel="Share 9:16 Story Card"
               onPress={() => {
                 triggerHaptic('buttonTap');
                 setStoryCardModalVisible(true);
@@ -1329,23 +1323,14 @@ export default function ResultScreen() {
                   <Ionicons name="sparkles" size={15} color="#00F0FF" />
                 </View>
                 <View style={styles.storyCardTextCol}>
-                  <Text style={styles.storyCardCtaTitle}>EXPORT 9:16 STORY CARD</Text>
-                  <Text style={styles.storyCardCtaSub}>Instagram, Snapchat & WhatsApp Status ready</Text>
+                  <Text style={styles.storyCardCtaTitle}>SHARE 9:16 STORY CARD</Text>
+                  <Text style={styles.storyCardCtaSub}>Ready for Instagram, Snapchat &amp; WhatsApp</Text>
                 </View>
               </View>
               <View style={styles.storyCardCtaArrow}>
                 <Ionicons name="chevron-forward" size={16} color="#00F0FF" />
               </View>
             </Pressable>
-
-            {/* Tactical Intel Status Row */}
-            <View style={styles.intelRow}>
-              <View style={styles.intelRowLeft}>
-                <View style={styles.intelDot} />
-                <Text style={styles.intelRowText}>Tactical Radar Interval</Text>
-              </View>
-              <Text style={styles.intelRowVal}>10.0s Pings</Text>
-            </View>
           </ScrollView>
         )}
 
@@ -1383,9 +1368,9 @@ export default function ResultScreen() {
                   const isCurrent = p.id === state.my_player_id;
                   const isExpanded = expandedPlayerId === p.id;
                   const pStat = gameStats?.players.find((item) => item.player_id === p.id);
-                  const pDistM = getPlayerDistanceMeters(p.id) || (isCurrent ? effectiveDistanceMeters : 200);
-                  const distDisplay = formatKilometers(pDistM > 0 ? pDistM : 200);
-                  const pXp = roundScore && isCurrent ? Math.round(roundScore.echo) : 70;
+                  const pDistM = getPlayerDistanceMeters(p.id) || (isCurrent ? effectiveDistanceMeters : 0);
+                  const distDisplay = pDistM > 0 ? formatKilometers(pDistM) : '--';
+                  const pXp = roundScore && isCurrent ? Math.round(roundScore.echo) : null;
 
                   return (
                     <View key={p.id} style={styles.operativeCardWrapper}>
@@ -1452,11 +1437,11 @@ export default function ResultScreen() {
                             <View style={styles.drawerItem}>
                               <Text style={styles.drawerItemLabel}>CLOSEST CALL</Text>
                               <Text style={styles.drawerItemValue}>
-                                {pStat?.closest_call_m ? formatDistance(pStat.closest_call_m, unitSystem) : '12m'}
+                                {pStat?.closest_call_m != null ? formatDistance(pStat.closest_call_m, unitSystem) : '--'}
                               </Text>
                             </View>
                             <View style={styles.drawerItem}>
-                              <Text style={styles.drawerItemLabel}>ROUTE PRIVACY</Text>
+                              <Text style={styles.drawerItemLabel}>ROUTE</Text>
                               <Text style={[styles.drawerItemValue, { color: '#38BDF8' }]}>SAVED</Text>
                             </View>
                           </View>
@@ -1521,9 +1506,9 @@ export default function ResultScreen() {
                   const isCurrent = p.id === state.my_player_id;
                   const isExpanded = expandedPlayerId === p.id;
                   const pStat = gameStats?.players.find((item) => item.player_id === p.id);
-                  const pDistM = getPlayerDistanceMeters(p.id) || (isCurrent ? effectiveDistanceMeters : 400);
-                  const distDisplay = formatKilometers(pDistM > 0 ? pDistM : 400);
-                  const pXp = roundScore && isCurrent ? Math.round(roundScore.echo) : 51;
+                  const pDistM = getPlayerDistanceMeters(p.id) || (isCurrent ? effectiveDistanceMeters : 0);
+                  const distDisplay = pDistM > 0 ? formatKilometers(pDistM) : '--';
+                  const pXp = roundScore && isCurrent ? Math.round(roundScore.echo) : null;
 
                   return (
                     <View key={p.id} style={styles.operativeCardWrapper}>
@@ -1585,19 +1570,19 @@ export default function ResultScreen() {
                             <View style={styles.drawerItem}>
                               <Text style={styles.drawerItemLabel}>UNSEEN TIME</Text>
                               <Text style={styles.drawerItemValue}>
-                                {pStat?.longest_unseen_s ? `${pStat.longest_unseen_s}s (86s max)` : '42s (86s max)'}
+                                {pStat?.longest_unseen_s ? `${pStat.longest_unseen_s}s` : '--'}
                               </Text>
                             </View>
                             <View style={styles.drawerItem}>
-                              <Text style={styles.drawerItemLabel}>TAGGED BY</Text>
+                              <Text style={styles.drawerItemLabel}>CLAIMED</Text>
                               <Text style={[styles.drawerItemValue, { color: '#FF5A5F' }]}>
-                                ALPHAOP
+                                {pStat?.drops_claimed ?? 0}
                               </Text>
                             </View>
                             <View style={styles.drawerItem}>
                               <Text style={styles.drawerItemLabel}>STATUS</Text>
-                              <Text style={[styles.drawerItemValue, { color: '#FF5A5F' }]}>
-                                DEFEAT
+                              <Text style={[styles.drawerItemValue, { color: p.status === 'tagged' ? '#FF5A5F' : '#10B981' }]}>
+                                {p.status === 'tagged' ? 'TAGGED' : 'SAFE'}
                               </Text>
                             </View>
                           </View>
@@ -1916,42 +1901,40 @@ export default function ResultScreen() {
 
             <View style={styles.formulaItemList}>
               <View style={styles.formulaItemRow}>
-                <Text style={styles.formulaItemLabel}>
-                  <Text style={{ color: '#C8FF00', fontWeight: 'bold' }}>[O]</Text> Objective Yield
+                <Text style={styles.formulaItemLabel}>Objective Score</Text>
+                <Text style={styles.formulaItemValue}>
+                  {roundScore?.o != null ? `${Math.round(roundScore.o)} PTS` : '--'}
                 </Text>
-                <Text style={styles.formulaItemValue}>+30 PTS</Text>
               </View>
               <View style={styles.formulaItemRow}>
-                <Text style={styles.formulaItemLabel}>
-                  <Text style={{ color: '#38BDF8', fontWeight: 'bold' }}>[Y]</Text> Ranked Multiplier
+                <Text style={styles.formulaItemLabel}>Score Multiplier</Text>
+                <Text style={styles.formulaItemValue}>
+                  {roundScore?.y != null ? `${roundScore.y.toFixed(1)}×` : '--'}
                 </Text>
-                <Text style={styles.formulaItemValue}>1.0×</Text>
               </View>
               <View style={styles.formulaItemRow}>
-                <Text style={styles.formulaItemLabel}>
-                  <Text style={{ color: '#A855F7', fontWeight: 'bold' }}>[P]</Text> Grid Presence
+                <Text style={styles.formulaItemLabel}>Participation Bonus</Text>
+                <Text style={styles.formulaItemValue}>
+                  {roundScore?.p != null ? `+${Math.round(roundScore.p)} PTS` : '--'}
                 </Text>
-                <Text style={styles.formulaItemValue}>+20 PTS</Text>
               </View>
               <View style={styles.formulaItemRow}>
-                <Text style={styles.formulaItemLabel}>
-                  <Text style={{ color: '#F59E0B', fontWeight: 'bold' }}>[D]</Text> Victory Margin
-                </Text>
+                <Text style={styles.formulaItemLabel}>Match Outcome Bonus</Text>
                 <Text style={[styles.formulaItemValue, { color: outcomeAccent }]}>
-                  {isVictory ? '+20 PTS' : '+1 PTS'}
+                  {roundScore?.d != null ? `+${Math.round(roundScore.d)} PTS` : '--'}
                 </Text>
               </View>
 
               <View style={styles.formulaTotalRow}>
-                <Text style={styles.formulaTotalLabel}>TOTAL SEASON ECHO</Text>
+                <Text style={styles.formulaTotalLabel}>TOTAL SEASON POINTS</Text>
                 <Text style={[styles.formulaTotalValue, { color: outcomeAccent }]}>
-                  +{roundScore ? Math.round(roundScore.echo) : (isVictory ? 70 : 51)} PTS
+                  {roundScore ? `+${Math.round(roundScore.echo)} PTS` : '--'}
                 </Text>
               </View>
             </View>
 
             <Text style={styles.formulaFootnote}>
-              Standard Ranked Formula: Yield = (O × Y) + P + D. Competitive scoring verified across all active grid operatives.
+              Ranked points reflect your match result, objectives completed, and participation.
             </Text>
 
             <Button

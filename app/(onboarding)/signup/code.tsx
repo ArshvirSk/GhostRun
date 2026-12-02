@@ -121,7 +121,7 @@ export default function SignupCodeScreen() {
       <View style={styles.content}>
         {/* Step Indicator */}
         <Text style={styles.stepIndicator} variant="label">
-          STEP 3 OF 4 • VERIFICATION
+          STEP 3 OF 4
         </Text>
 
         <Text style={styles.title} variant="headline">
@@ -129,7 +129,7 @@ export default function SignupCodeScreen() {
         </Text>
 
         <Text style={styles.subtitle} variant="body">
-          We dispatched a confirmation link to:
+          We sent a confirmation link to:
         </Text>
 
         {/* Email Badge */}

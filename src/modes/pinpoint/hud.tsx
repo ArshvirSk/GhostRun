@@ -132,7 +132,7 @@ export const PinpointTargetThumbnailWidget = memo(function PinpointTargetThumbna
           accessibilityLabel={
             hasRealPhoto
               ? 'Inspect full-size target reference photo'
-              : 'Inspect target OSM landmark details'
+              : 'Inspect target landmark details'
           }
         >
           {hasRealPhoto ? (
@@ -228,9 +228,9 @@ export const PinpointTargetThumbnailWidget = memo(function PinpointTargetThumbna
               ) : (
                 <View style={styles.noPhotoPreview}>
                   <Ionicons name="compass-outline" size={44} color="#00F0FF" />
-                  <Text style={styles.noPhotoPreviewTitle}>REAL OSM LOCATION PIN</Text>
+                  <Text style={styles.noPhotoPreviewTitle}>MAP LANDMARK</Text>
                   <Text style={styles.noPhotoPreviewSub}>
-                    No public street photo exists for {roundTitle} in open databases. Use the live sonar, sector quadrant, and azimuth clues to reach this spot and snap your capture.
+                    No photo is available for {roundTitle}. Use your distance and direction clues to find this spot and take a photo.
                   </Text>
                 </View>
               )}
@@ -244,7 +244,7 @@ export const PinpointTargetThumbnailWidget = memo(function PinpointTargetThumbna
                       ? 'Sonar active: faster pings mean you are closing in on the landmark.'
                       : clueLevel === 2
                         ? `Target confirmed in the ${pp.sector_quadrant || ''} sector highlighted on your map.`
-                        : 'Azimuth vector unlocked: follow the amber bearing line to align.'}
+                        : 'Direction guide unlocked: follow the amber line to align.'}
                 </Text>
               </View>
 

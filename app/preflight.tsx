@@ -143,19 +143,19 @@ export default function PreflightScreen() {
 
         <View style={styles.headerTitleCol}>
           <Text variant="title" style={[styles.headerTitle, { color: colors.text }]}>
-            PRE-FLIGHT DIAGNOSTICS
+            Permissions & Audio
           </Text>
           <View style={styles.statusRow}>
             <View style={[styles.pulseDot, { backgroundColor: result.canProceed ? colors.primary : colors.danger }]} />
             <Text style={[styles.statusTagText, { color: result.canProceed ? colors.primary : colors.danger }]}>
-              {result.canProceed ? 'MISSION READY' : 'SYSTEMS BLOCKED'}
+              {result.canProceed ? 'Ready to Play' : 'Location Needed'}
             </Text>
           </View>
         </View>
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Refresh Diagnostics"
+          accessibilityLabel="Refresh"
           onPress={() => {
             triggerHaptic('buttonTap');
             setLoading(true);
@@ -171,47 +171,6 @@ export default function PreflightScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 20) + 32 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* GPS Live Meter Hero Card */}
-        <Card
-          variant="elevated"
-          style={[
-            styles.gpsHeroCard,
-            {
-              backgroundColor: isDark ? colors.surfaceElevated : colors.surface,
-              borderColor: gpsInfo.color,
-            },
-          ]}
-        >
-          <View style={styles.gpsHeroTopRow}>
-            <View style={[styles.satelliteBox, { backgroundColor: `${gpsInfo.color}15`, borderColor: gpsInfo.color }]}>
-              <Ionicons name="navigate-circle" size={28} color={gpsInfo.color} />
-            </View>
-
-            <View style={styles.gpsHeroTextCol}>
-              <Text style={[styles.gpsHeroTitle, { color: colors.text }]}>
-                {gpsInfo.label}
-              </Text>
-              <Text style={[styles.gpsHeroSubtitle, { color: colors.textMuted }]}>
-                {gpsAccuracy !== null
-                  ? `Horizontal precision radius: ±${gpsAccuracy.toFixed(1)} meters`
-                  : 'Acquiring satellite constellation telemetry...'}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.meterTrack}>
-            <View
-              style={[
-                styles.meterFill,
-                {
-                  width: gpsAccuracy !== null ? `${Math.max(10, Math.min(100, 100 - (gpsAccuracy - 3) * 3))}%` : '15%',
-                  backgroundColor: gpsInfo.color,
-                },
-              ]}
-            />
-          </View>
-        </Card>
-
         {/* Operational Status Summary Banner */}
         <View
           style={[
@@ -254,9 +213,9 @@ export default function PreflightScreen() {
           </Text>
         </View>
 
-        {/* Diagnostic Checklist Items */}
+        {/* Checklist Items */}
         <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
-          HARDWARE & SENSOR CHECKLIST
+          REQUIRED TO PLAY
         </Text>
 
         <Card variant="default" style={[styles.checklistCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
@@ -310,10 +269,10 @@ export default function PreflightScreen() {
           />
           <Text style={[styles.hardwareTestText, { color: colors.text }]}>
             {testingAudioHaptic
-              ? 'TRANSMITTING RADAR TEST BURST...'
+              ? 'Testing sound & vibration...'
               : audioTested && hapticsTested
-              ? 'AUDIO & HAPTICS ENGINE VERIFIED (RE-TEST)'
-              : 'TEST TACTICAL PING & HAPTIC MOTOR'}
+              ? 'Sound & Vibration Ready (Tap to Re-Test)'
+              : 'Test Sound & Vibration'}
           </Text>
         </Pressable>
 
@@ -340,7 +299,7 @@ export default function PreflightScreen() {
               { color: result.canProceed ? '#0A0A0C' : colors.textMuted },
             ]}
           >
-            {result.canProceed ? 'ALL SYSTEMS GO // CONFIRM READINESS' : 'CRITICAL GPS FIX REQUIRED'}
+            {result.canProceed ? 'READY TO PLAY' : 'ENABLE LOCATION TO CONTINUE'}
           </Text>
         </Pressable>
       </ScrollView>

@@ -453,18 +453,19 @@ export default function LobbyScreen() {
   }, [youCoords]);
 
   // Ensure push notifications and location permissions are ready before match begins
-  const ensureGamePermissions = useCallback(async () => {
+  const ensureGamePermissions = useCallback(async (): Promise<boolean> => {
     try {
       const notifStatus = await Notifications.getPermissionsAsync();
       if (!notifStatus.granted && notifStatus.canAskAgain) {
         await Notifications.requestPermissionsAsync();
       }
-      const locStatus = await Location.getForegroundPermissionsAsync();
+      let locStatus = await Location.getForegroundPermissionsAsync();
       if (!locStatus.granted && locStatus.canAskAgain) {
-        await Location.requestForegroundPermissionsAsync();
+        locStatus = await Location.requestForegroundPermissionsAsync();
       }
+      return Boolean(locStatus.granted);
     } catch {
-      // Non-blocking fallback
+      return false;
     }
   }, []);
 
@@ -570,25 +571,27 @@ export default function LobbyScreen() {
     }
 
     // If becoming ready, ensure match notifications & location permissions are active
-    await ensureGamePermissions();
+    const locGranted = await ensureGamePermissions();
 
     // If role has high complexity and unacknowledged, switch to rules tab and warn
     const effectiveRole = mySecretRole || ownPlayer?.team;
     const isHighComplexity = ['double_agent', 'operator', 'vip'].includes(effectiveRole || '');
     if (isHighComplexity && !roleAcknowledged) {
       setActiveSegment('rules');
-      setBannerMessage('Please review and acknowledge your tactical role directives in Rules & Intel.');
+      setBannerMessage('Please review and acknowledge your role rules before readying up.');
       return;
     }
 
-    // NF-04: If health report not yet run or has warnings/degraded, show ready check modal
-    if (!healthReport || healthReport.overall === 'degraded' || healthReport.overall === 'warning') {
+    // Only interrupt with location setup sheet when location permission is missing
+    if (!locGranted) {
       setReadyCheckVisible(true);
       void handleRunDiagnostic();
       return;
     }
 
-    void submitHealth(healthReport.overall);
+    if (healthReport?.overall) {
+      void submitHealth(healthReport.overall);
+    }
 
     await runAction('ready', () =>
       supabase!.rpc('set_ready', { game_id: gameId, ready: true }),
@@ -856,7 +859,7 @@ export default function LobbyScreen() {
         <View style={styles.topNavRow}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={isHost ? 'Cancel Mission' : 'Leave Lobby'}
+            accessibilityLabel={isHost ? 'Cancel Game' : 'Leave Lobby'}
             onPress={handleExitLobby}
             style={[styles.exitIconButton, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}
           >
@@ -864,13 +867,6 @@ export default function LobbyScreen() {
           </Pressable>
 
           <View style={styles.navTitleWrap}>
-            <Text
-              variant="caption"
-              numberOfLines={1}
-              style={{ color: colors.textMuted, fontWeight: '800', letterSpacing: 1.2, fontSize: 10 }}
-            >
-              MISSION LOBBY
-            </Text>
             <Text
               variant="title"
               numberOfLines={1}
@@ -926,22 +922,6 @@ export default function LobbyScreen() {
           </Pressable>
 
           <Pressable
-            onPress={() => {
-              setReadyCheckVisible(true);
-              void handleRunDiagnostic();
-            }}
-            style={[styles.tacticalIconPill, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}
-            accessibilityRole="button"
-            accessibilityLabel="Check Sensors and GPS"
-          >
-            <Ionicons
-              name={healthReport?.overall === 'healthy' ? 'radio' : 'radio-outline'}
-              size={16}
-              color={healthReport?.overall === 'healthy' ? colors.accent : colors.warning}
-            />
-          </Pressable>
-
-          <Pressable
             onPress={() => void handleTogglePublicVisibility()}
             style={[
               styles.tacticalIconPill,
@@ -987,9 +967,9 @@ export default function LobbyScreen() {
         {/* Sliding SegmentBar Tabs */}
         <SegmentBar
           items={[
-            { id: 'roster', label: `ROSTER (${activePlayers.length})` },
-            { id: 'rules', label: 'RULES & INTEL' },
-            { id: 'map', label: 'ARENA MAP' },
+            { id: 'roster', label: `PLAYERS (${activePlayers.length})` },
+            { id: 'rules', label: 'RULES' },
+            { id: 'map', label: 'MAP' },
           ]}
           activeId={activeSegment}
           onChange={(id) => handleTabPress(id as 'roster' | 'rules' | 'map')}
@@ -1029,7 +1009,7 @@ export default function LobbyScreen() {
                 <View style={styles.warningPillBanner}>
                   <Ionicons name="warning-outline" size={15} color={colors.warning} />
                   <Text style={[styles.warningPillText, { color: colors.warning }]}>
-                    At least 2 players needed to launch. Share room code or QR to invite operatives.
+                    At least 2 players needed to start. Share room code or QR to invite players.
                   </Text>
                 </View>
               )}
@@ -1040,11 +1020,11 @@ export default function LobbyScreen() {
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
                     <Ionicons name="shield-outline" size={16} color={colors.accent} />
                     <Text style={[styles.unassignedPromptTitle, { color: colors.accent }]}>
-                      DEPLOYMENT REQUIRED
+                      CHOOSE A TEAM
                     </Text>
                   </View>
                   <Text style={[styles.unassignedPromptSubtitle, { color: colors.textMuted }]}>
-                    Choose a squad to join before readying up for the operation.
+                    Pick a side before marking yourself ready.
                   </Text>
                   <View style={styles.unassignedPromptButtons}>
                     <Pressable
@@ -1073,8 +1053,8 @@ export default function LobbyScreen() {
               {isSoloMode ? (
                 <View style={{ gap: 8 }}>
                   <TacticalDivider
-                    label="SOLO ROSTER"
-                    sublabel={`${activePlayers.length} OPERATIVES`}
+                    label="PLAYERS"
+                    sublabel={`${activePlayers.length} IN LOBBY`}
                     variant="bracket"
                   />
                   {activePlayers.map((player) => (
@@ -1100,8 +1080,8 @@ export default function LobbyScreen() {
               ) : (
                 <View style={{ gap: 14 }}>
                   <TacticalDivider
-                    label="SQUAD DEPLOYMENT"
-                    sublabel={`${activePlayers.length} OPERATIVE${activePlayers.length === 1 ? '' : 'S'}`}
+                    label="TEAMS"
+                    sublabel={`${activePlayers.length} PLAYER${activePlayers.length === 1 ? '' : 'S'}`}
                     variant="bracket"
                   />
 
@@ -1112,10 +1092,10 @@ export default function LobbyScreen() {
                         <View style={[styles.squadIconBadge, { backgroundColor: 'rgba(52, 199, 89, 0.15)' }]}>
                           <Ionicons name="walk" size={16} color={colors.runner} />
                         </View>
-                        <Text style={[styles.squadSectionTitle, { color: colors.text }]}>RUNNERS SQUAD</Text>
+                        <Text style={[styles.squadSectionTitle, { color: colors.text }]}>RUNNERS</Text>
                       </View>
                       <Chip
-                        label={`${runners.length} OPERATIVE${runners.length === 1 ? '' : 'S'}`}
+                        label={`${runners.length}`}
                         variant={runners.length > 0 ? 'accent' : 'muted'}
                         size="sm"
                       />
@@ -1128,7 +1108,7 @@ export default function LobbyScreen() {
                       >
                         <Ionicons name="add" size={16} color={colors.runner} />
                         <Text style={[styles.emptySquadText, { color: colors.runner }]}>
-                          Tap to join Runners Squad
+                          Tap to join Runners
                         </Text>
                       </Pressable>
                     ) : (
@@ -1186,10 +1166,10 @@ export default function LobbyScreen() {
                         <View style={[styles.squadIconBadge, { backgroundColor: 'rgba(255, 69, 58, 0.15)' }]}>
                           <Ionicons name="skull" size={16} color={colors.hunter} />
                         </View>
-                        <Text style={[styles.squadSectionTitle, { color: colors.text }]}>HUNTERS SQUAD</Text>
+                        <Text style={[styles.squadSectionTitle, { color: colors.text }]}>HUNTERS</Text>
                       </View>
                       <Chip
-                        label={`${hunters.length} OPERATIVE${hunters.length === 1 ? '' : 'S'}`}
+                        label={`${hunters.length}`}
                         variant={hunters.length > 0 ? 'warning' : 'muted'}
                         size="sm"
                       />
@@ -1202,7 +1182,7 @@ export default function LobbyScreen() {
                       >
                         <Ionicons name="add" size={16} color={colors.hunter} />
                         <Text style={[styles.emptySquadText, { color: colors.hunter }]}>
-                          Tap to join Hunters Squad
+                          Tap to join Hunters
                         </Text>
                       </Pressable>
                     ) : (
@@ -1298,10 +1278,10 @@ export default function LobbyScreen() {
                   {/* HOST TACTICAL CONTROLS */}
                   {isOrganiser && (
                     <View style={[styles.hostControlsCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}>
-                      <Text style={styles.hostControlsLabel}>HOST TACTICAL COMMANDS</Text>
+                      <Text style={styles.hostControlsLabel}>HOST CONTROLS</Text>
                       <View style={styles.hostControlsButtons}>
                         <Button
-                          title="SHUFFLE SQUADS"
+                          title="SHUFFLE TEAMS"
                           variant="secondary"
                           size="sm"
                           icon={<Ionicons name="shuffle-outline" size={14} color={colors.text} />}
@@ -1359,9 +1339,9 @@ export default function LobbyScreen() {
               </Text>
             </View>
 
-            {/* TACTICAL RULES CARD */}
+            {/* GAME RULES CARD */}
             <View style={[styles.rulesSectionCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
-              <Text style={styles.rulesCardCaption}>TACTICAL RULES</Text>
+              <Text style={styles.rulesCardCaption}>GAME RULES</Text>
 
               {/* 3-Segment Timeline Formula (Start > Play > End) */}
               <MatchDurationTimeline
@@ -1403,9 +1383,9 @@ export default function LobbyScreen() {
                     <Ionicons name="radio-outline" size={18} color="#A1A1AA" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.ruleTitle}>Radar Pings</Text>
+                    <Text style={styles.ruleTitle}>Location Pings</Text>
                     <Text style={styles.ruleSubtext}>
-                      Server broadcasts a delayed location pulse every {((state.game.mode_params as any)?.ping_interval_seconds || 45)}s (visible for {((state.game.mode_params as any)?.ping_duration_seconds || 10)}s only). Expect haptic pulse when it fires.
+                      Shares a brief runner ping every {((state.game.mode_params as any)?.ping_interval_seconds || 45)}s (shown for {((state.game.mode_params as any)?.ping_duration_seconds || 10)}s).
                     </Text>
                   </View>
                 </View>
@@ -1807,9 +1787,9 @@ export default function LobbyScreen() {
               ]}
             >
               {canStart && everyoneReady && isOrganiser
-                ? 'LAUNCH MISSION'
+                ? 'START GAME'
                 : ownPlayer?.is_ready
-                ? 'STAND DOWN'
+                ? 'NOT READY'
                 : 'READY UP'}
             </Text>
             {canStart && everyoneReady && isOrganiser && (
@@ -1819,10 +1799,15 @@ export default function LobbyScreen() {
         </View>
 
         <View style={styles.dockStatusRow}>
-          <Text style={styles.dockStatusText}>
-            {!everyoneReady
-              ? `${activePlayers.filter((p) => !p.is_ready).length} operative(s) awaiting ready status`
-              : 'ALL OPERATIVES READY • READY TO ENGAGE'}
+          <Text numberOfLines={1} style={[styles.dockStatusText, { width: '100%' }]}>
+            {(() => {
+              const unreadyCount = activePlayers.filter((p) => !p.is_ready).length;
+              if (everyoneReady) return 'All players ready';
+              if (unreadyCount === 0 && !isSoloMode && activePlayers.length < 2) {
+                return 'Waiting for more players';
+              }
+              return `${unreadyCount} ${unreadyCount === 1 ? 'player' : 'players'} not ready`;
+            })()}
           </Text>
         </View>
       </View>
@@ -1953,28 +1938,12 @@ function PlayerRow({
           </View>
           {player.is_remote && (
             <Text variant="caption" style={{ color: colors.radarScan, marginTop: 2 }}>
-              REMOTE OPERATIVE
+              REMOTE PLAYER
             </Text>
           )}
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          {player.tracking_health && player.tracking_health !== 'unknown' && (
-            <View
-              accessibilityLabel={`Tracking health: ${player.tracking_health}`}
-              style={{
-                width: 7,
-                height: 7,
-                borderRadius: 4,
-                backgroundColor:
-                  player.tracking_health === 'healthy'
-                    ? colors.primary
-                    : player.tracking_health === 'warning'
-                      ? '#FFB800'
-                      : '#FF3B30',
-              }}
-            />
-          )}
           <Chip
             label={player.is_ready ? 'READY' : 'PREPARING'}
             variant={player.is_ready ? 'accent' : 'muted'}

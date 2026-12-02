@@ -96,7 +96,7 @@ export function UpdateAvailableBanner({ onUpdateApplied }: UpdateAvailableBanner
             {formatUpdateBannerText(manifestVersion)}
           </Text>
           <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-            {isApplying ? 'Applying intel package...' : 'Over-the-air package downloaded'}
+            {isApplying ? 'Applying update...' : 'New update ready'}
           </Text>
         </View>
       </View>
@@ -104,7 +104,7 @@ export function UpdateAvailableBanner({ onUpdateApplied }: UpdateAvailableBanner
       <View style={styles.actionsRow}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Apply tactical update"
+          accessibilityLabel="Apply update"
           disabled={isApplying}
           onPress={handleApply}
           style={({ pressed }) => [

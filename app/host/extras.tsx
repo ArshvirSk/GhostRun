@@ -60,9 +60,6 @@ export default function HostExtrasScreen() {
           <Text variant="label" style={{ color: colors.accent }}>
             STEP 3 OF 5
           </Text>
-          <Text variant="label" style={{ color: colors.textMuted }}>
-            ROLES & MODIFIERS
-          </Text>
         </View>
         <View style={{ width: 40 }} />
       </View>
@@ -82,14 +79,14 @@ export default function HostExtrasScreen() {
           Roles & Modifiers
         </Text>
         <Text variant="body" style={{ color: colors.textMuted, marginBottom: spacing.lg }}>
-          Select tactical roles or environmental mutators for {currentBase?.name || 'this mode'}.
+          Add optional special roles or game modifiers for {currentBase?.name || 'this mode'}.
         </Text>
 
-        {/* Tactical Roles Section */}
+        {/* Special Roles Section */}
         {compatibleRoles.length > 0 && (
           <>
             <Text variant="label" style={{ color: colors.radarScan, letterSpacing: 1.5, marginBottom: spacing.sm }}>
-              SECRET TACTICAL ROLES
+              SPECIAL ROLES
             </Text>
             {compatibleRoles.map((r) => {
               const isSelected = selectedRoles.includes(r.id);
@@ -173,7 +170,7 @@ export default function HostExtrasScreen() {
                           {m.name}
                         </Text>
                         <Text variant="label" style={{ color: colors.textMuted, fontSize: 11 }}>
-                          {m.complexity === 'high' ? 'ADVANCED MECHANIC' : 'TACTICAL MUTATOR'}
+                          {m.complexity === 'high' ? 'ADVANCED' : 'MODIFIER'}
                         </Text>
                       </View>
                       <Ionicons

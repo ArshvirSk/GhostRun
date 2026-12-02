@@ -1438,7 +1438,7 @@ export function GameShell({ gameId }: GameShellProps) {
       <View style={[styles.center, { backgroundColor: tokens.colors.background }]}>
         <ActivityIndicator color={tokens.colors.primary} size="large" />
         <Text variant="label" style={{ marginTop: 12, color: tokens.colors.textMuted }}>
-          CONNECTING TO GRID...
+          JOINING GAME...
         </Text>
       </View>
     );
@@ -1448,10 +1448,10 @@ export function GameShell({ gameId }: GameShellProps) {
     return (
       <View style={[styles.center, { backgroundColor: tokens.colors.background }]}>
         <Text variant="title" style={{ color: tokens.colors.danger }}>
-          RADAR LINK OFFLINE
+          CONNECTION LOST
         </Text>
         <Text variant="body" style={{ color: tokens.colors.textMuted, marginTop: 8 }}>
-          {error || 'Unable to synchronize round state.'}
+          {error || 'Unable to load game state.'}
         </Text>
       </View>
     );
@@ -1673,12 +1673,12 @@ export function GameShell({ gameId }: GameShellProps) {
                 />
                 <View style={{ flex: 1 }}>
                   <Text variant="label" style={{ color: colors.primary }}>
-                    {isMapLocked ? 'TACTICAL COMPASS LOCKED' : 'TACTICAL OVERVIEW'}
+                    {isMapLocked ? 'COMPASS LOCKED' : 'MAP VIEW'}
                   </Text>
                   <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
                     {isMapLocked
-                      ? 'Operative locked to center; map auto-rotates with your phone.'
-                      : 'Corner radar active. Full tactical map restores upon launch.'}
+                      ? 'Centered on your position and turns as you rotate.'
+                      : 'Mini-map active. Full map opens when gameplay starts.'}
                   </Text>
                 </View>
               </View>
@@ -1872,28 +1872,20 @@ export function GameShell({ gameId }: GameShellProps) {
         <View style={styles.pinpointResultBackdrop}>
           <View style={styles.pinpointResultCard}>
             <Text style={styles.pinpointResultSub}>
-              ROUND {pinpointLastResult.roundNumber} COMPLETE // {pinpointLastResult.title.toUpperCase()}
-            </Text>
-            <Text
-              style={[
-                styles.pinpointResultBadge,
-                { color: getPinpointGradeBadge(pinpointLastResult.breakdown.totalScore).color },
-              ]}
-            >
-              {getPinpointGradeBadge(pinpointLastResult.breakdown.totalScore).title}
+              ROUND {pinpointLastResult.roundNumber} COMPLETE · {pinpointLastResult.title.toUpperCase()}
             </Text>
             <Text style={styles.pinpointResultScore}>
               +{pinpointLastResult.breakdown.totalScore} PTS
             </Text>
             <View style={styles.pinpointResultMetrics}>
               <Text style={styles.pinpointResultMetricText}>
-                DIST ERROR: {pinpointLastResult.breakdown.distanceErrorM.toFixed(1)}m
+                DISTANCE OFF: {pinpointLastResult.breakdown.distanceErrorM.toFixed(1)}m
               </Text>
               <Text style={styles.pinpointResultMetricText}>
-                HEADING DELTA: {pinpointLastResult.breakdown.headingErrorDeg.toFixed(1)} DEG
+                ANGLE OFF: {pinpointLastResult.breakdown.headingErrorDeg.toFixed(1)}°
               </Text>
               <Text style={styles.pinpointResultMetricText}>
-                MULT: {pinpointLastResult.breakdown.clueMultiplier.toFixed(1)}x
+                BONUS: {pinpointLastResult.breakdown.clueMultiplier.toFixed(1)}x
               </Text>
             </View>
             <Pressable
@@ -1929,9 +1921,6 @@ export function GameShell({ gameId }: GameShellProps) {
       {state?.game?.status === 'ended' && endRallyS > 0 && !rallySkipped && rallyRemainingS > 0 && (
         <View style={styles.pinpointResultBackdrop}>
           <View style={styles.pinpointResultCard}>
-            <Text style={styles.pinpointResultSub}>
-              MATCH COMPLETE // REGROUP AT STAGING ZONE
-            </Text>
             <Text style={[styles.pinpointResultBadge, { color: colors.accent }]}>
               RETURN TO START
             </Text>
@@ -1942,26 +1931,26 @@ export function GameShell({ gameId }: GameShellProps) {
             <View style={styles.pinpointResultMetrics}>
               <Text style={styles.pinpointResultMetricText}>
                 {ownFix && state.game.area
-                  ? `RALLY VECTOR: ${formatReturnBearing(
+                  ? `${formatReturnBearing(
                       ownFix.latitude,
                       ownFix.longitude,
                       state.game.area.latitude,
                       state.game.area.longitude,
                       distanceM(ownFix, state.game.area)
-                    )}`
-                  : 'Head back to the host staging point.'}
+                    )} back to start`
+                  : 'Head back to the starting point.'}
               </Text>
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Skip rally timer and view debrief"
+              accessibilityLabel="Skip rally timer and view results"
               onPress={() => {
                 triggerHaptic('buttonTap');
                 setRallySkipped(true);
               }}
               style={styles.pinpointResultBtn}
             >
-              <Text style={styles.pinpointResultBtnText}>SKIP TO DEBRIEF</Text>
+              <Text style={styles.pinpointResultBtnText}>VIEW RESULTS</Text>
             </Pressable>
           </View>
         </View>

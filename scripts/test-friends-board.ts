@@ -43,12 +43,12 @@ console.log('  PASS: 60-minute privacy delay rule strictly verified');
 console.log('\n[2] Testing Empty State Copy Across Squad Sizes...');
 
 const zeroFriends = getBoardEmptyStateMessage(0);
-assert.strictEqual(zeroFriends.title, 'No Operatives Connected');
-assert(zeroFriends.subtitle.includes('Add operatives by codename'));
+assert.strictEqual(zeroFriends.title, 'No Friends Connected');
+assert(zeroFriends.subtitle.includes('Add friends by username'));
 
 const oneFriend = getBoardEmptyStateMessage(1);
-assert.strictEqual(oneFriend.title, 'Squad Too Small');
-assert(oneFriend.subtitle.includes('Connect with two or more operatives'));
+assert.strictEqual(oneFriend.title, 'Group Too Small');
+assert(oneFriend.subtitle.includes('Add two or more friends'));
 
 const fullSquadNoRounds = getBoardEmptyStateMessage(3);
 assert.strictEqual(fullSquadNoRounds.title, 'No Counted Rounds Yet');

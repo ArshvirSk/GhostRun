@@ -101,7 +101,7 @@ export function ModesContent() {
         ]}
       >
         <Text variant="display" style={{ color: colors.text, marginBottom: spacing.md }}>
-          GAME MODES & MUTATORS
+          GAME MODES
         </Text>
 
         {/* 2-Tab Segment Bar with Animated Slider */}
@@ -242,13 +242,6 @@ export function ModesContent() {
                       size="sm"
                       style={{ paddingHorizontal: 8 }}
                     />
-                    <Chip
-                      icon={<Ionicons name="compass-outline" size={12} color={colors.primary} />}
-                      label={mode.layer.toUpperCase()}
-                      variant="default"
-                      size="sm"
-                      style={{ paddingHorizontal: 8 }}
-                    />
                   </View>
 
                   {/* Card Action Buttons */}
@@ -324,11 +317,11 @@ export function ModesContent() {
                   fontWeight: '800',
                 }}
               >
-                GLOBAL MUTATORS ({allModifiers.length})
+                GLOBAL MODIFIERS ({allModifiers.length})
               </Text>
             </View>
             <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
-              Environmental conditions and mechanics that affect every player in the arena.
+              Extra rules that affect everyone in the game.
             </Text>
           </View>
 
@@ -373,7 +366,7 @@ export function ModesContent() {
                       </Text>
                     </View>
                     <Chip
-                      label={mod.complexity === 'high' ? 'ADVANCED' : 'MUTATOR'}
+                      label={mod.complexity === 'high' ? 'ADVANCED' : 'MODIFIER'}
                       variant={mod.complexity === 'high' ? 'warning' : 'muted'}
                       size="sm"
                     />
@@ -431,11 +424,11 @@ export function ModesContent() {
                   fontWeight: '800',
                 }}
               >
-                OPERATIVE ROLES ({allRoles.length})
+                SPECIAL ROLES ({allRoles.length})
               </Text>
             </View>
             <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
-              Specialized operative classes and hidden assignments for individual players.
+              Optional hidden roles assigned to individual players.
             </Text>
           </View>
 

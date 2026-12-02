@@ -127,9 +127,6 @@ export default function HostReviewScreen() {
           <Text variant="label" style={{ color: colors.accent }}>
             STEP 5 OF 5
           </Text>
-          <Text variant="label" style={{ color: colors.textMuted }}>
-            REVIEW & DEPLOY
-          </Text>
         </View>
         <View style={{ width: 40 }} />
       </View>
@@ -139,7 +136,7 @@ export default function HostReviewScreen() {
           Session Review
         </Text>
         <Text variant="body" style={{ color: colors.textMuted, marginBottom: spacing.lg }}>
-          Verify tactical parameters and safety rules before launching the lobby.
+          Check your game settings and safety rules before opening the lobby.
         </Text>
 
         {/* Mode Overview Card */}
@@ -147,7 +144,7 @@ export default function HostReviewScreen() {
           <View style={styles.modeHeaderRow}>
             <View style={{ flex: 1 }}>
               <Text variant="label" style={{ color: colors.accent }}>
-                BASE MODE
+                MODE
               </Text>
               <Text variant="display" style={{ color: colors.text, fontSize: 24 }}>
                 {modeModule?.name || modeId}
@@ -171,7 +168,7 @@ export default function HostReviewScreen() {
               </View>
               <View style={[styles.metricCell, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}>
                 <Text variant="label" style={[styles.metricLabel, { color: colors.textMuted }]}>
-                  RADAR PING
+                  PING INTERVAL
                 </Text>
                 <Text variant="title" style={[styles.metricValue, { color: colors.radarScan }]}>
                   {rules.pingIntervalS}s
@@ -190,7 +187,7 @@ export default function HostReviewScreen() {
               </View>
               <View style={[styles.metricCell, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}>
                 <Text variant="label" style={[styles.metricLabel, { color: colors.textMuted }]}>
-                  ARENA BOUNDARY
+                  PLAY AREA
                 </Text>
                 <Text variant="title" style={[styles.metricValue, { color: colors.text }]}>
                   {radius}m
@@ -230,7 +227,7 @@ export default function HostReviewScreen() {
           <Card variant="default" style={{ padding: spacing.md, marginBottom: spacing.md }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs, gap: 8 }}>
               <Text variant="label" style={{ color: colors.accent, flex: 1 }}>
-                PINPOINT TARGET DROPS ({modeParams.pinpoint?.photo_source === 'host_drop' ? 'METHOD B' : 'METHOD A'})
+                PINPOINT PHOTO SPOTS ({modeParams.pinpoint?.photo_source === 'host_drop' ? 'HOST PRE-DROP' : 'SCOUT & SWAP'})
               </Text>
               {modeParams.pinpoint?.photo_source === 'host_drop' && (
                 <Pressable
@@ -266,7 +263,7 @@ export default function HostReviewScreen() {
                     DROP {d.roundNumber}: {d.title}
                   </Text>
                   <Text style={{ fontFamily: 'SegoeUI-Regular', fontSize: 11, color: colors.accent }}>
-                    {Math.round(d.heading)}° AZIMUTH
+                    {Math.round(d.heading)}°
                   </Text>
                 </View>
               ))}
@@ -280,8 +277,8 @@ export default function HostReviewScreen() {
           </Text>
           <Text variant="caption" style={{ color: colors.textMuted, marginBottom: spacing.sm }}>
             {isPublic
-              ? 'Operatives within 5km can discover and join from Nearby Open Games.'
-              : 'Invite-only: operatives join strictly via 4-letter code or QR.'}
+              ? 'Nearby players within 5km can find and join from Open Games.'
+              : 'Invite-only: players join using the 4-letter code or QR.'}
           </Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable
@@ -366,7 +363,7 @@ export default function HostReviewScreen() {
         </Card>
 
         {/* Discord Squad Integration Panel (NF-22) */}
-        <DiscordWebhookConfigCard hostName="Host Operative" />
+        <DiscordWebhookConfigCard hostName="Host" />
 
         {/* Safety Checklist Card */}
         <Card variant="elevated" style={{ padding: spacing.md, marginBottom: spacing.lg }}>

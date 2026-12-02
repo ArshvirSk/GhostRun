@@ -340,10 +340,7 @@ export function OperativeProfileModal({
                 ]}
               >
                 <Ionicons name="shield-half-outline" size={44} color={colors.textMuted} />
-                <Text style={[styles.redactedTitle, { color: colors.text }]}>
-                  PRIVATE PROFILE
-                </Text>
-                <Text style={[styles.redactedSub, { color: colors.textMuted }]}>
+                <Text style={[styles.redactedSub, { color: colors.textMuted, marginTop: 12 }]}>
                   This player has a private profile. Match history, points, and stats are only visible to friends.
                 </Text>
               </View>
@@ -463,7 +460,7 @@ export function OperativeProfileModal({
               {/* Badges Section */}
               <View style={{ marginTop: 12 }}>
                 <Text style={[styles.sectionSubtitle, { color: colors.textMuted, marginBottom: 8 }]}>
-                  TACTICAL BADGES ({dossier?.badges?.length || 0})
+                  BADGES ({dossier?.badges?.length || 0})
                 </Text>
                 {(!dossier?.badges || dossier.badges.length === 0) ? (
                   <View
@@ -476,7 +473,7 @@ export function OperativeProfileModal({
                     ]}
                   >
                     <Text style={[styles.emptySubText, { color: colors.textMuted }]}>
-                      No tactical honors unlocked yet.
+                      No badges unlocked yet.
                     </Text>
                   </View>
                 ) : (

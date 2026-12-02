@@ -130,24 +130,24 @@ export function PinpointViewfinder({
         <View style={[styles.cornerBracket, styles.bracketBR]} />
       </View>
 
-      {/* 3. Telemetry HUD Bar */}
+      {/* 3. Compass & Blend Bar */}
       <View style={styles.telemetryBar}>
         <View style={styles.telemetryItem}>
-          <Text style={styles.telemetryLabel}>AZIMUTH</Text>
+          <Text style={styles.telemetryLabel}>DIRECTION</Text>
           <Text style={styles.telemetryValue}>
             {Math.round(currentHeadingDeg)}° {cardinal}
           </Text>
         </View>
         <View style={styles.telemetryDivider} />
         <View style={styles.telemetryItem}>
-          <Text style={styles.telemetryLabel}>GPS BUFFER</Text>
+          <Text style={styles.telemetryLabel}>GPS ACCURACY</Text>
           <Text style={[styles.telemetryValue, gpsAccuracyM > 5 ? styles.accuracyAmber : styles.accuracyMint]}>
             ±{gpsAccuracyM.toFixed(1)}m
           </Text>
         </View>
         <View style={styles.telemetryDivider} />
         <View style={styles.telemetryItem}>
-          <Text style={styles.telemetryLabel}>GHOST BLEND</Text>
+          <Text style={styles.telemetryLabel}>OVERLAY</Text>
           <Text style={styles.telemetryValue}>{Math.round(ghostOpacity * 100)}%</Text>
         </View>
       </View>

@@ -244,7 +244,7 @@ export default function SquadsScreen() {
             <View style={styles.centerBox}>
               <ActivityIndicator color={colors.primary} size="large" />
               <Text variant="caption" style={{ color: colors.textMuted, marginTop: spacing.sm }}>
-                Scanning tactical squads...
+                Loading crews...
               </Text>
             </View>
           ) : crews.length === 0 ? (
@@ -257,7 +257,7 @@ export default function SquadsScreen() {
             >
               <Ionicons name="people-outline" size={38} color={colors.textSubtle} />
               <Text variant="title" style={{ color: colors.text, marginTop: spacing.sm }}>
-                No Active Squads
+                No Crews Yet
               </Text>
               <Text
                 variant="caption"
@@ -268,7 +268,7 @@ export default function SquadsScreen() {
                   marginBottom: spacing.md,
                 }}
               >
-                You are not currently enrolled in any persistent tactical squad. Form a squad or enter an invite code to recruit allies!
+                You aren't in any crews yet. Create a crew or enter an invite code to join friends.
               </Text>
               <View style={styles.emptyActionRow}>
                 <Button
@@ -342,7 +342,7 @@ export default function SquadsScreen() {
                         {crew.code}
                       </Text>
                       <Text variant="caption" style={{ color: colors.textSubtle, marginLeft: 10 }}>
-                        · {crew.member_count || 1} Operative{(crew.member_count || 1) === 1 ? '' : 's'}
+                        · {crew.member_count || 1} Player{(crew.member_count || 1) === 1 ? '' : 's'}
                       </Text>
                     </View>
                   </View>
@@ -394,7 +394,7 @@ export default function SquadsScreen() {
             style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}
           >
             <Text variant="label" style={{ color: colors.textMuted, marginBottom: spacing.xs }}>
-              SQUAD CODENAME *
+              CREW NAME *
             </Text>
             <TextInput
               value={createName}

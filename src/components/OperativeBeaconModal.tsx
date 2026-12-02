@@ -53,8 +53,8 @@ export function OperativeBeaconModal({
     triggerHaptic('buttonTap');
     try {
       await Share.share({
-        title: `GhostRun Operative Link — ${displayName}`,
-        message: `Connect with operative ${displayName} on GhostRun:\n${beaconPayload}`,
+        title: `GhostRun Friend Invite — ${displayName}`,
+        message: `Add ${displayName} as a friend on GhostRun:\n${beaconPayload}`,
         url: beaconPayload,
       });
     } catch (e) {
@@ -93,8 +93,7 @@ export function OperativeBeaconModal({
           {/* Top Bar with Close button */}
           <View style={styles.topBar}>
             <View style={styles.headerLeft}>
-              <View style={[styles.beaconDot, { backgroundColor: colors.primary }]} />
-              <Text style={[styles.headerTitle, { color: colors.text }]}>OPERATIVE BEACON</Text>
+              <Text style={[styles.headerTitle, { color: colors.text }]}>FRIEND QR CODE</Text>
             </View>
             <Pressable
               accessibilityRole="button"
@@ -158,7 +157,7 @@ export function OperativeBeaconModal({
 
           {/* Subtitle / Instructions */}
           <Text style={[styles.instructions, { color: colors.textMuted }]}>
-            Point another operative's GhostRun scanner at this beacon to link networks instantly with zero typing.
+            Have your friend scan this QR code with GhostRun to add you instantly.
           </Text>
 
           {/* Share Action Button */}

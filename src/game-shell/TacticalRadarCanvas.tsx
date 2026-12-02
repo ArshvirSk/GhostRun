@@ -267,14 +267,14 @@ export function TacticalRadarCanvas({
           <View style={[styles.modeTag, { borderColor: colors.danger, backgroundColor: '#1A0B12' }]}>
             <Ionicons name="radio" size={12} color={colors.danger} />
             <Text variant="caption" style={{ color: colors.danger, fontWeight: '800', marginLeft: 4, fontSize: 10 }}>
-              EXTREME · BLACKOUT RADAR
+              BLACKOUT RADAR
             </Text>
           </View>
 
           <View style={[styles.modeTag, { borderColor: colors.borderDark, backgroundColor: '#0D131F' }]}>
             <Ionicons name="compass-outline" size={12} color={colors.primary} />
             <Text variant="caption" style={{ color: colors.primary, fontWeight: '700', marginLeft: 4, fontSize: 10 }}>
-              {Math.round(heading)}° AZIMUTH
+              {Math.round(heading)}°
             </Text>
           </View>
         </View>
@@ -304,8 +304,8 @@ export function TacticalRadarCanvas({
             }}
           >
             {zoneStats.isOob
-              ? `PERIMETER EXCEEDED · ${formatDistance(zoneStats.distToBoundary).toUpperCase()} TO SAFETY`
-              : `ZONE BOUNDARY · ${formatDistance(zoneStats.distToBoundary).toUpperCase()} REMAINING`}
+              ? `OUT OF BOUNDS · ${formatDistance(zoneStats.distToBoundary).toUpperCase()} BACK`
+              : `${formatDistance(zoneStats.distToBoundary).toUpperCase()} TO EDGE`}
           </Text>
         </View>
       </View>

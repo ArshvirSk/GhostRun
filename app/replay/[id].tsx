@@ -1025,19 +1025,19 @@ export default function ReplayScreen() {
 
   const eventDetail =
     activeEvent?.kind === 'tag'
-      ? `${formatClock(activeEvent.at)} · ${Math.round(activeEvent.tag.distance_m)}m vector apart`
+      ? `${formatClock(activeEvent.at)} · ${Math.round(activeEvent.tag.distance_m)}m apart`
       : activeEvent?.kind === 'ping'
-        ? `${formatClock(activeEvent.at)} · ${activeEvent.ping.position_age_s ?? 0}s fix age${
-            activeEvent.ping.reason === 'boundary' ? ' · boundary excursion' : ''
+        ? `${formatClock(activeEvent.at)} · ${activeEvent.ping.position_age_s ?? 0}s ago${
+            activeEvent.ping.reason === 'boundary' ? ' · out of bounds' : ''
           }`
         : activeEvent?.kind === 'heat'
           ? `${formatClock(activeEvent.at)} · ${activeEvent.heat.result.toUpperCase()}${
               activeEvent.heat.nearest_runner_m !== null
-                ? ` · ${Math.round(activeEvent.heat.nearest_runner_m)}m range`
+                ? ` · ${Math.round(activeEvent.heat.nearest_runner_m)}m away`
                 : ''
             }`
           : activeEvent?.kind === 'handoff' || activeEvent?.kind === 'jail'
-            ? `${formatClock(activeEvent.at)} · recorded tactical mission event`
+            ? `${formatClock(activeEvent.at)} · game event`
             : 'Drag the timeline scrubber or use ±15s controls to navigate playback.';
 
   return (
@@ -1328,7 +1328,7 @@ export default function ReplayScreen() {
       {/* Top HUD */}
       <View style={[styles.hud, { top: Math.max(insets.top, 16) + 8 }]}>
         <View style={styles.topHudRow}>
-          <Chip label={`REPLAY // #${game?.code ?? ''}`} variant="accent" size="sm" />
+          <Chip label={`REPLAY · #${game?.code ?? ''}`} variant="accent" size="sm" />
           <Chip
             label={game?.winner === 'runners' ? 'RUNNERS WON' : game?.winner === 'hunters' ? 'HUNTERS WON' : 'ENDED'}
             variant="default"
@@ -1360,9 +1360,9 @@ export default function ReplayScreen() {
             </Text>
           </View>
           <View style={styles.stat}>
-            <Text variant="caption" color={colors.textMuted}>SQUAD</Text>
+            <Text variant="caption" color={colors.textMuted}>PLAYERS</Text>
             <Text variant="body" weight="bold" color={colors.textLight}>
-              {(state.players ?? []).length} Operatives
+              {(state.players ?? []).length}
             </Text>
           </View>
         </View>
@@ -1400,7 +1400,7 @@ export default function ReplayScreen() {
         <ScrollView contentContainerStyle={[styles.sheetContent, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
           {/* Layer Filter Chips */}
           <Text variant="label" color={colors.primary} style={{ marginBottom: spacing.xs }}>
-            TACTICAL LAYERS
+            MAP LAYERS
           </Text>
           <View style={styles.layerRow}>
             <Pressable
@@ -1646,7 +1646,7 @@ export default function ReplayScreen() {
             <View style={styles.rosterSection}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs }}>
                 <Text variant="label" color={colors.primary}>
-                  OPERATIVE TELEMETRY ({interpolatedOperatives.length})
+                  PLAYERS ({interpolatedOperatives.length})
                 </Text>
                 {selectedOperative && (
                   <Pressable

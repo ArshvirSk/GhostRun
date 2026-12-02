@@ -79,31 +79,17 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
 
   const items: ServiceProbeItem[] = [
     {
-      id: 'network',
-      title: 'Supabase Telemetry Grid',
-      subtitle:
-        netOk === null
-          ? 'Checking encrypted backend link...'
-          : netOk
-            ? 'Connected · Realtime lobbies & live GPS sync online'
-            : 'Offline or degraded · Check cellular/Wi-Fi connection',
-      icon: 'cloud-done-outline',
-      state: netOk === null ? 'checking' : netOk ? 'ready' : 'blocked',
-      actionLabel: netOk === false ? 'Retry' : undefined,
-      onAction: netOk === false ? () => void runProbes() : undefined,
-    },
-    {
       id: 'gps-fg',
-      title: 'Foreground GPS Lock',
+      title: 'Location Access',
       subtitle:
         fgGranted === null
           ? 'Checking location permission...'
           : fgGranted
-            ? 'Granted · Live map & distance checks enabled'
-            : 'Required to host, discover nearby lobbies, and tag',
+            ? 'Allowed — required for the map and tagging.'
+            : 'Needed to show the map and join games.',
       icon: 'navigate-outline',
       state: fgGranted === null ? 'checking' : fgGranted ? 'ready' : 'blocked',
-      actionLabel: fgGranted === false ? 'Grant' : undefined,
+      actionLabel: fgGranted === false ? 'Allow' : undefined,
       onAction:
         fgGranted === false
           ? () => {
@@ -113,41 +99,41 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
     },
     {
       id: 'gps-bg',
-      title: 'Background GPS Trail',
+      title: 'Always-On Location',
       subtitle:
         bgGranted === null
-          ? 'Checking background permission...'
+          ? 'Checking background access...'
           : bgGranted
-            ? 'All-the-time access active · Screen-off play supported'
-            : 'Recommended so pings stay accurate when phone is pocketed',
+            ? 'Allowed — keeps tracking accurate in your pocket.'
+            : 'Optional — lets tracking continue when screen is off.',
       icon: 'radio-outline',
       state: bgGranted === null ? 'checking' : bgGranted ? 'ready' : 'warn',
-      actionLabel: bgGranted === false ? 'OS Settings' : undefined,
+      actionLabel: bgGranted === false ? 'Settings' : undefined,
       onAction: bgGranted === false ? () => void Linking.openSettings() : undefined,
     },
     {
       id: 'camera',
-      title: 'Camera Scanner & Pinpoint Lens',
+      title: 'Camera',
       subtitle: cameraPerm?.granted
-        ? 'Granted · QR lobby scan & landmark capture ready'
-        : 'Optional unless scanning QR invites or playing Pinpoint',
+        ? 'Allowed — ready for QR scans and photo rounds.'
+        : 'Optional — needed for QR invites or Pinpoint.',
       icon: 'camera-outline',
       state: cameraPerm?.granted ? 'ready' : 'warn',
-      actionLabel: !cameraPerm?.granted ? 'Grant' : undefined,
+      actionLabel: !cameraPerm?.granted ? 'Allow' : undefined,
       onAction: !cameraPerm?.granted ? () => void requestCameraPerm() : undefined,
     },
     {
       id: 'notifications',
-      title: 'Mission Alerts & Emergency SOS',
+      title: 'Notifications',
       subtitle:
         notifGranted === null
-          ? 'Checking alerts permission...'
+          ? 'Checking notification access...'
           : notifGranted
-            ? 'Granted · Ping, Jailbreak, and SOS alerts delivered'
-            : 'Enable notifications so critical round alerts are never missed',
+            ? 'Allowed — game start and safety alerts active.'
+            : 'Recommended so you never miss game alerts.',
       icon: 'notifications-outline',
       state: notifGranted === null ? 'checking' : notifGranted ? 'ready' : 'warn',
-      actionLabel: notifGranted === false ? 'Grant' : undefined,
+      actionLabel: notifGranted === false ? 'Allow' : undefined,
       onAction:
         notifGranted === false
           ? () => {
@@ -155,19 +141,12 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
             }
           : undefined,
     },
-    {
-      id: 'ble',
-      title: 'Close-Range BLE Tagging',
-      subtitle: 'Deferred in this build · Matches use verified GPS radius + visual confirmation.',
-      icon: 'bluetooth-outline',
-      state: 'warn',
-    },
   ];
 
   const getBadgeStyle = (state: ProbeState) => {
-    if (state === 'ready') return { color: colors.accent, label: 'ONLINE' };
-    if (state === 'blocked') return { color: colors.danger, label: 'ACTION' };
-    if (state === 'warn') return { color: colors.warning, label: 'NOTICE' };
+    if (state === 'ready') return { color: colors.accent, label: 'READY' };
+    if (state === 'blocked') return { color: colors.danger, label: 'NEEDED' };
+    if (state === 'warn') return { color: colors.warning, label: 'OPTIONAL' };
     return { color: colors.textMuted, label: 'CHECK' };
   };
 
@@ -186,17 +165,12 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
           ]}
         >
           <View style={styles.headerRow}>
-            <View style={{ flex: 1 }}>
-              <Text variant="label" style={{ color: colors.accent, letterSpacing: 1.2 }}>
-                FIELD HARDWARE & SERVICES
-              </Text>
-              <Text variant="title" style={{ color: colors.text, fontSize: 18, marginTop: 2 }}>
-                Live Operational Diagnostics
-              </Text>
-            </View>
+            <Text variant="title" style={{ color: colors.text, fontSize: 18, flex: 1 }}>
+              Permissions
+            </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Close Services Diagnostics"
+              accessibilityLabel="Close Permissions"
               onPress={onClose}
               style={[styles.closeBtn, { backgroundColor: colors.surfaceElevated }]}
             >

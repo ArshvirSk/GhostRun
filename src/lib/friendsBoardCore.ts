@@ -63,14 +63,14 @@ export function getBoardEmptyStateMessage(friendCount: number): {
 } {
   if (friendCount === 0) {
     return {
-      title: 'No Operatives Connected',
-      subtitle: 'Add operatives by codename or share your invite link to build your tactical network.',
+      title: 'No Friends Connected',
+      subtitle: 'Add friends by username or share your invite link to see scores here.',
     };
   }
   if (friendCount < 2) {
     return {
-      title: 'Squad Too Small',
-      subtitle: 'Connect with two or more operatives to view friends on the seasonal leaderboard.',
+      title: 'Group Too Small',
+      subtitle: 'Add two or more friends to view the friends leaderboard.',
     };
   }
   return {

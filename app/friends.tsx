@@ -340,13 +340,13 @@ export default function FriendsScreen() {
         ? `@${userProfile.handle}`
         : userProfile?.display_name
         ? `@${userProfile.display_name}`
-        : 'Operative';
-      const myIdentifier = userProfile?.handle || userProfile?.display_name || 'Operative';
+        : 'Player';
+      const myIdentifier = userProfile?.handle || userProfile?.display_name || 'Player';
       const webInviteUrl = formatFriendWebInviteUrl(myIdentifier);
 
       await Share.share({
-        title: 'Join my GhostRun Network',
-        message: `Deploy with me on GhostRun! Connect to my operative network (${tag}):\n${webInviteUrl}`,
+        title: 'Add me on GhostRun',
+        message: `Play GhostRun with me! Add me as a friend (${tag}):\n${webInviteUrl}`,
         url: webInviteUrl,
       });
     } catch {
@@ -478,7 +478,7 @@ export default function FriendsScreen() {
                 <View style={styles.radarSection}>
                   <View style={styles.radarHeader}>
                     <View style={[styles.liveDot, { backgroundColor: '#10B981' }]} />
-                    <Text style={[styles.radarTitle, { color: colors.text }]}>LIVE SQUAD RADAR</Text>
+                    <Text style={[styles.radarTitle, { color: colors.text }]}>FRIENDS HOSTING NOW</Text>
                   </View>
                   {hostingFriends.map((host) => (
                     <Card
@@ -504,7 +504,7 @@ export default function FriendsScreen() {
                             </View>
                           </View>
                           <Text style={[styles.radarHostDetails, { color: colors.textMuted }]}>
-                            Mode: {host.modeId.toUpperCase()} • {host.playerCount} {host.playerCount === 1 ? 'Operative' : 'Operatives'} in Grid
+                            Mode: {host.modeId.toUpperCase()} • {host.playerCount} {host.playerCount === 1 ? 'player' : 'players'} in lobby
                           </Text>
                         </View>
                         <Button
@@ -569,13 +569,13 @@ export default function FriendsScreen() {
                 >
                   <Ionicons name="people-outline" size={44} color={colors.textMuted} />
                   <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                    No Operatives Connected
+                    No Friends Added
                   </Text>
                   <Text style={[styles.emptySub, { color: colors.textMuted }]}>
-                    Add operatives by codename or share your invite link to form a persistent network.
+                    Add friends by username or share your invite link to play together.
                   </Text>
                   <Button
-                    title="Add an Operative"
+                    title="Add a Friend"
                     variant="primary"
                     size="md"
                     onPress={() => handleTabChange('add')}
@@ -595,7 +595,7 @@ export default function FriendsScreen() {
                   ]}
                 >
                   <Text style={[styles.emptySubText, { color: colors.textMuted }]}>
-                    No connected operatives match "{friendSearchQuery}".
+                    No friends match "{friendSearchQuery}".
                   </Text>
                 </Card>
               ) : (
@@ -662,7 +662,7 @@ export default function FriendsScreen() {
                               )}
                             </View>
                             <Text style={[styles.friendHandle, { color: colors.textMuted }]}>
-                              {f.handle ? `@${f.handle}` : 'Active Operative'}
+                              {f.handle ? `@${f.handle}` : 'GhostRun Player'}
                             </Text>
                           </View>
                         </Pressable>
@@ -753,7 +753,7 @@ export default function FriendsScreen() {
                           )}
                         </View>
                         <Text style={[styles.friendHandle, { color: colors.textMuted }]}>
-                          {req.handle ? `@${req.handle}` : 'Tactical Operative'}
+                          {req.handle ? `@${req.handle}` : 'GhostRun Player'}
                         </Text>
                       </View>
                       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -891,7 +891,7 @@ export default function FriendsScreen() {
                     >
                       <Ionicons name="qr-code-outline" size={22} color={colors.primary} />
                     </View>
-                    <Text style={[styles.beaconBtnTitle, { color: colors.text }]}>My Beacon</Text>
+                    <Text style={[styles.beaconBtnTitle, { color: colors.text }]}>My QR Code</Text>
                     <Text style={[styles.beaconBtnSub, { color: colors.textMuted }]}>
                       Show QR Code
                     </Text>
@@ -924,7 +924,7 @@ export default function FriendsScreen() {
                     >
                       <Ionicons name="scan-outline" size={22} color="#38BDF8" />
                     </View>
-                    <Text style={[styles.beaconBtnTitle, { color: colors.text }]}>Scan Beacon</Text>
+                    <Text style={[styles.beaconBtnTitle, { color: colors.text }]}>Scan QR</Text>
                     <Text style={[styles.beaconBtnSub, { color: colors.textMuted }]}>
                       Auto-Pair Camera
                     </Text>
@@ -945,18 +945,18 @@ export default function FriendsScreen() {
                 <View style={styles.cardHeaderRow}>
                   <Ionicons name="person-add-outline" size={20} color={colors.primary} />
                   <Text style={[styles.cardHeaderTitle, { color: colors.text }]}>
-                    Find & Add Operative
+                    Find &amp; Add Friend
                   </Text>
                 </View>
                 <Text style={[styles.cardHeaderSub, { color: colors.textMuted }]}>
-                  Search operatives live by CODENAME or exact CODENAME#TAG.
+                  Search players by username or NAME#TAG.
                 </Text>
 
                 <View style={styles.inputRow}>
                   <TextInput
                     value={targetHandle}
                     onChangeText={setTargetHandle}
-                    placeholder="e.g. ALPHAOP#10D1 or ALPHAOP"
+                    placeholder="e.g. ALEX#10D1 or ALEX"
                     placeholderTextColor={colors.textMuted}
                     autoCapitalize="characters"
                     autoCorrect={false}
@@ -994,7 +994,7 @@ export default function FriendsScreen() {
                   <View style={styles.searchingRow}>
                     <ActivityIndicator size="small" color={colors.primary} />
                     <Text style={[styles.searchingText, { color: colors.textMuted }]}>
-                      Searching operative registry…
+                      Searching players…
                     </Text>
                   </View>
                 )}
@@ -1003,7 +1003,7 @@ export default function FriendsScreen() {
                 {searchResults.length > 0 && (
                   <View style={{ marginTop: 14 }}>
                     <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
-                      MATCHING OPERATIVES ({searchResults.length})
+                      MATCHING PLAYERS ({searchResults.length})
                     </Text>
                     {searchResults.map((op) => {
                       const initial = (op.displayName || '?')[0].toUpperCase();
@@ -1118,16 +1118,16 @@ export default function FriendsScreen() {
                       <Ionicons name="search-outline" size={22} color={colors.textMuted} />
                       <View style={{ flex: 1, marginLeft: 10 }}>
                         <Text style={[styles.searchEmptyTitle, { color: colors.text }]}>
-                          No Operatives Found
+                          No Players Found
                         </Text>
                         <Text style={[styles.searchEmptySub, { color: colors.textMuted }]}>
-                          No players match "{targetHandle.trim()}". You can send an invite link below or scan their Beacon QR code directly.
+                          No players match "{targetHandle.trim()}". You can send an invite link below or scan their QR code directly.
                         </Text>
                       </View>
                     </View>
                     <View style={{ marginTop: 12 }}>
                       <Button
-                        title="Scan QR Beacon"
+                        title="Scan Friend QR"
                         variant="secondary"
                         size="sm"
                         onPress={() => {
@@ -1229,7 +1229,7 @@ export default function FriendsScreen() {
       <OperativeBeaconModal
         visible={beaconModalVisible}
         onClose={() => setBeaconModalVisible(false)}
-        displayName={userProfile?.display_name || 'Operative'}
+        displayName={userProfile?.display_name || 'Player'}
         handle={userProfile?.handle}
         userId={userProfile?.id || ''}
         avatarColor={userProfile?.color}

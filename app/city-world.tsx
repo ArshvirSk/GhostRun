@@ -316,14 +316,13 @@ export default function CityWorldScreen() {
         </Pressable>
 
         <View style={[styles.headerPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={styles.headerEyebrow}>CITY WORLD // ZERO-LOBBY</Text>
           <Text
             style={[styles.headerTitle, { color: colors.text }]}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.82}
           >
-            {worldState?.my_crew ? `CREW: ${worldState.my_crew.name}` : 'DAILY BOUNTIES & TURF'}
+            {worldState?.my_crew ? `CREW: ${worldState.my_crew.name}` : 'DAILY BOUNTIES'}
           </Text>
         </View>
 
@@ -386,7 +385,7 @@ export default function CityWorldScreen() {
           <View style={styles.loadingBox}>
             <ActivityIndicator color="#00F0FF" />
             <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 6 }}>
-              Scanning local OSM & Wikimedia landmarks…
+              Finding nearby landmarks…
             </Text>
           </View>
         ) : errorMsg && bounties.length === 0 ? (

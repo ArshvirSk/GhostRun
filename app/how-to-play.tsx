@@ -36,7 +36,7 @@ export default function HowToPlayScreen() {
       title: 'TAGS & PROXIMITY HEAT',
       icon: 'target' as const,
       color: colors.hunter,
-      body: 'Hunters must physically close the distance to within 15 meters to execute a tag. With Hot & Cold active, hunters can deploy heat probes to check if runners are nearby. Failed tags trigger a mandatory tactical cooldown.',
+      body: 'Hunters must get within 15 meters to tag a runner. With Hot & Cold on, hunters can check if runners are nearby. Missed tags trigger a short cooldown.',
     },
     {
       title: 'SPECIAL ROLES & OBJECTIVES',
@@ -71,10 +71,10 @@ export default function HowToPlayScreen() {
         </Pressable>
 
         <Text variant="display" style={{ color: colors.text, marginTop: spacing.md }}>
-          FIELD MANUAL
+          HOW TO PLAY
         </Text>
         <Text variant="body" style={{ color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.lg }}>
-          GhostRun operational mechanics, evasion tactics, and radar intelligence rules.
+          Game rules, roles, and tips for playing GhostRun.
         </Text>
 
         <Card
@@ -87,14 +87,14 @@ export default function HowToPlayScreen() {
           <View style={styles.tourHeader}>
             <MaterialCommunityIcons name="movie-play-outline" size={24} color={colors.primary} />
             <Text variant="title" style={{ color: colors.text, marginLeft: spacing.sm, flex: 1 }}>
-              Interactive Briefing Tour
+              Practice Tour
             </Text>
           </View>
           <Text variant="body" style={{ color: colors.textMuted, marginVertical: spacing.sm, fontSize: 13, lineHeight: 18 }}>
-            Experience the real in-game HUD and radar mechanics in an offline 8-beat tactical simulation.
+            Try out the live radar and game controls in a quick offline walkthrough.
           </Text>
           <Button
-            title="Launch Briefing Tour"
+            title="Start Practice Tour"
             variant="primary"
             size="sm"
             onPress={() => router.push('/briefing' as any)}
@@ -120,7 +120,7 @@ export default function HowToPlayScreen() {
             SAFETY & FAIR PLAY
           </Text>
           <Text variant="caption" style={{ color: colors.textMuted, marginTop: 4, lineHeight: 18 }}>
-            Always prioritize physical safety over tactical objectives. Look up while running, avoid traffic, and obey local laws.
+            Always put real-world safety first. Look up while moving, watch for traffic, and follow local laws.
           </Text>
           <Pressable
             accessibilityRole="link"
@@ -128,7 +128,7 @@ export default function HowToPlayScreen() {
             style={{ marginTop: spacing.sm }}
           >
             <Text variant="label" style={{ color: colors.primary }}>
-              READ SAFETY PROTOCOL →
+              READ SAFETY GUIDELINES →
             </Text>
           </Pressable>
         </View>

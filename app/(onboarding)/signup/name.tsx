@@ -101,44 +101,21 @@ export default function SignupNameScreen() {
           {/* Header & Step Tracker */}
           <View style={styles.header}>
             <Text style={styles.stepIndicator} variant="label">
-              {isAuthenticated ? 'STEP 1 OF 2 • IDENTITY' : 'STEP 1 OF 4 • IDENTITY'}
+              {isAuthenticated ? 'STEP 1 OF 2' : 'STEP 1 OF 4'}
             </Text>
             <Text style={styles.title} variant="headline">
               What should we call you?
             </Text>
             <Text style={styles.subtitle} variant="body">
-              It&apos;s how you show up on the radar blips and in match intel.
+              This is the name other players see in lobbies and match results.
             </Text>
           </View>
-
-          {/* Live "On The Radar" Preview Chip Card */}
-          <Card style={styles.previewCard} variant="elevated">
-            <Text style={styles.previewLabel} variant="label">
-              LIVE RADAR PREVIEW
-            </Text>
-            <View style={styles.previewRow}>
-              {/* Radar Entity Pin */}
-              <View style={[styles.radarPin, { borderColor: selectedColor }]}>
-                <View style={[styles.radarPinCenter, { backgroundColor: selectedColor }]} />
-              </View>
-
-              {/* Codename Callout Chip */}
-              <View style={[styles.calloutChip, { borderColor: selectedColor }]}>
-                <Text style={styles.calloutText} variant="mono">
-                  {cleanInput.length > 0 ? cleanInput : 'CODENAME'}
-                </Text>
-              </View>
-            </View>
-            <Text style={styles.previewSubtext} variant="caption">
-              Seen by teammates during active games and everyone on the recap.
-            </Text>
-          </Card>
 
           {/* Display Name Input */}
           <View style={styles.inputGroup}>
             <View style={styles.labelRow}>
               <Text style={styles.inputLabel} variant="label">
-                CODENAME / DISPLAY NAME
+                DISPLAY NAME
               </Text>
               <Text style={styles.charCount} variant="mono">
                 {cleanInput.length}/20
@@ -167,13 +144,13 @@ export default function SignupNameScreen() {
             ) : null}
           </View>
 
-          {/* 16-Color Tactical Palette */}
+          {/* 16-Color Player Palette */}
           <View style={styles.paletteGroup}>
             <Text style={styles.inputLabel} variant="label">
-              TACTICAL COLOR ACCENT
+              PLAYER COLOR
             </Text>
             <Text style={styles.paletteSubtitle} variant="caption">
-              Marks your blips and trail points on the tactical map.
+              Marks your icon and trail color on the map.
             </Text>
 
             <View style={styles.paletteGrid}>

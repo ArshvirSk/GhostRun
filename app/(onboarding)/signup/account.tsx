@@ -208,13 +208,13 @@ export default function SignupAccountScreen() {
           {/* Header & Step Tracker */}
           <View style={styles.header}>
             <Text style={styles.stepIndicator} variant="label">
-              STEP 2 OF 4 • ACCESS
+              STEP 2 OF 4
             </Text>
             <Text style={styles.title} variant="headline">
-              Create your access
+              Create your account
             </Text>
             <Text style={styles.subtitle} variant="body">
-              Secure your match history, carrier stats, and reconnect with your crew.
+              Save your match history, career stats, and play with your friends.
             </Text>
           </View>
 
@@ -234,7 +234,7 @@ export default function SignupAccountScreen() {
                   setEmailInput(text);
                   if (error) setError('');
                 }}
-                placeholder="operative@ghostrun.app"
+                placeholder="player@ghostrun.app"
                 placeholderTextColor={colors.textSubtle}
                 style={styles.textInput}
                 value={emailInput}
@@ -295,7 +295,7 @@ export default function SignupAccountScreen() {
 
             {/* Marketing Consent Checkbox (Unchecked by default) */}
             <Pressable
-              accessibilityLabel="Receive tactical intel and updates"
+              accessibilityLabel="Receive game updates and playtest invites"
               accessibilityRole="checkbox"
               accessibilityState={{ checked: localMarketing }}
               onPress={() => {
@@ -308,7 +308,7 @@ export default function SignupAccountScreen() {
                 {localMarketing ? <Text style={styles.checkmark}>✓</Text> : null}
               </View>
               <Text style={styles.checkboxText} variant="caption">
-                Send me tactical updates, field playtest invites, and seasonal intel. (Optional)
+                Send me game updates, playtest invites, and seasonal news. (Optional)
               </Text>
             </Pressable>
 

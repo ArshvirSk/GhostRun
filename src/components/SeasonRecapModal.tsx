@@ -64,14 +64,9 @@ export function SeasonRecapModal({ visible, recap, onClose }: SeasonRecapModalPr
           >
             {/* Header */}
             <View style={[styles.header, { borderBottomColor: colors.borderLight }]}>
-              <View>
-                <Text variant="caption" style={{ color: colors.primary, fontWeight: '700' }}>
-                  TACTICAL DOSSIER // DEBRIEF
-                </Text>
-                <Text variant="title" style={styles.title}>
-                  {recap.periodName}
-                </Text>
-              </View>
+              <Text variant="title" style={styles.title}>
+                {recap.periodName}
+              </Text>
               <Pressable
                 onPress={handleClose}
                 hitSlop={8}
@@ -92,7 +87,7 @@ export function SeasonRecapModal({ visible, recap, onClose }: SeasonRecapModalPr
               <Ionicons name="shield-checkmark" size={24} color={colors.primary} />
               <View style={{ marginLeft: spacing.sm }}>
                 <Text variant="label" style={{ color: colors.textSecondary }}>
-                  ASSIGNED OPERATIONAL TIER
+                  SEASON TIER
                 </Text>
                 <Text variant="headline" style={{ color: colors.primary, fontWeight: '800' }}>
                   {recap.rankTier.toUpperCase()}
@@ -109,7 +104,7 @@ export function SeasonRecapModal({ visible, recap, onClose }: SeasonRecapModalPr
                 ]}
               >
                 <Text variant="caption" style={{ color: colors.textSecondary }}>
-                  OPERATIONS
+                  GAMES
                 </Text>
                 <Text variant="title" style={{ marginTop: 2 }}>
                   {recap.totalRounds}
@@ -137,7 +132,7 @@ export function SeasonRecapModal({ visible, recap, onClose }: SeasonRecapModalPr
                 ]}
               >
                 <Text variant="caption" style={{ color: colors.textSecondary }}>
-                  PATROL DISTANCE
+                  DISTANCE
                 </Text>
                 <Text variant="title" style={{ marginTop: 2 }}>
                   {distanceKm} km
@@ -168,7 +163,7 @@ export function SeasonRecapModal({ visible, recap, onClose }: SeasonRecapModalPr
             >
               <View style={styles.detailRow}>
                 <Text variant="caption" style={{ color: colors.textSecondary }}>
-                  Favorite Tactical Doctrine:
+                  Favorite Mode:
                 </Text>
                 <Text variant="sub" style={{ fontWeight: '700' }}>
                   {recap.favoriteModeName}
@@ -220,7 +215,7 @@ export function SeasonRecapModal({ visible, recap, onClose }: SeasonRecapModalPr
 
             {/* Action Buttons */}
             <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
-              <Button title="Share Tactical Dossier" onPress={handleShare} variant="primary" />
+              <Button title="Share Season Recap" onPress={handleShare} variant="primary" />
               <Button title="Dismiss" onPress={handleClose} variant="ghost" />
             </View>
           </ScrollView>

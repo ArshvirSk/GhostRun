@@ -63,7 +63,7 @@ export const TrackingStatus = memo(function TrackingStatus({
     );
   }
 
-  // Dead-Zone Telemetry Buffer Warning (Pillar 5)
+  // Offline queue notice
   if (deadZoneQueueCount > 0) {
     return (
       <View
@@ -77,19 +77,14 @@ export const TrackingStatus = memo(function TrackingStatus({
         ]}
       >
         <Ionicons color={tokens.colors.warning} name="cloud-offline-outline" size={16} />
-        <View style={{ flex: 1 }}>
-          <Text variant="label" style={{ color: tokens.colors.warning, fontSize: 10 }}>
-            DEAD-ZONE BUFFER ACTIVE ({deadZoneQueueCount} FIXES QUEUED)
-          </Text>
-          <Text variant="body" style={styles.subtext}>
-            Cellular link weak. Telemetry is safely buffered locally and flushes automatically on reconnect.
-          </Text>
-        </View>
+        <Text variant="body" style={[styles.subtext, { flex: 1 }]}>
+          Weak connection — location will sync when back online.
+        </Text>
       </View>
     );
   }
 
-  // Critical Battery Guard Mode Warning (Pillar 5)
+  // Critical Battery notice
   if (powerTier === 'critical_battery') {
     return (
       <View
@@ -103,14 +98,9 @@ export const TrackingStatus = memo(function TrackingStatus({
         ]}
       >
         <Ionicons color={tokens.colors.danger} name="battery-dead-outline" size={16} />
-        <View style={{ flex: 1 }}>
-          <Text variant="label" style={{ color: tokens.colors.danger, fontSize: 10 }}>
-            BATTERY GUARD ENGAGED (&lt;= 15%)
-          </Text>
-          <Text variant="body" style={styles.subtext}>
-            Low-power GPS interval active to preserve device life and prevent shutdown.
-          </Text>
-        </View>
+        <Text variant="body" style={[styles.subtext, { flex: 1 }]}>
+          Low battery — GPS updates slowed to save power.
+        </Text>
       </View>
     );
   }
@@ -129,13 +119,8 @@ export const TrackingStatus = memo(function TrackingStatus({
       >
         <Ionicons color={tokens.colors.warning} name="phone-portrait-outline" size={16} />
         <Text variant="body" style={[styles.subtext, { flex: 1 }]}>
-          Foreground only: position updates pause when screen locks.
+          Keep GhostRun open so location stays updated.
         </Text>
-        {accuracyM !== null && (
-          <Text variant="mono" style={{ fontSize: 10, color: tokens.colors.textMuted }}>
-            ±{Math.round(accuracyM)}m
-          </Text>
-        )}
       </View>
     );
   }

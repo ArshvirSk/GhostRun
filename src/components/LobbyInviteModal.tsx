@@ -146,14 +146,9 @@ export function LobbyInviteModal({
           >
             {/* Header */}
             <View style={styles.header}>
-              <View>
-                <Text variant="label" style={{ color: colors.accent, letterSpacing: 1.5 }}>
-                  TACTICAL DEPLOYMENT
-                </Text>
-                <Text variant="title" style={{ color: colors.text, marginTop: 2 }}>
-                  Invite Operatives
-                </Text>
-              </View>
+              <Text variant="title" style={{ color: colors.text }}>
+                Invite Players
+              </Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Close invite modal"
@@ -224,7 +219,7 @@ export function LobbyInviteModal({
               <View style={[styles.qrLoading, { backgroundColor: colors.surfaceElevated, borderRadius: radii.md }]}>
                 <ActivityIndicator color={colors.primary} size="large" />
                 <Text variant="body" style={{ color: colors.textMuted, marginTop: 8 }}>
-                  Generating QR Grid…
+                  Generating QR Code…
                 </Text>
               </View>
             )}

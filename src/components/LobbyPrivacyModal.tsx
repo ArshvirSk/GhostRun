@@ -40,12 +40,9 @@ export function LobbyPrivacyModal({
             { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
           ]}
         >
-          {/* Top Badge & Close */}
+          {/* Title & Close */}
           <View style={styles.topRow}>
-            <View style={styles.badge}>
-              <Ionicons name="shield-checkmark" size={13} color="#A3E635" style={{ marginRight: 5 }} />
-              <Text style={styles.badgeText}>REPLAY TELEMETRY PRIVACY</Text>
-            </View>
+            <Text style={[styles.title, { marginBottom: 0 }]}>Replay Privacy</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close"
@@ -59,10 +56,8 @@ export function LobbyPrivacyModal({
             </Pressable>
           </View>
 
-          {/* Title & Description */}
-          <Text style={styles.title}>Post-Match Route Privacy</Text>
-          <Text style={styles.description}>
-            Choose whether opponents and other squads can inspect your movement trail during post-match tactical replays.
+          <Text style={[styles.description, { marginTop: 10 }]}>
+            Choose whether other players can see your route on the post-game replay.
           </Text>
 
           {/* Choice Cards */}
@@ -144,7 +139,7 @@ export function LobbyPrivacyModal({
                   Share with Crew
                 </Text>
                 <Text style={styles.optionSubtitle}>
-                  All mission operatives can view your route replay
+                  Other players in the game can see your route
                 </Text>
               </View>
               <View style={[styles.radioCircle, shareWithCrew && styles.radioCircleActive]}>

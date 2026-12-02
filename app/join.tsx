@@ -170,8 +170,8 @@ export default function JoinGameScreen() {
         if (res.success && res.owner) {
           triggerHaptic('tagConfirmed');
           Alert.alert(
-            'Operative Linked',
-            `You are now connected with operative ${res.owner.displayName}.`,
+            'Friend Added',
+            `You are now friends with ${res.owner.displayName}.`,
             [
               {
                 text: 'View Profile',
@@ -186,7 +186,7 @@ export default function JoinGameScreen() {
                   }),
               },
               {
-                text: 'Allies Network',
+                text: 'Friends',
                 onPress: () => router.push('/friends'),
               },
             ],
@@ -286,7 +286,7 @@ export default function JoinGameScreen() {
       playSound('scan_success');
       Vibration.vibrate([0, 70, 30, 70]);
       triggerHaptic('tagConfirmed');
-      setScanFeedback({ success: true, message: 'OPERATIVE BEACON DETECTED' });
+      setScanFeedback({ success: true, message: 'FRIEND QR SCANNED' });
 
       try {
         const res = await consumeFriendInvite(token);
@@ -304,10 +304,10 @@ export default function JoinGameScreen() {
           }, 800);
           return;
         } else {
-          setScanFeedback({ success: false, message: res.error || 'Failed to link operative' });
+          setScanFeedback({ success: false, message: res.error || 'Failed to add friend' });
         }
       } catch {
-        setScanFeedback({ success: false, message: 'Network error linking operative' });
+        setScanFeedback({ success: false, message: 'Network error adding friend' });
       }
 
       setTimeout(() => {
@@ -326,7 +326,7 @@ export default function JoinGameScreen() {
       playSound('scan_success');
       Vibration.vibrate([0, 70, 30, 70]);
       triggerHaptic('tagConfirmed');
-      setScanFeedback({ success: true, message: `OPERATIVE BEACON: ${identifier}` });
+      setScanFeedback({ success: true, message: `FRIEND QR: ${identifier}` });
 
       setTimeout(() => {
         router.push({
@@ -434,11 +434,10 @@ export default function JoinGameScreen() {
         {/* Hero Section */}
         <View style={styles.heroSection}>
           <Text variant="display" style={[styles.heroTitle, { color: colors.text }]}>
-            Join Your Crew
+            Join a Game
           </Text>
           <Text variant="body" style={[styles.heroSubtitle, { color: colors.textMuted }]}>
-            Enter the 4-character lobby code or scan your host's tactical QR beacon to enter the
-            grid.
+            Enter the 4-character room code or scan your host's QR code to join.
           </Text>
         </View>
 
@@ -516,7 +515,7 @@ export default function JoinGameScreen() {
         {/* Action Controls */}
         <View style={styles.actionControls}>
           <Button
-            title={busy ? 'Connecting to Grid…' : 'Enter Lobby'}
+            title={busy ? 'Joining…' : 'Enter Lobby'}
             variant="primary"
             size="lg"
             disabled={code.length !== CODE_LENGTH || busy}

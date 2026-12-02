@@ -81,22 +81,10 @@ export function ReadyCheckModal({
             {/* Header */}
             <View style={styles.header}>
               <View style={styles.headerText}>
-                <Text
-                  style={[styles.eyebrow, { color: colors.textSecondary }]}
-                  variant="label"
-                >
-                  {READY_CHECK_STRINGS.sheetTitle}
-                </Text>
                 <View style={styles.titleRow}>
                   <Text style={{ color: colors.textPrimary }} variant="headline">
-                    {report?.summary ?? 'DIAGNOSING SENSORS...'}
+                    {report?.summary ?? READY_CHECK_STRINGS.sheetTitle}
                   </Text>
-                  <View
-                    style={[
-                      styles.statusDot,
-                      { backgroundColor: statusColor },
-                    ]}
-                  />
                 </View>
                 <Text
                   style={{ color: colors.textSubtle, marginTop: 2 }}
@@ -127,7 +115,7 @@ export function ReadyCheckModal({
                     style={{ color: colors.primary, marginLeft: spacing.sm }}
                     variant="label"
                   >
-                    PROBING HIGH-PRECISION SATELLITE FIX...
+                    Checking GPS location...
                   </Text>
                 </View>
               )}

@@ -97,14 +97,9 @@ export function ShareRoundCardModal({
           >
             {/* Header */}
             <View style={styles.header}>
-              <View>
-                <Text variant="label" style={{ color: colors.accent, letterSpacing: 1.5 }}>
-                  POST-MISSION INTELLIGENCE
-                </Text>
-                <Text variant="title" style={{ color: colors.text, marginTop: 2 }}>
-                  Share Round Card
-                </Text>
-              </View>
+              <Text variant="title" style={{ color: colors.text }}>
+                Share Match Card
+              </Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Close share card"
@@ -130,7 +125,7 @@ export function ShareRoundCardModal({
               {/* Card Top Branding */}
               <View style={styles.previewHeader}>
                 <Text variant="label" style={{ color: colors.primary, fontSize: 10, letterSpacing: 2 }}>
-                  GHOSTRUN // TACTICAL RECAP
+                  GHOSTRUN // MATCH RECAP
                 </Text>
                 <Text variant="label" style={{ color: colors.textMuted, fontSize: 10 }}>
                   {metrics.date}
@@ -202,9 +197,9 @@ export function ShareRoundCardModal({
                 <Text variant="caption" style={{ color: colors.textMuted, marginLeft: 6, fontSize: 11 }}>
                   {metrics.shareTrailConsent
                     ? trimmed.trimmedPath.length > 0
-                      ? 'Route protected (first & last 150m trimmed)'
-                      : 'Route withheld (< 350m distance guard)'
-                    : 'Route confidential (consent C3 respected)'}
+                      ? 'Start & end trimmed (150m privacy)'
+                      : 'Route hidden (short trip)'
+                    : 'Private route hidden'}
                 </Text>
               </View>
             </View>

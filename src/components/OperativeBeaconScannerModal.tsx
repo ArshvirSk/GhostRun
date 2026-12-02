@@ -95,7 +95,7 @@ export function OperativeBeaconScannerModal({
 
     if (!targetIdentifier) {
       triggerHaptic('error');
-      setFeedback({ success: false, message: 'Invalid Operative Beacon QR' });
+      setFeedback({ success: false, message: 'Invalid Friend QR code' });
       setTimeout(() => {
         lastScannedRef.current = null;
         setFeedback(null);
@@ -157,8 +157,7 @@ export function OperativeBeaconScannerModal({
           </Pressable>
 
           <View style={styles.titleRow}>
-            <View style={[styles.beaconDot, { backgroundColor: colors.primary }]} />
-            <Text style={styles.titleText}>BEACON SCANNER</Text>
+            <Text style={styles.titleText}>SCAN FRIEND QR</Text>
           </View>
 
           <Pressable
@@ -189,7 +188,7 @@ export function OperativeBeaconScannerModal({
             <MaterialCommunityIcons name="camera-off-outline" size={54} color={colors.danger} />
             <Text style={styles.permissionTitle}>Camera Access Required</Text>
             <Text style={styles.permissionDesc}>
-              GhostRun needs camera permissions to scan an operative's QR beacon.
+              GhostRun needs camera access to scan a friend's QR code.
             </Text>
             <Button
               title="Grant Camera Access"
@@ -249,8 +248,8 @@ export function OperativeBeaconScannerModal({
                 </View>
               ) : (
                 <View style={styles.hintContainer}>
-                  <Text style={styles.hintText}>Point camera at operative's QR beacon</Text>
-                  <Text style={styles.hintSubText}>Keep device steady for auto-capture</Text>
+                  <Text style={styles.hintText}>Point camera at a friend's QR code</Text>
+                  <Text style={styles.hintSubText}>Keep steady to scan automatically</Text>
                 </View>
               )}
             </View>

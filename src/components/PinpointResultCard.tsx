@@ -136,14 +136,14 @@ export const PinpointResultCard: React.FC<PinpointResultCardProps> = ({
         {/* Delta Error Telemetry Banner */}
         <View style={styles.deltaBanner}>
           <View style={styles.deltaItem}>
-            <Text style={styles.deltaLabel}>DISTANCE ERROR</Text>
+            <Text style={[styles.deltaLabel]}>DISTANCE OFF</Text>
             <Text style={[styles.deltaVal, isBullseye ? styles.textLime : styles.textCyan]}>
               {isBullseye ? `${distanceErrorM.toFixed(1)}m (BULLSEYE)` : `${distanceErrorM.toFixed(1)}m`}
             </Text>
           </View>
           <View style={styles.deltaSep} />
           <View style={styles.deltaItem}>
-            <Text style={styles.deltaLabel}>HEADING DELTA</Text>
+            <Text style={styles.deltaLabel}>ANGLE OFF</Text>
             <Text style={[styles.deltaVal, headingErrorDeg < 15 ? styles.textLime : styles.textAmber]}>
               {headingErrorDeg.toFixed(1)}°
             </Text>
@@ -195,7 +195,7 @@ export const PinpointResultCard: React.FC<PinpointResultCardProps> = ({
             accessibilityLabel="Compare perspective overlay in full detail"
           >
             <Ionicons name="layers" size={14} color="#000000" />
-            <Text style={styles.expandBtnText}>AUDIT OVERLAY</Text>
+            <Text style={styles.expandBtnText}>COMPARE PHOTOS</Text>
           </TouchableOpacity>
         </View>
       </View>

@@ -68,7 +68,7 @@ function formatEventText(event: GameEvent): string {
     case 'tag':
       return `${p.hunter_name || 'Hunter'} tagged ${p.runner_name || 'Runner'}`;
     case 'player_released':
-      return `${p.rescuer_name || 'An operative'} freed prisoners from jail!`;
+      return `${p.rescuer_name || 'A player'} freed prisoners from jail!`;
     case 'package_picked_up':
       return `${p.player_name || 'Runner'} picked up the cargo package`;
     case 'package_dropped':
@@ -78,24 +78,24 @@ function formatEventText(event: GameEvent): string {
     case 'ping_released':
     case 'pings_released':
     case 'ping':
-      return 'RADAR PING · Latest runner coordinates updated';
+      return 'PING · Runner positions updated';
     case 'game_live':
     case 'game_started':
-      return 'MATCH LIVE · Objectives active on grid';
+      return 'GAME LIVE · Play has started';
     case 'head_start':
     case 'head_start_started':
-      return 'HEAD START · Dispersal window active';
+      return 'HEAD START · Runners moving';
     case 'round_started':
-      return 'ROUND ACTIVE · Track your next objective';
+      return 'ROUND STARTED';
     case 'zone_captured':
     case 'sector_captured':
-      return p.message || 'Sector control updated';
+      return p.message || 'Zone updated';
     case 'operator_message':
-      return `[OPERATOR] ${p.message || ''}`;
+      return `[HOST] ${p.message || ''}`;
     case 'game_master_event':
-      return `[HQ] ${p.narration || p.title || 'Directive issued'}`;
+      return p.narration || p.title || 'Game event';
     case 'emergency_sos':
-      return `EMERGENCY SOS · ${p.display_name || 'Operative'} triggered an alert`;
+      return `EMERGENCY SOS · ${p.display_name || 'A player'} triggered an alert`;
     default: {
       const raw = p.message || p.title;
       if (raw) return String(raw);

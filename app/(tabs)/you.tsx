@@ -24,7 +24,6 @@ import { SeasonRecapModal } from '../../src/components/SeasonRecapModal';
 import { fetchSeasonRecap, SeasonRecapData } from '../../src/lib/seasonRecap';
 import { useUserStore } from '../../src/stores/userStore';
 import { HoloOperativeCardModal } from '../../src/components/HoloOperativeCardModal';
-import { ServicesStatusModal } from '../../src/components/ServicesStatusModal';
 import { listFriends, fetchOperativeProfile } from '../../src/lib/friends';
 import { getPlayerEchoProfile, PlayerEchoProfile } from '../../src/lib/echo';
 import { TacticalPullRefreshScrollView } from '../../src/components/TacticalPullRefresh';
@@ -77,7 +76,6 @@ export function YouContent() {
   }, [storedProfile, isEditing]);
   const [savingProfile, setSavingProfile] = useState(false);
   const [shareCardVisible, setShareCardVisible] = useState(false);
-  const [servicesModalVisible, setServicesModalVisible] = useState(false);
   const [history, setHistory] = useState<MatchHistoryItem[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [earnedBadges, setEarnedBadges] = useState<Set<string>>(new Set());
@@ -386,25 +384,6 @@ export function YouContent() {
             PROFILE
           </Text>
           <View style={styles.headerActions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Services Status"
-              onPress={() => {
-                triggerHaptic('buttonTap');
-                setServicesModalVisible(true);
-              }}
-              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-              style={[
-                styles.headerIconButton,
-                {
-                  backgroundColor: isDark ? colors.surfaceElevated : colors.surface,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Ionicons name="pulse-outline" size={19} color={colors.accent || colors.primary} />
-            </Pressable>
-
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Settings"
@@ -1014,13 +993,13 @@ export function YouContent() {
           </Card>
         </View>
 
-        {/* Section: Tactical Badges & Achievements (NF-11) */}
+        {/* Section: Badges */}
         <View style={styles.sectionHeaderRow}>
           <Text style={[styles.sectionHeading, { color: colors.textMuted, marginBottom: 0 }]}>
-            TACTICAL BADGES
+            BADGES
           </Text>
           <Chip
-            label={`${earnedBadges.size}/${BADGE_CATALOG.length} UNLOCKED`}
+            label={`${earnedBadges.size}/${BADGE_CATALOG.length}`}
             variant={earnedBadges.size > 0 ? 'accent' : 'muted'}
             size="sm"
           />
@@ -1071,12 +1050,6 @@ export function YouContent() {
                 <Text style={[styles.badgeDesc, { color: colors.textMuted }]} numberOfLines={2}>
                   {badge.description}
                 </Text>
-                <Chip
-                  label={isEarned ? 'UNLOCKED' : 'LOCKED'}
-                  variant={isEarned ? 'accent' : 'muted'}
-                  size="sm"
-                  style={{ marginTop: 8 }}
-                />
               </Card>
             );
           })}
@@ -1200,7 +1173,7 @@ export function YouContent() {
           >
             <MaterialCommunityIcons name="shield-check-outline" size={20} color={colors.warning} />
             <Text style={[styles.menuRowText, { color: colors.text }]}>
-              Safety Protocol
+              Safety Guidelines
             </Text>
             <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </Pressable>
@@ -1256,11 +1229,6 @@ export function YouContent() {
         echoPts={echoProfile?.echoTotal ?? 0}
         stats={stats}
         isCipher={Boolean(profile?.is_cipher || profile?.is_vanguard)}
-      />
-
-      <ServicesStatusModal
-        visible={servicesModalVisible}
-        onClose={() => setServicesModalVisible(false)}
       />
     </View>
   );

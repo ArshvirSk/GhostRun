@@ -319,7 +319,7 @@ export function PlayContent() {
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Services Status"
+              accessibilityLabel="App Permissions"
               onPress={() => {
                 triggerHaptic('buttonTap');
                 setServicesModalVisible(true);
@@ -333,7 +333,7 @@ export function PlayContent() {
                 },
               ]}
             >
-              <Ionicons name="pulse-outline" size={19} color={colors.accent || '#F59E0B'} />
+              <Ionicons name="shield-checkmark-outline" size={19} color={colors.accent || '#F59E0B'} />
             </Pressable>
 
             <Pressable
@@ -437,7 +437,7 @@ export function PlayContent() {
                 <Text style={[styles.seasonBannerTitle, { color: colors.text }]}>
                   {seasonData.banners.length > 0
                     ? seasonData.banners[0].title
-                    : seasonData.season?.name || 'Tactical Operations'}
+                    : seasonData.season?.name || 'Season 1'}
                 </Text>
                 <Text style={[styles.seasonBannerSubtitle, { color: colors.textMuted }]}>
                   {seasonData.banners.length > 0
@@ -456,7 +456,7 @@ export function PlayContent() {
             <View style={styles.radarHeader}>
               <View style={[styles.pulsingDot, { backgroundColor: '#10B981' }]} />
               <Text style={[styles.radarTitle, { color: colors.text }]}>
-                LIVE SQUAD RADAR ({friendsHosting.length})
+                FRIENDS HOSTING NOW ({friendsHosting.length})
               </Text>
             </View>
             {friendsHosting.map((host) => (
@@ -482,7 +482,7 @@ export function PlayContent() {
                       </View>
                     </View>
                     <Text style={[styles.radarHostDetails, { color: colors.textMuted }]}>
-                      Mode: {host.modeId.replace(/_/g, ' ').toUpperCase()} • {host.playerCount} {host.playerCount === 1 ? 'Operative' : 'Operatives'} in Grid
+                      {host.modeId.replace(/_/g, ' ').toUpperCase()} · {host.playerCount} {host.playerCount === 1 ? 'player' : 'players'} in lobby
                     </Text>
                   </View>
                   <Pressable
@@ -558,7 +558,7 @@ export function PlayContent() {
                 </View>
               </View>
               <Text style={[styles.cipherSubText, { color: colors.textMuted }]} numberOfLines={1}>
-                Zero-lobby solo bounties & Crew hex turf control
+                Solo daily landmarks & crew turf control
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#00F0FF" />
@@ -674,10 +674,10 @@ export function PlayContent() {
             {/* Clean Middle Column - No colliding chips, No overflow */}
             <View style={styles.cipherTextCol}>
               <Text style={[styles.cipherTitleText, { color: colors.text }]} numberOfLines={1}>
-                CIPHER PROTOCOL
+                GOLD RADAR EVENT
               </Text>
               <Text style={[styles.cipherSubText, { color: colors.textMuted }]}>
-                Classified gold radar pulse • 14 days left
+                Free Season 1 pass · 14 days left
               </Text>
             </View>
 
@@ -783,7 +783,7 @@ export function PlayContent() {
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Pre-Flight Hardware Check"
+              accessibilityLabel="Permissions and Audio Check"
               onPress={() => {
                 triggerHaptic('buttonTap');
                 router.push('/preflight' as any);
@@ -797,9 +797,9 @@ export function PlayContent() {
                 pressed && { opacity: 0.85, transform: [{ scale: 0.985 }] },
               ]}
             >
-              <Ionicons name="hardware-chip-outline" size={16} color={colors.primary} />
+              <Ionicons name="checkmark-circle-outline" size={16} color={colors.primary} />
               <Text style={[styles.secondaryActionText, { color: colors.text }]}>
-                Pre-Flight
+                Check Setup
               </Text>
             </Pressable>
           </View>

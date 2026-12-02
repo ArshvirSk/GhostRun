@@ -202,7 +202,7 @@ export default function PrivacyScreen() {
         )}
 
         <Text variant="display" style={{ color: colors.text, marginTop: spacing.xs }}>
-          PRIVACY PROTOCOL
+          PRIVACY
         </Text>
         <Text variant="caption" style={{ color: colors.textMuted, marginTop: 4 }}>
           GhostRun v{APP_VERSION} · Updated 2026-11-15
@@ -315,7 +315,7 @@ export default function PrivacyScreen() {
           style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark, marginTop: spacing.md }]}
         >
           <Text variant="label" style={{ color: colors.primary, marginBottom: spacing.xs }}>
-            TACTICAL DETAILS
+            PRIVACY DETAILS
           </Text>
           {PRIVACY_SECTIONS.map((section) => {
             const open = expanded === section.title;

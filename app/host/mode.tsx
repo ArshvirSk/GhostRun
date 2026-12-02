@@ -108,9 +108,6 @@ export default function HostModeScreen() {
           <Text variant="label" style={{ color: colors.accent }}>
             STEP 1 OF 5
           </Text>
-          <Text variant="label" style={{ color: colors.textMuted }}>
-            MODE SELECTION
-          </Text>
         </View>
         <View style={{ width: 40 }} />
       </View>
@@ -138,7 +135,7 @@ export default function HostModeScreen() {
             lineHeight: 20,
           }}
         >
-          Select the tactical objective for this outdoor session.
+          Pick the game mode for your match.
         </Text>
 
         {baseModes.map((m) => {
@@ -203,7 +200,7 @@ export default function HostModeScreen() {
 
               <View style={styles.cardFooter}>
                 <Button
-                  title="View Rules Dossier"
+                  title="View Rules"
                   variant="ghost"
                   size="sm"
                   onPress={() => {
@@ -252,7 +249,7 @@ export default function HostModeScreen() {
           <View style={[styles.modalContainer, { backgroundColor: colors.background }]}>
             <View style={[styles.modalHeader, { padding: spacing.lg, borderBottomColor: colors.border }]}>
               <Text variant="title" style={{ color: colors.text }}>
-                Tactical Rules Dossier
+                Mode Rules
               </Text>
               <Pressable
                 accessibilityRole="button"

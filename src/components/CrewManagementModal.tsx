@@ -164,14 +164,9 @@ export function CrewManagementModal({ visible, onClose }: CrewManagementModalPro
           >
             {/* Header */}
             <View style={[styles.header, { borderBottomColor: colors.borderLight }]}>
-              <View>
-                <Text variant="caption" style={{ color: colors.primary, fontWeight: '700' }}>
-                  PERSISTENT SQUADS // CREWS
-                </Text>
-                <Text variant="title" style={styles.title}>
-                  Squad Roster
-                </Text>
-              </View>
+              <Text variant="title" style={styles.title}>
+                Crews
+              </Text>
               <Pressable
                 onPress={handleClose}
                 hitSlop={8}
@@ -277,7 +272,7 @@ export function CrewManagementModal({ visible, onClose }: CrewManagementModalPro
                       variant="caption"
                       style={{ color: colors.textSecondary, textAlign: 'center', marginTop: 4 }}
                     >
-                      Create a persistent crew to coordinate missions with your patrol group.
+                      Create a crew to schedule and play games with your regular group.
                     </Text>
                   </View>
                 ) : (
@@ -398,13 +393,13 @@ export function CrewManagementModal({ visible, onClose }: CrewManagementModalPro
                     maxLength={8}
                   />
                   <Text variant="caption" style={{ color: colors.textSecondary, marginTop: 4 }}>
-                    Leave blank to auto-generate a secure random 5-character tactical code.
+                    Leave blank to generate a random 5-character join code.
                   </Text>
                 </View>
 
                 <View style={{ marginTop: spacing.sm }}>
                   <Button
-                    title={creating ? 'Founding Squad...' : 'Found Squad'}
+                    title={creating ? 'Creating Crew...' : 'Create Crew'}
                     onPress={handleCreate}
                     variant="primary"
                     disabled={creating || createName.trim().length < 3}

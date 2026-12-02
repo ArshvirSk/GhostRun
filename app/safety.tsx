@@ -76,10 +76,10 @@ export default function SafetyScreen() {
         </Pressable>
 
         <Text variant="display" style={{ color: colors.text, marginTop: spacing.md }}>
-          SAFETY PROTOCOL
+          SAFETY GUIDELINES
         </Text>
         <Text variant="body" style={{ color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.lg }}>
-          Mandatory outdoor guidelines and safety mechanisms for GhostRun operations.
+          Outdoor safety rules and built-in checks for every GhostRun match.
         </Text>
 
         <Card

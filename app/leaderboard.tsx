@@ -224,12 +224,12 @@ export default function LeaderboardScreen() {
           </Text>
           <Text style={[styles.emptySub, { color: colors.textMuted }]}>
             {scope === 'friends'
-              ? 'Connect with operatives and play rated matches to populate the Echo board.'
-              : 'Complete rated matches to establish grid rankings for this season.'}
+              ? 'Add friends and finish matches to populate the leaderboard.'
+              : 'Finish matches to enter the seasonal rankings.'}
           </Text>
           {scope === 'friends' ? (
             <Button
-              title="Add an Operative"
+              title="Add a Friend"
               variant="primary"
               size="md"
               onPress={() => router.push('/friends' as any)}
@@ -421,7 +421,7 @@ export default function LeaderboardScreen() {
                 { color: scope === 'global' ? colors.primaryText : colors.textMuted },
               ]}
             >
-              GLOBAL GRID
+              GLOBAL
             </Text>
           </Pressable>
         </View>
@@ -523,7 +523,7 @@ export default function LeaderboardScreen() {
             ))}
 
             <Text style={[styles.sectionHeading, { color: colors.textMuted, marginTop: 16 }]}>
-              CALIBRATED WORKED EXAMPLES
+              WORKED EXAMPLES
             </Text>
 
             {HOW_ECHO_WORKS_EXPLAINER.workedExamples.map((ex, idx) => (
@@ -572,10 +572,10 @@ export default function LeaderboardScreen() {
               <View style={styles.modalHeader}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.modalTitle, { color: colors.text }]}>
-                    HEAD-TO-HEAD INTEL
+                    HEAD TO HEAD
                   </Text>
                   <Text style={[styles.modalSub, { color: colors.textMuted }]}>
-                    vs {h2hStats.friendName || 'Operative'}
+                    vs {h2hStats.friendName || 'Player'}
                   </Text>
                 </View>
                 <Pressable

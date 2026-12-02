@@ -357,7 +357,7 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
                     variant="label"
                     style={{ color: colors.primary, marginTop: 12, marginBottom: 8 }}
                   >
-                    CALIBRATED WORKED EXAMPLES
+                    EXAMPLES
                   </Text>
                   {HOW_ECHO_WORKS_EXPLAINER.workedExamples.map((ex, idx) => (
                     <Card
@@ -403,7 +403,7 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
                   <View style={styles.header}>
                     <View>
                       <Text variant="title" style={{ color: colors.primary }}>
-                        HEAD-TO-HEAD DOSSIER
+                        HEAD TO HEAD
                       </Text>
                       <Text variant="caption" style={{ color: colors.textSecondary }}>
                         Versus {h2hStats.friendName} {h2hStats.friendHandle ? `(@${h2hStats.friendHandle})` : ''}

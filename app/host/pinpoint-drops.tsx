@@ -287,10 +287,7 @@ export default function PinpointDropsScreen() {
         </Pressable>
         <View style={styles.stepIndicator}>
           <Text variant="label" style={{ color: colors.accent }}>
-            STEP 4B OF 5
-          </Text>
-          <Text variant="label" style={{ color: colors.textMuted }}>
-            HOST TARGET DROPS
+            STEP 4B OF 5 · PHOTO SPOTS
           </Text>
         </View>
         <View style={{ width: 36 }} />
@@ -513,7 +510,7 @@ export default function PinpointDropsScreen() {
             {/* Compass Azimuth Orientation Controls */}
             <View style={styles.azimuthSection}>
               <View style={styles.azimuthHeaderRow}>
-                <Text style={styles.fieldLabel}>VIEWFINDER HEADING (AZIMUTH)</Text>
+                <Text style={styles.fieldLabel}>CAMERA DIRECTION</Text>
                 <Text style={styles.azimuthValue}>
                   {getHeadingCompassLabel(activeDrop.heading)}
                 </Text>

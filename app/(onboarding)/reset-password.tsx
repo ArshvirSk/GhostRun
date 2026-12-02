@@ -269,16 +269,13 @@ export default function ResetPasswordScreen() {
         >
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.eyebrow} variant="label">
-              AUTHENTICATION RECOVERY
-            </Text>
             <Text style={styles.title} variant="headline">
               {ready ? 'Set new password' : 'Reset password'}
             </Text>
             <Text style={styles.subtitle} variant="body">
               {ready
-                ? `Securing access for operative: ${email}`
-                : 'Enter your operative email address to receive recovery instructions.'}
+                ? `Resetting password for ${email}`
+                : 'Enter your email address to receive password reset instructions.'}
             </Text>
           </View>
 
@@ -343,7 +340,7 @@ export default function ResetPasswordScreen() {
                     setEmail(text);
                     if (errorMessage) setErrorMessage('');
                   }}
-                  placeholder="operative@ghostrun.app"
+                  placeholder="player@ghostrun.app"
                   placeholderTextColor={colors.textSubtle}
                   style={styles.textInput}
                   value={email}

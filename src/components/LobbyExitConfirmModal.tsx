@@ -21,13 +21,12 @@ export function LobbyExitConfirmModal({
 }: LobbyExitConfirmModalProps) {
   const { mounted, fadeAnim, scaleAnim, handleClose } = useDialogModalAnimation(visible, onCancel);
 
-  const title = isHost ? 'Cancel Mission?' : 'Leave Mission?';
+  const title = isHost ? 'Cancel Game?' : 'Leave Game?';
   const description = isHost
-    ? 'As the host, leaving will cancel this mission and disband the lobby for all operatives.'
-    : 'Are you sure you want to withdraw from this mission lobby? Your assigned squad slot will be released.';
-  const confirmText = isHost ? 'CANCEL MISSION' : 'LEAVE MISSION';
-  const cancelText = isHost ? 'KEEP LOBBY' : 'STAY IN MISSION';
-  const badgeLabel = isHost ? 'HOST DISBAND PROTOCOL' : 'OPERATIVE DEPARTURE';
+    ? 'As the host, leaving will cancel the game for everyone in this lobby.'
+    : 'Are you sure you want to leave this lobby? Your spot will open up.';
+  const confirmText = isHost ? 'Cancel Game' : 'Leave Game';
+  const cancelText = isHost ? 'Keep Lobby' : 'Stay';
 
   return (
     <Modal
@@ -50,32 +49,9 @@ export function LobbyExitConfirmModal({
             { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
           ]}
         >
-          {/* Tactical Badge Row */}
+          {/* Header */}
           <View style={styles.topRow}>
-            <View
-              style={[
-                styles.badge,
-                {
-                  backgroundColor: isHost ? 'rgba(239, 68, 68, 0.15)' : 'rgba(245, 158, 11, 0.15)',
-                  borderColor: isHost ? '#EF4444' : '#F59E0B',
-                },
-              ]}
-            >
-              <Ionicons
-                name={isHost ? 'alert-circle' : 'exit-outline'}
-                size={13}
-                color={isHost ? '#EF4444' : '#F59E0B'}
-                style={{ marginRight: 5 }}
-              />
-              <Text
-                style={[
-                  styles.badgeText,
-                  { color: isHost ? '#EF4444' : '#F59E0B' },
-                ]}
-              >
-                {badgeLabel}
-              </Text>
-            </View>
+            <Text style={[styles.title, { marginBottom: 0 }]}>{title}</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close"
@@ -89,9 +65,7 @@ export function LobbyExitConfirmModal({
             </Pressable>
           </View>
 
-          {/* Title & Description */}
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.description}>{description}</Text>
+          <Text style={[styles.description, { marginTop: 10 }]}>{description}</Text>
 
           {/* Actions Stack */}
           <View style={styles.actionsStack}>

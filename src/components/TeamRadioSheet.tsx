@@ -237,10 +237,10 @@ export function TeamRadioSheet({
                 <View style={[styles.signalDot, { backgroundColor: teamColor }]} />
                 <View>
                   <Text variant="label" style={{ color: teamColor, letterSpacing: 1.5 }}>
-                    {myTeam.toUpperCase()} RADIO CHANNEL
+                    {myTeam.toUpperCase()} TEAM CHAT
                   </Text>
                   <Text variant="caption" style={{ color: colors.textMuted }}>
-                    Team-encrypted field transmissions
+                    Teammates only
                   </Text>
                 </View>
               </View>
@@ -268,7 +268,7 @@ export function TeamRadioSheet({
               <View style={styles.emptyContainer}>
                 <Ionicons name="radio-outline" size={36} color={colors.textMuted} />
                 <Text variant="body" style={{ color: colors.textMuted, marginTop: 8 }}>
-                  Radio channel silent. Tap a quick chip below to send the first transmission.
+                  No messages yet. Tap a quick callout below to start.
                 </Text>
               </View>
             ) : (
@@ -387,10 +387,10 @@ export function TeamRadioSheet({
             style={[styles.modCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}
           >
             <Text variant="title" style={{ color: colors.text, marginBottom: spacing.xs }}>
-              Operative Comms Action
+              Message Actions
             </Text>
             <Text variant="body" style={{ color: colors.textMuted, marginBottom: spacing.md }}>
-              Transmission from: {selectedMessage.sender_name}
+              From {selectedMessage.sender_name}
             </Text>
 
             <View style={{ gap: spacing.sm }}>
@@ -422,32 +422,37 @@ export function TeamRadioSheet({
             style={[styles.modCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}
           >
             <Text variant="title" style={{ color: colors.text, marginBottom: spacing.xs }}>
-              Report Operative
+              Report Player
             </Text>
             <Text variant="body" style={{ color: colors.textMuted, marginBottom: spacing.md }}>
-              Select reason for reporting transmission:
+              Select a reason for reporting this message:
             </Text>
 
             <View style={styles.reasonRow}>
-              {['harassment', 'spam', 'hate_speech', 'other'].map((reason) => (
+              {[
+                { key: 'harassment', label: 'HARASSMENT' },
+                { key: 'spam', label: 'SPAM' },
+                { key: 'hate_speech', label: 'HATE SPEECH' },
+                { key: 'other', label: 'OTHER' },
+              ].map((item) => (
                 <Pressable
-                  key={reason}
-                  onPress={() => setReportReason(reason)}
+                  key={item.key}
+                  onPress={() => setReportReason(item.key)}
                   style={[
                     styles.reasonChip,
                     {
-                      backgroundColor: reportReason === reason ? colors.primary : colors.surfaceElevated,
+                      backgroundColor: reportReason === item.key ? colors.primary : colors.surfaceElevated,
                     },
                   ]}
                 >
                   <Text
                     variant="label"
                     style={{
-                      color: reportReason === reason ? '#000' : colors.text,
+                      color: reportReason === item.key ? '#000' : colors.text,
                       fontSize: 11,
                     }}
                   >
-                    {reason.toUpperCase()}
+                    {item.label}
                   </Text>
                 </Pressable>
               ))}

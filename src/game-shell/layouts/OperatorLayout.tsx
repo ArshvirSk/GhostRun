@@ -48,10 +48,10 @@ export const OperatorLayout = memo(function OperatorLayout({
           <Ionicons color={tokens.colors.accent} name="radio" size={18} />
           <View style={{ flex: 1 }}>
             <Text variant="label" style={{ color: tokens.colors.accent }}>
-              TACTICAL OPERATOR CONSOLE
+              OPERATOR VIEW
             </Text>
             <Text variant="body" style={{ color: tokens.colors.textMuted, fontSize: 11 }}>
-              Remote coordinator. GPS tracking bypassed. Tag immunity active.
+              Remote coordinator — not tracked or tagged.
             </Text>
           </View>
         </View>

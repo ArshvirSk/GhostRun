@@ -29,9 +29,9 @@ export interface UpdateState {
  */
 export function formatUpdateBannerText(version?: string): string {
   if (version && version.trim().length > 0) {
-    return `TACTICAL UPDATE READY // TAP TO RESTART (v${version.trim()})`;
+    return `Update Ready — Tap to Restart (v${version.trim()})`;
   }
-  return 'TACTICAL UPDATE READY // TAP TO RESTART';
+  return 'Update Ready — Tap to Restart';
 }
 
 /**
