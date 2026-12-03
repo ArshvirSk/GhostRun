@@ -14,3 +14,4 @@ export { AreaCompatibilityBadge, type AreaCompatibilityBadgeProps } from './Area
 export { TacticalDivider, type TacticalDividerProps } from './TacticalDivider';
 export { TacticalMetricChip, type TacticalMetricChipProps, type MetricChipVariant, type MetricChipSize } from './TacticalMetricChip';
 export { WhatsNewModal, type WhatsNewModalProps, PATCH_NOTES_LAST_SEEN_KEY } from '../components/WhatsNewModal';
+export { FriendsPill, type FriendsPillProps, type FriendsPillSize } from './FriendsPill';

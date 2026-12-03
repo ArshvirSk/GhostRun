@@ -30,6 +30,7 @@ import { UpdateAvailableBanner } from '../../src/components/UpdateAvailableBanne
 import { shouldDisplayPatchNotes, LOCAL_PATCH_NOTES, PatchNotesPayload } from '../../src/lib/patchNotesCore';
 import { fetchRemoteConfigFlags } from '../../src/lib/admin';
 import { TacticalPullRefreshScrollView } from '../../src/components/TacticalPullRefresh';
+import { FriendsPill } from '../../src/ui/FriendsPill';
 import { TACTICAL_GOLD } from '../../src/theme/tokens';
 
 const GHOSTRUN_MARK_MINT = require('../../assets/ghostrun-mark-mint.png');
@@ -270,52 +271,16 @@ export function PlayContent() {
           </View>
 
           <View style={styles.headerActions}>
-            <Pressable
-              accessibilityRole="button"
+            <FriendsPill
+              count={friendCount}
+              pendingCount={pendingRequestCount}
               accessibilityLabel={
                 pendingRequestCount > 0
-                  ? `Friends Hub, ${pendingRequestCount} new friend request${pendingRequestCount > 1 ? 's' : ''}`
+                  ? `Friends Hub, ${friendCount} friend${friendCount === 1 ? '' : 's'}, ${pendingRequestCount} new friend request${pendingRequestCount > 1 ? 's' : ''}`
                   : `Friends Hub, ${friendCount} friend${friendCount === 1 ? '' : 's'}`
               }
-              onPress={() => {
-                triggerHaptic('buttonTap');
-                router.push('/friends' as any);
-              }}
-              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-              style={[
-                styles.headerIconButton,
-                {
-                  backgroundColor: isDark ? colors.surfaceElevated : colors.surface,
-                  borderColor: pendingRequestCount > 0 ? (colors.accent || '#F59E0B') : colors.border,
-                },
-              ]}
-            >
-              <Ionicons name="people-outline" size={19} color={colors.primary} />
-              {(pendingRequestCount > 0 || friendCount > 0) && (
-                <View
-                  style={[
-                    styles.friendsBadgeBlob,
-                    {
-                      backgroundColor: pendingRequestCount > 0
-                        ? (colors.accent || '#F59E0B')
-                        : colors.primary,
-                      borderColor: isDark ? '#0C0E14' : '#FFFFFF',
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.friendsBadgeBlobText,
-                      {
-                        color: pendingRequestCount > 0 ? '#000000' : colors.primaryText,
-                      },
-                    ]}
-                  >
-                    {pendingRequestCount > 0 ? `+${pendingRequestCount}` : friendCount}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
+              onPress={() => router.push('/friends' as any)}
+            />
 
             <Pressable
               accessibilityRole="button"
@@ -860,27 +825,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 24,
   },
   brandContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
+    flexShrink: 1,
   },
   logo: {
-    width: 24,
-    height: 24,
+    width: 22,
+    height: 22,
   },
   brandTitle: {
     fontFamily: 'Archivo-Black',
-    fontSize: 19,
+    fontSize: 17,
     fontWeight: '900',
-    letterSpacing: 2,
+    letterSpacing: 1.5,
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 7,
   },
   headerIconButton: {
     width: 40,
@@ -889,30 +856,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  friendsBadgeBlob: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    paddingHorizontal: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    elevation: 4,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3,
-  },
-  friendsBadgeBlobText: {
-    fontFamily: 'Archivo-Black',
-    fontSize: 10,
-    fontWeight: '900',
-    includeFontPadding: false,
-    textAlign: 'center',
   },
   statusPill: {
     flexDirection: 'row',

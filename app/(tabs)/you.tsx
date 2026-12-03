@@ -16,6 +16,7 @@ import { Text } from '../../src/ui/Text';
 import { Card } from '../../src/ui/Card';
 import { Chip } from '../../src/ui/Chip';
 import { Button } from '../../src/ui/Button';
+import { FriendsPill } from '../../src/ui/FriendsPill';
 import { triggerHaptic } from '../../src/motion/haptics';
 import { supabase } from '../../src/lib/supabase';
 import { useUnits } from '../../src/utils/units';
@@ -794,35 +795,15 @@ export function YouContent() {
             pressed && { opacity: 0.88, transform: [{ scale: 0.99 }] },
           ]}
         >
-          <View
-            style={[
-              styles.friendsIconWrap,
-              {
-                backgroundColor: isDark
-                  ? 'rgba(199, 243, 107, 0.12)'
-                  : 'rgba(85, 122, 34, 0.10)',
-              },
-            ]}
-          >
-            <Ionicons name="people" size={20} color={colors.primary} />
-          </View>
           <View style={styles.friendsMeta}>
-            <View style={styles.friendsTitleRow}>
-              <Text style={[styles.friendsTitle, { color: colors.text }]}>
-                Friends
-              </Text>
-              {friendCount > 0 && (
-                <View style={[styles.countBadge, { backgroundColor: colors.primary }]}>
-                  <Text style={[styles.countBadgeText, { color: colors.primaryText }]}>
-                    {friendCount}
-                  </Text>
-                </View>
-              )}
-            </View>
+            <Text style={[styles.friendsTitle, { color: colors.text }]}>
+              Friends
+            </Text>
             <Text style={[styles.friendsSub, { color: colors.textMuted }]}>
               Network & Invites
             </Text>
           </View>
+          <FriendsPill count={friendCount} size="md" />
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </Pressable>
 
@@ -1301,21 +1282,9 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 20,
   },
-  friendsIconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   friendsMeta: {
     flex: 1,
     justifyContent: 'center',
-  },
-  friendsTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
   },
   friendsTitle: {
     fontFamily: 'Archivo-Bold',
@@ -1327,19 +1296,6 @@ const styles = StyleSheet.create({
     fontFamily: 'SegoeUI-Regular',
     fontSize: 11,
     marginTop: 1,
-  },
-  countBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 8,
-    minWidth: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  countBadgeText: {
-    fontFamily: 'Archivo-Bold',
-    fontSize: 10,
-    fontWeight: '800',
   },
   heroCard: {
     padding: 18,
