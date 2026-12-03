@@ -19,10 +19,10 @@ import { saveCapturedCardPng, shareCapturedCard } from '../lib/cardShare';
 import { Text } from '../ui/Text';
 import { triggerHaptic } from '../motion/haptics';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const CARD_WIDTH = Math.min(SCREEN_WIDTH - 68, 290);
 const CARD_HEIGHT = Math.round(CARD_WIDTH * 1.4);
-const DRAG_RANGE = 115;
+const DRAG_RANGE = 105;
 
 // Recessed micro-matrix grid mimicking Volume Hologram security backing (9 cols x 9 rows)
 const GRID_ROWS = Array.from({ length: 9 }, (_, r) => r);
@@ -72,27 +72,66 @@ export function HoloBadgeModal({
   const [sharing, setSharing] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
-  const openAnim = useRef(new Animated.Value(0)).current;
+  const backdropAnim = useRef(new Animated.Value(0)).current;
+  const cardSlideAnim = useRef(new Animated.Value(0)).current;
+  const closingRef = useRef(false);
   const pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const liftAnim = useRef(new Animated.Value(0)).current;
   const flipAnim = useRef(new Animated.Value(0)).current;
   const idleAnim = useRef(new Animated.Value(0)).current;
 
+  const handleClose = () => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    triggerHaptic('buttonTap');
+    Animated.parallel([
+      Animated.timing(cardSlideAnim, {
+        toValue: 0,
+        duration: 220,
+        easing: Easing.in(Easing.back(1.1)),
+        useNativeDriver: true,
+      }),
+      Animated.timing(backdropAnim, {
+        toValue: 0,
+        duration: 200,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start(({ finished }) => {
+      closingRef.current = false;
+      if (finished) {
+        setMounted(false);
+        onClose();
+      }
+    });
+  };
+
   useEffect(() => {
     if (visible) {
+      closingRef.current = false;
       setMounted(true);
       setIsFlipped(false);
       pan.setValue({ x: 0, y: 0 });
       liftAnim.setValue(0);
       flipAnim.setValue(0);
-      openAnim.setValue(0);
+      backdropAnim.setValue(0);
+      cardSlideAnim.setValue(0);
 
-      Animated.spring(openAnim, {
-        toValue: 1,
-        tension: 90,
-        friction: 11,
-        useNativeDriver: true,
-      }).start();
+      Animated.parallel([
+        Animated.timing(backdropAnim, {
+          toValue: 1,
+          duration: 160,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.spring(cardSlideAnim, {
+          toValue: 1,
+          stiffness: 250,
+          damping: 18,
+          mass: 0.85,
+          useNativeDriver: true,
+        }),
+      ]).start();
 
       idleAnim.setValue(0);
       const hoverLoop = Animated.loop(
@@ -113,16 +152,24 @@ export function HoloBadgeModal({
       );
       hoverLoop.start();
       return () => hoverLoop.stop();
-    } else if (mounted) {
-      Animated.timing(openAnim, {
-        toValue: 0,
-        duration: 150,
-        useNativeDriver: true,
-      }).start(({ finished }) => {
+    } else if (mounted && !closingRef.current) {
+      Animated.parallel([
+        Animated.timing(cardSlideAnim, {
+          toValue: 0,
+          duration: 200,
+          easing: Easing.in(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(backdropAnim, {
+          toValue: 0,
+          duration: 180,
+          useNativeDriver: true,
+        }),
+      ]).start(({ finished }) => {
         if (finished) setMounted(false);
       });
     }
-  }, [visible, mounted, openAnim, pan, liftAnim, flipAnim, idleAnim]);
+  }, [visible, mounted, backdropAnim, cardSlideAnim, pan, liftAnim, flipAnim, idleAnim]);
 
   const panResponder = useMemo(
     () =>
@@ -133,8 +180,9 @@ export function HoloBadgeModal({
           triggerHaptic('buttonTap');
           Animated.spring(liftAnim, {
             toValue: 1,
-            tension: 120,
-            friction: 10,
+            stiffness: 340,
+            damping: 20,
+            mass: 0.7,
             useNativeDriver: true,
           }).start();
         },
@@ -147,14 +195,16 @@ export function HoloBadgeModal({
           Animated.parallel([
             Animated.spring(pan, {
               toValue: { x: 0, y: 0 },
-              tension: 62,
-              friction: 8,
+              stiffness: 290,
+              damping: 17,
+              mass: 0.75,
               useNativeDriver: true,
             }),
             Animated.spring(liftAnim, {
               toValue: 0,
-              tension: 90,
-              friction: 9,
+              stiffness: 280,
+              damping: 19,
+              mass: 0.75,
               useNativeDriver: true,
             }),
           ]).start();
@@ -163,14 +213,16 @@ export function HoloBadgeModal({
           Animated.parallel([
             Animated.spring(pan, {
               toValue: { x: 0, y: 0 },
-              tension: 62,
-              friction: 8,
+              stiffness: 290,
+              damping: 17,
+              mass: 0.75,
               useNativeDriver: true,
             }),
             Animated.spring(liftAnim, {
               toValue: 0,
-              tension: 90,
-              friction: 9,
+              stiffness: 280,
+              damping: 19,
+              mass: 0.75,
               useNativeDriver: true,
             }),
           ]).start();
@@ -228,15 +280,50 @@ export function HoloBadgeModal({
 
   const unlockDateLabel = formatUnlockDate(earnedAt);
 
+  // Slide-up/down card physics: tightness, springy overshoot, and air flex/bendiness
+  const slideTranslateY = cardSlideAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [SCREEN_HEIGHT * 0.78, 0],
+  });
+  const entryBendX = cardSlideAnim.interpolate({
+    inputRange: [0, 0.72, 1, 1.06],
+    outputRange: ['-20deg', '-8deg', '0deg', '4.5deg'],
+  });
+  const entryTwistZ = cardSlideAnim.interpolate({
+    inputRange: [0, 0.7, 1, 1.06],
+    outputRange: ['-3.5deg', '-1.2deg', '0deg', '0.8deg'],
+  });
+  const entryScaleX = cardSlideAnim.interpolate({
+    inputRange: [0, 0.75, 1, 1.06],
+    outputRange: [0.92, 0.98, 1, 1.015],
+  });
+  const entryScaleY = cardSlideAnim.interpolate({
+    inputRange: [0, 0.75, 1, 1.06],
+    outputRange: [0.92, 1.03, 1, 0.985],
+  });
+  const controlsTranslateY = cardSlideAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [44, 0],
+  });
+  const topBarTranslateY = cardSlideAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-24, 0],
+  });
+
   // 3D card perspective transforms
   const tiltYFromPan = pan.x.interpolate({
     inputRange: [-DRAG_RANGE, DRAG_RANGE],
-    outputRange: ['-22deg', '22deg'],
+    outputRange: ['-24deg', '24deg'],
     extrapolate: 'clamp',
   });
   const tiltXFromPan = pan.y.interpolate({
     inputRange: [-DRAG_RANGE, DRAG_RANGE],
-    outputRange: ['18deg', '-18deg'],
+    outputRange: ['20deg', '-20deg'],
+    extrapolate: 'clamp',
+  });
+  const dragBendZ = pan.x.interpolate({
+    inputRange: [-DRAG_RANGE, DRAG_RANGE],
+    outputRange: ['-2.6deg', '2.6deg'],
     extrapolate: 'clamp',
   });
   const idleTiltY = idleAnim.interpolate({
@@ -361,27 +448,38 @@ export function HoloBadgeModal({
       transparent
       animationType="none"
       statusBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
     >
-      <Animated.View
+      <View
         style={[
           styles.backdrop,
           {
-            opacity: openAnim,
             paddingTop: Math.max(insets.top, 20),
             paddingBottom: Math.max(insets.bottom, 20),
           },
         ]}
       >
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.backdropScrim, { opacity: backdropAnim }]}
+        />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close holographic badge card"
           style={StyleSheet.absoluteFill}
-          onPress={onClose}
+          onPress={handleClose}
         />
 
         {/* Top Bar: Flip + Close */}
-        <View style={styles.topBar}>
+        <Animated.View
+          style={[
+            styles.topBar,
+            {
+              opacity: backdropAnim,
+              transform: [{ translateY: topBarTranslateY }],
+            },
+          ]}
+        >
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Flip badge card"
@@ -398,16 +496,13 @@ export function HoloBadgeModal({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Close"
-            onPress={() => {
-              triggerHaptic('buttonTap');
-              onClose();
-            }}
+            onPress={handleClose}
             style={styles.topCircleBtn}
             hitSlop={10}
           >
             <Ionicons name="close" size={20} color="#E5E7EB" />
           </Pressable>
-        </View>
+        </Animated.View>
 
         {/* Interactive 3D Matte Obsidian Card Slab */}
         <Animated.View
@@ -415,17 +510,21 @@ export function HoloBadgeModal({
           style={[
             styles.cardStage,
             {
-              opacity: openAnim,
               transform: [
                 { perspective: 950 },
+                { translateY: slideTranslateY },
                 { translateX },
                 { translateY },
-                { scale: openAnim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
+                { scaleX: entryScaleX },
+                { scaleY: entryScaleY },
                 { scale: touchScale },
+                { rotateX: entryBendX },
                 { rotateX: tiltXFromPan },
                 { rotateY: tiltYFromPan },
                 { rotateY: idleTiltY },
                 { rotateY: flipRotateY },
+                { rotateZ: entryTwistZ },
+                { rotateZ: dragBendZ },
               ],
             },
           ]}
@@ -651,7 +750,15 @@ export function HoloBadgeModal({
         </Animated.View>
 
         {/* Hint + Duolingo-Style Circular Share Tray */}
-        <View style={styles.bottomArea}>
+        <Animated.View
+          style={[
+            styles.bottomArea,
+            {
+              opacity: backdropAnim,
+              transform: [{ translateY: controlsTranslateY }],
+            },
+          ]}
+        >
           <Text style={styles.hintText}>Drag to tilt & shift angle</Text>
 
           <View style={styles.shareTrayContainer}>
@@ -734,8 +841,8 @@ export function HoloBadgeModal({
               </Pressable>
             </View>
           </View>
-        </View>
-      </Animated.View>
+        </Animated.View>
+      </View>
     </Modal>
   );
 }
@@ -743,10 +850,17 @@ export function HoloBadgeModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(4, 6, 8, 0.92)',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
+  },
+  backdropScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(4, 6, 8, 0.92)',
   },
   topBar: {
     width: '100%',
