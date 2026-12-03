@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   Animated,
   Dimensions,
   Easing,
@@ -13,12 +15,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BadgeDefinition } from '../lib/badges';
+import { saveCapturedCardPng, shareCapturedCard } from '../lib/cardShare';
 import { Text } from '../ui/Text';
 import { triggerHaptic } from '../motion/haptics';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const CARD_WIDTH = Math.min(SCREEN_WIDTH - 56, 308);
-const CARD_HEIGHT = Math.round(CARD_WIDTH * 1.44);
+const CARD_WIDTH = Math.min(SCREEN_WIDTH - 68, 290);
+const CARD_HEIGHT = Math.round(CARD_WIDTH * 1.4);
 const DRAG_RANGE = 115;
 
 // Recessed micro-matrix grid mimicking Volume Hologram security backing (9 cols x 9 rows)
@@ -63,8 +66,11 @@ export function HoloBadgeModal({
   onClose,
 }: HoloBadgeModalProps) {
   const insets = useSafeAreaInsets();
+  const cardRef = useRef<any>(null);
   const [mounted, setMounted] = useState(visible);
   const [isFlipped, setIsFlipped] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
 
   const openAnim = useRef(new Animated.Value(0)).current;
   const pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
@@ -183,6 +189,39 @@ export function HoloBadgeModal({
       friction: 9,
       useNativeDriver: true,
     }).start();
+  };
+
+  const handleShare = async () => {
+    if (!badge || sharing) return;
+    triggerHaptic('buttonTap');
+    setSharing(true);
+    try {
+      await shareCapturedCard({
+        cardRef,
+        dialogTitle: `GhostRun Badge - ${badge.title}`,
+        fallbackTitle: `Unlocked ${badge.title} on GhostRun`,
+        fallbackMessage: `I unlocked the "${badge.title}" badge on GhostRun! (${badge.description})`,
+      });
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!badge || sharing) return;
+    triggerHaptic('tagConfirmed');
+    setSharing(true);
+    try {
+      const ok = await saveCapturedCardPng(cardRef, `GhostRun_badge_${badge.id}.png`);
+      if (ok) {
+        setSavedNotice(true);
+        setTimeout(() => setSavedNotice(false), 2200);
+      } else {
+        Alert.alert('Save Failed', 'Could not save badge image.');
+      }
+    } finally {
+      setSharing(false);
+    }
   };
 
   if (!mounted || !badge) return null;
@@ -341,8 +380,21 @@ export function HoloBadgeModal({
           onPress={onClose}
         />
 
-        {/* Minimal Close Action */}
+        {/* Top Bar: Flip + Close */}
         <View style={styles.topBar}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Flip badge card"
+            onPress={handleFlip}
+            style={({ pressed }) => [
+              styles.flipBtn,
+              pressed && { opacity: 0.78, transform: [{ scale: 0.96 }] },
+            ]}
+          >
+            <Ionicons name="sync-outline" size={14} color="#E5E7EB" />
+            <Text style={styles.flipBtnText}>{isFlipped ? 'Front' : 'Flip'}</Text>
+          </Pressable>
+
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Close"
@@ -378,7 +430,7 @@ export function HoloBadgeModal({
             },
           ]}
         >
-          <View style={styles.cardBody}>
+          <View ref={cardRef} collapsable={false} style={styles.cardBody}>
             {/* Subtle Dark Matte Card Brushed Finish */}
             <LinearGradient
               colors={['#15181B', '#0C0E10', '#090A0C']}
@@ -598,21 +650,90 @@ export function HoloBadgeModal({
           </View>
         </Animated.View>
 
-        {/* Bottom Controls */}
-        <View style={styles.controlsBar}>
+        {/* Hint + Duolingo-Style Circular Share Tray */}
+        <View style={styles.bottomArea}>
           <Text style={styles.hintText}>Drag to tilt & shift angle</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Flip badge card"
-            onPress={handleFlip}
-            style={({ pressed }) => [
-              styles.flipBtn,
-              pressed && { opacity: 0.78, transform: [{ scale: 0.96 }] },
-            ]}
-          >
-            <Ionicons name="sync-outline" size={15} color="#E5E7EB" />
-            <Text style={styles.flipBtnText}>{isFlipped ? 'Front' : 'Flip'}</Text>
-          </Pressable>
+
+          <View style={styles.shareTrayContainer}>
+            <Text style={styles.shareSectionLabel}>
+              {sharing ? 'PREPARING...' : savedNotice ? 'SAVED' : 'SHARE'}
+            </Text>
+
+            <View style={styles.appsRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Share on WhatsApp"
+                disabled={sharing}
+                onPress={() => void handleShare()}
+                style={({ pressed }) => [styles.appItem, (pressed || sharing) && { opacity: 0.65 }]}
+              >
+                <View style={[styles.appCircle, { backgroundColor: '#25D366' }]}>
+                  <Ionicons name="logo-whatsapp" size={24} color="#FFFFFF" />
+                </View>
+                <Text style={styles.appLabel}>WhatsApp</Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Share on X"
+                disabled={sharing}
+                onPress={() => void handleShare()}
+                style={({ pressed }) => [styles.appItem, (pressed || sharing) && { opacity: 0.65 }]}
+              >
+                <View style={[styles.appCircle, styles.appCircleDark]}>
+                  <Ionicons name="logo-twitter" size={20} color="#FFFFFF" />
+                </View>
+                <Text style={styles.appLabel}>X</Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Share via Messages"
+                disabled={sharing}
+                onPress={() => void handleShare()}
+                style={({ pressed }) => [styles.appItem, (pressed || sharing) && { opacity: 0.65 }]}
+              >
+                <View style={[styles.appCircle, { backgroundColor: '#007AFF' }]}>
+                  <Ionicons name="chatbubble-ellipses" size={20} color="#FFFFFF" />
+                </View>
+                <Text style={styles.appLabel}>Messages</Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Save Badge Image"
+                disabled={sharing}
+                onPress={() => void handleSave()}
+                style={({ pressed }) => [styles.appItem, (pressed || sharing) && { opacity: 0.65 }]}
+              >
+                <View style={[styles.appCircle, styles.appCircleDark]}>
+                  {sharing ? (
+                    <ActivityIndicator size="small" color="#E5E7EB" />
+                  ) : (
+                    <Ionicons
+                      name={savedNotice ? 'checkmark' : 'download-outline'}
+                      size={20}
+                      color={savedNotice ? HOLO_GREEN_CORE : '#E5E7EB'}
+                    />
+                  )}
+                </View>
+                <Text style={styles.appLabel}>{savedNotice ? 'Saved' : 'Save'}</Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="More share options"
+                disabled={sharing}
+                onPress={() => void handleShare()}
+                style={({ pressed }) => [styles.appItem, (pressed || sharing) && { opacity: 0.65 }]}
+              >
+                <View style={[styles.appCircle, styles.appCircleDark]}>
+                  <Ionicons name="ellipsis-horizontal" size={20} color="#E5E7EB" />
+                </View>
+                <Text style={styles.appLabel}>More</Text>
+              </Pressable>
+            </View>
+          </View>
         </View>
       </Animated.View>
     </Modal>
@@ -630,7 +751,8 @@ const styles = StyleSheet.create({
   topBar: {
     width: '100%',
     flexDirection: 'row',
-    justifyContent: 'flex-end',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   topCircleBtn: {
     width: 38,
@@ -817,10 +939,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#F3F4F6',
   },
-  controlsBar: {
+  bottomArea: {
+    width: '100%',
     alignItems: 'center',
-    gap: 10,
-    paddingBottom: 6,
+    gap: 12,
+    paddingBottom: 4,
   },
   hintText: {
     fontFamily: 'SegoeUI-Regular',
@@ -831,8 +954,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: 999,
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderWidth: 1,
@@ -842,6 +965,48 @@ const styles = StyleSheet.create({
     fontFamily: 'Archivo-Bold',
     fontSize: 12,
     fontWeight: '700',
+    color: '#E5E7EB',
+  },
+  shareTrayContainer: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  shareSectionLabel: {
+    fontFamily: 'Archivo-Bold',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.6,
+    color: 'rgba(229, 231, 235, 0.48)',
+    marginBottom: 12,
+  },
+  appsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+    paddingHorizontal: 4,
+  },
+  appItem: {
+    alignItems: 'center',
+    minWidth: 52,
+  },
+  appCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 5,
+  },
+  appCircleDark: {
+    backgroundColor: '#171B22',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  appLabel: {
+    fontFamily: 'SegoeUI-SemiBold',
+    fontSize: 11,
+    fontWeight: '600',
     color: '#E5E7EB',
   },
 });
