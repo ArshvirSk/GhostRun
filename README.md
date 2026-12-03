@@ -19,6 +19,22 @@
 
 ---
 
+## Screenshots
+
+| Home | Play hub |
+| --- | --- |
+| ![Home](docs/screenshots/01-home.png) | ![Play hub](docs/screenshots/02-play-hub.png) |
+
+| Mode catalogue | Live HUD |
+| --- | --- |
+| ![Mode catalogue](docs/screenshots/03-modes.png) | ![Live HUD](docs/screenshots/04-live-hud.png) |
+
+![Round result](docs/screenshots/05-result.png)
+
+Captured from the standalone Android build on a 1080×2340 device.
+
+---
+
 ## 📑 Table of Contents
 
 - [🌐 Operative Network, Friends & Echo Engine (v2.8.0 / Waves 1–6)](#-operative-network-friends--echo-engine-v280--waves-16)
