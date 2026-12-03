@@ -13,41 +13,23 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BadgeDefinition } from '../lib/badges';
-import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../ui/Text';
 import { triggerHaptic } from '../motion/haptics';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const CARD_WIDTH = Math.min(SCREEN_WIDTH - 64, 300);
-const CARD_HEIGHT = Math.round(CARD_WIDTH * 1.42);
-const DRAG_RANGE = 110;
+const CARD_WIDTH = Math.min(SCREEN_WIDTH - 56, 308);
+const CARD_HEIGHT = Math.round(CARD_WIDTH * 1.44);
+const DRAG_RANGE = 115;
 
-const CATEGORY_COLORS: Record<BadgeDefinition['category'], readonly [string, string]> = {
-  milestone: ['#00F5FF', '#7928CA'],
-  survival: ['#C7F36B', '#10B981'],
-  tracking: ['#FF5C00', '#FBBF24'],
-  endurance: ['#38BDF8', '#A855F7'],
-};
+// Recessed micro-matrix grid mimicking Volume Hologram security backing (9 cols x 9 rows)
+const GRID_ROWS = Array.from({ length: 9 }, (_, r) => r);
+const GRID_COLS = Array.from({ length: 9 }, (_, c) => c);
 
-const SPARKLE_POSITIONS: ReadonlyArray<{
-  top: string;
-  left: string;
-  size: number;
-  phase: number;
-}> = [
-  { top: '12%', left: '16%', size: 5, phase: 1 },
-  { top: '19%', left: '78%', size: 6, phase: -1 },
-  { top: '28%', left: '34%', size: 4, phase: 1 },
-  { top: '32%', left: '84%', size: 5, phase: -1 },
-  { top: '44%', left: '14%', size: 6, phase: 1 },
-  { top: '48%', left: '66%', size: 4, phase: -1 },
-  { top: '59%', left: '24%', size: 5, phase: -1 },
-  { top: '63%', left: '81%', size: 6, phase: 1 },
-  { top: '74%', left: '42%', size: 4, phase: 1 },
-  { top: '78%', left: '18%', size: 5, phase: -1 },
-  { top: '84%', left: '73%', size: 5, phase: 1 },
-  { top: '23%', left: '54%', size: 4, phase: -1 },
-];
+// Holographic laser palette matching holospot Volume Hologram (reflection type)
+const HOLO_GREEN_CORE = '#25F46E';
+const HOLO_GREEN_MID = '#10C952';
+const HOLO_GREEN_DEEP = '#0B6E30';
+const HOLO_AMBER_FLARE = 'rgba(205, 132, 24, 0.24)';
 
 export interface HoloBadgeModalProps {
   visible: boolean;
@@ -68,6 +50,11 @@ function formatUnlockDate(raw?: string | null): string {
   });
 }
 
+/**
+ * Interactive 3D Volume Hologram card modeled after holospot's reflection hologram:
+ * matte obsidian card slab, recessed parallax dot matrix, volumetric depth-layered
+ * emerald laser subject with off-axis attenuation, and glass specular sweep.
+ */
 export function HoloBadgeModal({
   visible,
   badge,
@@ -75,7 +62,6 @@ export function HoloBadgeModal({
   operativeTag,
   onClose,
 }: HoloBadgeModalProps) {
-  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [mounted, setMounted] = useState(visible);
   const [isFlipped, setIsFlipped] = useState(false);
@@ -97,34 +83,34 @@ export function HoloBadgeModal({
 
       Animated.spring(openAnim, {
         toValue: 1,
-        tension: 85,
-        friction: 10,
+        tension: 90,
+        friction: 11,
         useNativeDriver: true,
       }).start();
 
       idleAnim.setValue(0);
-      const shimmerLoop = Animated.loop(
+      const hoverLoop = Animated.loop(
         Animated.sequence([
           Animated.timing(idleAnim, {
             toValue: 1,
-            duration: 2800,
+            duration: 3200,
             easing: Easing.inOut(Easing.sin),
             useNativeDriver: true,
           }),
           Animated.timing(idleAnim, {
             toValue: -1,
-            duration: 2800,
+            duration: 3200,
             easing: Easing.inOut(Easing.sin),
             useNativeDriver: true,
           }),
         ])
       );
-      shimmerLoop.start();
-      return () => shimmerLoop.stop();
+      hoverLoop.start();
+      return () => hoverLoop.stop();
     } else if (mounted) {
       Animated.timing(openAnim, {
         toValue: 0,
-        duration: 160,
+        duration: 150,
         useNativeDriver: true,
       }).start(({ finished }) => {
         if (finished) setMounted(false);
@@ -142,7 +128,7 @@ export function HoloBadgeModal({
           Animated.spring(liftAnim, {
             toValue: 1,
             tension: 120,
-            friction: 9,
+            friction: 10,
             useNativeDriver: true,
           }).start();
         },
@@ -155,7 +141,7 @@ export function HoloBadgeModal({
           Animated.parallel([
             Animated.spring(pan, {
               toValue: { x: 0, y: 0 },
-              tension: 65,
+              tension: 62,
               friction: 8,
               useNativeDriver: true,
             }),
@@ -171,7 +157,7 @@ export function HoloBadgeModal({
           Animated.parallel([
             Animated.spring(pan, {
               toValue: { x: 0, y: 0 },
-              tension: 65,
+              tension: 62,
               friction: 8,
               useNativeDriver: true,
             }),
@@ -201,26 +187,22 @@ export function HoloBadgeModal({
 
   if (!mounted || !badge) return null;
 
-  const [catPrimary, catSecondary] = CATEGORY_COLORS[badge.category] ?? [
-    colors.primary,
-    colors.accent,
-  ];
   const unlockDateLabel = formatUnlockDate(earnedAt);
 
-  // 3D tilt angles from drag + gentle ambient float
+  // 3D card perspective transforms
   const tiltYFromPan = pan.x.interpolate({
     inputRange: [-DRAG_RANGE, DRAG_RANGE],
-    outputRange: ['-24deg', '24deg'],
+    outputRange: ['-22deg', '22deg'],
     extrapolate: 'clamp',
   });
   const tiltXFromPan = pan.y.interpolate({
     inputRange: [-DRAG_RANGE, DRAG_RANGE],
-    outputRange: ['20deg', '-20deg'],
+    outputRange: ['18deg', '-18deg'],
     extrapolate: 'clamp',
   });
   const idleTiltY = idleAnim.interpolate({
     inputRange: [-1, 1],
-    outputRange: ['-4deg', '4deg'],
+    outputRange: ['-2.5deg', '2.5deg'],
   });
   const flipRotateY = flipAnim.interpolate({
     inputRange: [0, 180],
@@ -229,65 +211,97 @@ export function HoloBadgeModal({
 
   const translateX = pan.x.interpolate({
     inputRange: [-DRAG_RANGE, DRAG_RANGE],
-    outputRange: [-18, 18],
+    outputRange: [-16, 16],
     extrapolate: 'clamp',
   });
   const translateY = pan.y.interpolate({
     inputRange: [-DRAG_RANGE, DRAG_RANGE],
-    outputRange: [-18, 18],
+    outputRange: [-16, 16],
     extrapolate: 'clamp',
   });
   const touchScale = liftAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [1, 1.045],
+    outputRange: [1, 1.035],
   });
 
-  // Holographic diffraction & glare transforms driven by drag + idle wave
-  const holoShiftX = Animated.add(
+  // Recessed matrix + multi-depth volume hologram parallax inside the dark window
+  const matrixShiftX = pan.x.interpolate({
+    inputRange: [-DRAG_RANGE, DRAG_RANGE],
+    outputRange: [9, -9],
+    extrapolate: 'clamp',
+  });
+  const matrixShiftY = pan.y.interpolate({
+    inputRange: [-DRAG_RANGE, DRAG_RANGE],
+    outputRange: [9, -9],
+    extrapolate: 'clamp',
+  });
+
+  const deepSubjectX = Animated.add(
     pan.x.interpolate({
       inputRange: [-DRAG_RANGE, DRAG_RANGE],
-      outputRange: [-95, 95],
+      outputRange: [26, -26],
       extrapolate: 'clamp',
     }),
-    idleAnim.interpolate({
-      inputRange: [-1, 1],
-      outputRange: [-28, 28],
-    })
+    idleAnim.interpolate({ inputRange: [-1, 1], outputRange: [3, -3] })
   );
-  const holoShiftY = pan.y.interpolate({
+  const deepSubjectY = pan.y.interpolate({
     inputRange: [-DRAG_RANGE, DRAG_RANGE],
-    outputRange: [-80, 80],
+    outputRange: [22, -22],
     extrapolate: 'clamp',
   });
-  const counterShiftX = pan.x.interpolate({
-    inputRange: [-DRAG_RANGE, DRAG_RANGE],
-    outputRange: [75, -75],
-    extrapolate: 'clamp',
-  });
-  const glareX = Animated.add(
+
+  const midSubjectX = Animated.add(
     pan.x.interpolate({
       inputRange: [-DRAG_RANGE, DRAG_RANGE],
-      outputRange: [-120, 120],
+      outputRange: [17, -17],
       extrapolate: 'clamp',
     }),
-    idleAnim.interpolate({
-      inputRange: [-1, 1],
-      outputRange: [-40, 40],
-    })
+    idleAnim.interpolate({ inputRange: [-1, 1], outputRange: [2, -2] })
   );
-  const glareY = pan.y.interpolate({
+  const midSubjectY = pan.y.interpolate({
     inputRange: [-DRAG_RANGE, DRAG_RANGE],
-    outputRange: [-110, 110],
+    outputRange: [14, -14],
     extrapolate: 'clamp',
   });
-  const emblemParallaxX = pan.x.interpolate({
+
+  const surfaceSubjectX = Animated.add(
+    pan.x.interpolate({
+      inputRange: [-DRAG_RANGE, DRAG_RANGE],
+      outputRange: [10, -10],
+      extrapolate: 'clamp',
+    }),
+    idleAnim.interpolate({ inputRange: [-1, 1], outputRange: [1, -1] })
+  );
+  const surfaceSubjectY = pan.y.interpolate({
     inputRange: [-DRAG_RANGE, DRAG_RANGE],
-    outputRange: [12, -12],
+    outputRange: [8, -8],
     extrapolate: 'clamp',
   });
-  const emblemParallaxY = pan.y.interpolate({
+
+  // Reflection hologram intensity falls off realistically at steep off-axis angles (Image 7 -> Image 9)
+  const beamOpacity = pan.x.interpolate({
+    inputRange: [-DRAG_RANGE, -DRAG_RANGE * 0.45, 0, DRAG_RANGE * 0.45, DRAG_RANGE],
+    outputRange: [0.42, 0.85, 1, 0.85, 0.42],
+    extrapolate: 'clamp',
+  });
+  const flareOpacity = pan.y.interpolate({
+    inputRange: [-DRAG_RANGE, 0, DRAG_RANGE],
+    outputRange: [0.22, 0.72, 0.35],
+    extrapolate: 'clamp',
+  });
+
+  // Subtle surface glass specular sheen sliding over the deep hologram
+  const surfaceSheenX = Animated.add(
+    pan.x.interpolate({
+      inputRange: [-DRAG_RANGE, DRAG_RANGE],
+      outputRange: [-110, 110],
+      extrapolate: 'clamp',
+    }),
+    idleAnim.interpolate({ inputRange: [-1, 1], outputRange: [-24, 24] })
+  );
+  const surfaceSheenY = pan.y.interpolate({
     inputRange: [-DRAG_RANGE, DRAG_RANGE],
-    outputRange: [10, -10],
+    outputRange: [-90, 90],
     extrapolate: 'clamp',
   });
 
@@ -327,7 +341,7 @@ export function HoloBadgeModal({
           onPress={onClose}
         />
 
-        {/* Top Minimal Action Bar */}
+        {/* Minimal Close Action */}
         <View style={styles.topBar}>
           <Pressable
             accessibilityRole="button"
@@ -339,11 +353,11 @@ export function HoloBadgeModal({
             style={styles.topCircleBtn}
             hitSlop={10}
           >
-            <Ionicons name="close" size={20} color="#FFFFFF" />
+            <Ionicons name="close" size={20} color="#E5E7EB" />
           </Pressable>
         </View>
 
-        {/* Interactive 3D Holographic Card Stage */}
+        {/* Interactive 3D Matte Obsidian Card Slab */}
         <Animated.View
           {...panResponder.panHandlers}
           style={[
@@ -354,7 +368,7 @@ export function HoloBadgeModal({
                 { perspective: 950 },
                 { translateX },
                 { translateY },
-                { scale: openAnim.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }) },
+                { scale: openAnim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
                 { scale: touchScale },
                 { rotateX: tiltXFromPan },
                 { rotateY: tiltYFromPan },
@@ -364,247 +378,229 @@ export function HoloBadgeModal({
             },
           ]}
         >
-          {/* Prismatic Diffraction Frame */}
-          <LinearGradient
-            colors={[catPrimary, '#7928CA', '#FF0080', '#C7F36B', '#FBBF24', catSecondary]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.prismRim}
-          >
-            <View style={styles.cardInnerShell}>
-              {/* Layer 2: Primary Spectral Diffraction Foil */}
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.holoSpectrumLayer,
-                  {
-                    transform: [
-                      { translateX: holoShiftX },
-                      { translateY: holoShiftY },
-                      { rotate: '-28deg' },
-                    ],
-                  },
+          <View style={styles.cardBody}>
+            {/* Subtle Dark Matte Card Brushed Finish */}
+            <LinearGradient
+              colors={['#15181B', '#0C0E10', '#090A0C']}
+              start={{ x: 0.15, y: 0 }}
+              end={{ x: 0.85, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+
+            {/* Glossy Surface Reflection Sliding Over the Card */}
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.surfaceSheenWrap,
+                {
+                  transform: [
+                    { translateX: surfaceSheenX },
+                    { translateY: surfaceSheenY },
+                    { rotate: '-24deg' },
+                  ],
+                },
+              ]}
+            >
+              <LinearGradient
+                colors={[
+                  'transparent',
+                  'rgba(255, 255, 255, 0.03)',
+                  'rgba(255, 255, 255, 0.09)',
+                  'rgba(255, 255, 255, 0.03)',
+                  'transparent',
                 ]}
-              >
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={StyleSheet.absoluteFill}
+              />
+            </Animated.View>
+
+            {/* FRONT FACE */}
+            <Animated.View
+              pointerEvents={isFlipped ? 'none' : 'auto'}
+              style={[styles.cardFace, { opacity: frontOpacity }]}
+            >
+              {/* Subtle Header */}
+              <View style={styles.faceHeader}>
+                <Text style={styles.eyebrowText}>{badge.category.toUpperCase()}</Text>
+                <View style={styles.verifiedDot} />
+              </View>
+
+              {/* Volume Hologram Recessed Optical Window */}
+              <View style={styles.holoWindow}>
                 <LinearGradient
-                  colors={[
-                    'transparent',
-                    'rgba(0, 245, 255, 0.28)',
-                    'rgba(121, 40, 202, 0.30)',
-                    'rgba(255, 0, 128, 0.24)',
-                    'rgba(199, 243, 107, 0.30)',
-                    'rgba(251, 191, 36, 0.26)',
-                    'transparent',
-                  ]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
+                  colors={['#030804', '#051208', '#020603']}
+                  start={{ x: 0.2, y: 0 }}
+                  end={{ x: 0.8, y: 1 }}
                   style={StyleSheet.absoluteFill}
                 />
-              </Animated.View>
 
-              {/* Layer 3: Cross-Angle Interference Foil Wave */}
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.holoCrossLayer,
-                  {
-                    transform: [{ translateX: counterShiftX }, { rotate: '22deg' }],
-                  },
-                ]}
-              >
-                <LinearGradient
-                  colors={[
-                    'transparent',
-                    'rgba(199, 243, 107, 0.16)',
-                    'rgba(0, 245, 255, 0.22)',
-                    'rgba(168, 85, 247, 0.20)',
-                    'transparent',
-                  ]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={StyleSheet.absoluteFill}
-                />
-              </Animated.View>
-
-              {/* Layer 4: Sparkle Facets (holospot-style diffraction glints) */}
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  StyleSheet.absoluteFill,
-                  {
-                    transform: [
-                      { translateX: emblemParallaxX },
-                      { translateY: emblemParallaxY },
-                    ],
-                  },
-                ]}
-              >
-                {SPARKLE_POSITIONS.map((sp, idx) => (
-                  <View
-                    key={idx}
-                    style={[
-                      styles.sparkleDot,
-                      {
-                        top: sp.top as any,
-                        left: sp.left as any,
-                        width: sp.size,
-                        height: sp.size,
-                        backgroundColor: idx % 2 === 0 ? '#FFFFFF' : catPrimary,
-                        opacity: 0.45 + (idx % 3) * 0.18,
-                      },
-                    ]}
-                  />
-                ))}
-              </Animated.View>
-
-              {/* Layer 5: Specular Glare Spotlight */}
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.glareSpotlight,
-                  {
-                    transform: [{ translateX: glareX }, { translateY: glareY }],
-                  },
-                ]}
-              >
-                <LinearGradient
-                  colors={[
-                    'transparent',
-                    'rgba(255, 255, 255, 0.06)',
-                    'rgba(255, 255, 255, 0.24)',
-                    'rgba(255, 255, 255, 0.06)',
-                    'transparent',
-                  ]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={StyleSheet.absoluteFill}
-                />
-              </Animated.View>
-
-              {/* FRONT FACE */}
-              <Animated.View
-                pointerEvents={isFlipped ? 'none' : 'auto'}
-                style={[styles.cardFace, { opacity: frontOpacity }]}
-              >
-                {/* Header Row: Category + Verified Stamp */}
-                <View style={styles.faceHeader}>
-                  <View
-                    style={[
-                      styles.categoryBadge,
-                      {
-                        borderColor: catPrimary,
-                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.categoryText, { color: catPrimary }]}>
-                      {badge.category.toUpperCase()}
-                    </Text>
-                  </View>
-                  <Ionicons name="checkmark-circle" size={18} color={catSecondary} />
-                </View>
-
-                {/* Parallax Raised Emblem Medallion */}
+                {/* Recessed Security Matrix Grid */}
                 <Animated.View
+                  pointerEvents="none"
                   style={[
-                    styles.emblemStage,
+                    styles.matrixLayer,
                     {
-                      transform: [
-                        { translateX: emblemParallaxX },
-                        { translateY: emblemParallaxY },
-                      ],
+                      opacity: beamOpacity,
+                      transform: [{ translateX: matrixShiftX }, { translateY: matrixShiftY }],
+                    },
+                  ]}
+                >
+                  {GRID_ROWS.map((row) => (
+                    <View key={row} style={styles.matrixRow}>
+                      {GRID_COLS.map((col) => (
+                        <View key={col} style={styles.matrixTile} />
+                      ))}
+                    </View>
+                  ))}
+                </Animated.View>
+
+                {/* Upper Reference Amber-Gold Diffraction Flare (Images 7 & 8) */}
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.amberFlareLayer,
+                    {
+                      opacity: flareOpacity,
+                      transform: [{ translateX: deepSubjectX }, { translateY: deepSubjectY }],
                     },
                   ]}
                 >
                   <LinearGradient
-                    colors={[catPrimary, catSecondary]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={styles.emblemOuterRing}
-                  >
-                    <View style={styles.emblemInnerCore}>
-                      <Ionicons
-                        name={badge.icon as any}
-                        size={54}
-                        color={catPrimary}
-                      />
-                    </View>
-                  </LinearGradient>
+                    colors={['transparent', HOLO_AMBER_FLARE, 'rgba(205, 132, 24, 0.08)', 'transparent']}
+                    locations={[0, 0.35, 0.58, 1]}
+                    start={{ x: 0.1, y: 0.1 }}
+                    end={{ x: 0.9, y: 0.9 }}
+                    style={StyleSheet.absoluteFill}
+                  />
                 </Animated.View>
 
-                {/* Badge Title & Description */}
-                <View style={styles.titleBlock}>
-                  <Text style={styles.cardTitle}>{badge.title.toUpperCase()}</Text>
-                  <Text style={styles.cardDesc} numberOfLines={3}>
-                    {badge.description}
+                {/* Volumetric Depth Layer 1: Deep Laser Shadow */}
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.subjectLayer,
+                    {
+                      opacity: Animated.multiply(beamOpacity, 0.32),
+                      transform: [
+                        { translateX: deepSubjectX },
+                        { translateY: deepSubjectY },
+                        { scale: 1.07 },
+                      ],
+                    },
+                  ]}
+                >
+                  <Ionicons name={badge.icon as any} size={114} color={HOLO_GREEN_DEEP} />
+                </Animated.View>
+
+                {/* Volumetric Depth Layer 2: Luminous Emerald Core */}
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.subjectLayer,
+                    styles.subjectGlow,
+                    {
+                      opacity: beamOpacity,
+                      transform: [{ translateX: midSubjectX }, { translateY: midSubjectY }],
+                    },
+                  ]}
+                >
+                  <Ionicons name={badge.icon as any} size={110} color={HOLO_GREEN_MID} />
+                </Animated.View>
+
+                {/* Volumetric Depth Layer 3: Sharp Near-Surface Highlight */}
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.subjectLayer,
+                    {
+                      opacity: Animated.multiply(beamOpacity, 0.92),
+                      transform: [{ translateX: surfaceSubjectX }, { translateY: surfaceSubjectY }],
+                    },
+                  ]}
+                >
+                  <Ionicons name={badge.icon as any} size={108} color={HOLO_GREEN_CORE} />
+                </Animated.View>
+
+                {/* Window Edge Vignette */}
+                <LinearGradient
+                  pointerEvents="none"
+                  colors={['rgba(4,6,5,0.65)', 'transparent', 'transparent', 'rgba(4,6,5,0.75)']}
+                  locations={[0, 0.18, 0.82, 1]}
+                  style={StyleSheet.absoluteFill}
+                />
+              </View>
+
+              {/* Engraved Card Typography */}
+              <View style={styles.titleBlock}>
+                <Text style={styles.cardTitle}>{badge.title}</Text>
+                <Text style={styles.cardDesc} numberOfLines={2}>
+                  {badge.description}
+                </Text>
+              </View>
+
+              {/* Minimal Hairline Footer */}
+              <View style={styles.faceFooter}>
+                <Text style={styles.footerMeta}>{unlockDateLabel}</Text>
+                <Text style={styles.footerBrand}>GHOSTRUN</Text>
+              </View>
+            </Animated.View>
+
+            {/* BACK FACE */}
+            <Animated.View
+              pointerEvents={isFlipped ? 'auto' : 'none'}
+              style={[
+                styles.cardFace,
+                styles.cardBackFace,
+                {
+                  opacity: backOpacity,
+                  transform: [{ rotateY: '180deg' }],
+                },
+              ]}
+            >
+              <View style={styles.faceHeader}>
+                <Text style={styles.eyebrowText}>VOLUME HOLOGRAM</Text>
+                <Ionicons name="shield-checkmark-outline" size={16} color={HOLO_GREEN_MID} />
+              </View>
+
+              <View style={styles.backSpecList}>
+                <View style={styles.backSpecRow}>
+                  <Text style={styles.backSpecLabel}>BADGE</Text>
+                  <Text style={styles.backSpecValue}>{badge.title}</Text>
+                </View>
+                <View style={styles.backSpecRow}>
+                  <Text style={styles.backSpecLabel}>CATEGORY</Text>
+                  <Text style={styles.backSpecValue}>{badge.category.toUpperCase()}</Text>
+                </View>
+                <View style={styles.backSpecRow}>
+                  <Text style={styles.backSpecLabel}>UNLOCKED</Text>
+                  <Text style={styles.backSpecValue}>{unlockDateLabel}</Text>
+                </View>
+                {Boolean(operativeTag) && (
+                  <View style={styles.backSpecRow}>
+                    <Text style={styles.backSpecLabel}>OPERATIVE</Text>
+                    <Text style={styles.backSpecValue}>{operativeTag}</Text>
+                  </View>
+                )}
+                <View style={styles.backSpecRow}>
+                  <Text style={styles.backSpecLabel}>ID</Text>
+                  <Text style={[styles.backSpecValue, { color: HOLO_GREEN_CORE }]}>
+                    {badge.id.toUpperCase()}
                   </Text>
                 </View>
+              </View>
 
-                {/* Footer Verification Strip */}
-                <View style={styles.faceFooter}>
-                  <Text style={styles.footerMeta}>{unlockDateLabel}</Text>
-                  <Text style={[styles.footerBrand, { color: catPrimary }]}>GHOSTRUN</Text>
-                </View>
-              </Animated.View>
-
-              {/* BACK FACE (Rotated 180deg inside frame so text reads forwards when card flips) */}
-              <Animated.View
-                pointerEvents={isFlipped ? 'auto' : 'none'}
-                style={[
-                  styles.cardFace,
-                  styles.cardBackFace,
-                  {
-                    opacity: backOpacity,
-                    transform: [{ rotateY: '180deg' }],
-                  },
-                ]}
-              >
-                <View style={styles.faceHeader}>
-                  <Text style={[styles.categoryText, { color: catPrimary }]}>
-                    GHOSTRUN // HOLO
-                  </Text>
-                  <Ionicons name="shield-checkmark" size={18} color={catSecondary} />
-                </View>
-
-                <View style={styles.backSpecList}>
-                  <View style={styles.backSpecRow}>
-                    <Text style={styles.backSpecLabel}>BADGE</Text>
-                    <Text style={styles.backSpecValue}>{badge.title}</Text>
-                  </View>
-                  <View style={styles.backSpecRow}>
-                    <Text style={styles.backSpecLabel}>CATEGORY</Text>
-                    <Text style={styles.backSpecValue}>{badge.category.toUpperCase()}</Text>
-                  </View>
-                  <View style={styles.backSpecRow}>
-                    <Text style={styles.backSpecLabel}>UNLOCKED</Text>
-                    <Text style={styles.backSpecValue}>{unlockDateLabel}</Text>
-                  </View>
-                  {Boolean(operativeTag) && (
-                    <View style={styles.backSpecRow}>
-                      <Text style={styles.backSpecLabel}>OPERATIVE</Text>
-                      <Text style={styles.backSpecValue}>{operativeTag}</Text>
-                    </View>
-                  )}
-                  <View style={styles.backSpecRow}>
-                    <Text style={styles.backSpecLabel}>ID</Text>
-                    <Text style={[styles.backSpecValue, { color: catPrimary }]}>
-                      {badge.id.toUpperCase()}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.faceFooter}>
-                  <Text style={styles.footerMeta}>VERIFIED RECORD</Text>
-                  <Text style={[styles.footerBrand, { color: catSecondary }]}>PRISM FOIL</Text>
-                </View>
-              </Animated.View>
-            </View>
-          </LinearGradient>
+              <View style={styles.faceFooter}>
+                <Text style={styles.footerMeta}>REFLECTION FILM</Text>
+                <Text style={styles.footerBrand}>GHOSTRUN</Text>
+              </View>
+            </Animated.View>
+          </View>
         </Animated.View>
 
-        {/* Bottom Interactive Controls */}
+        {/* Bottom Controls */}
         <View style={styles.controlsBar}>
-          <Text style={styles.hintText}>Drag to tilt in 3D</Text>
+          <Text style={styles.hintText}>Drag to tilt & shift angle</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Flip badge card"
@@ -614,7 +610,7 @@ export function HoloBadgeModal({
               pressed && { opacity: 0.78, transform: [{ scale: 0.96 }] },
             ]}
           >
-            <Ionicons name="sync-outline" size={16} color="#FFFFFF" />
+            <Ionicons name="sync-outline" size={15} color="#E5E7EB" />
             <Text style={styles.flipBtnText}>{isFlipped ? 'Front' : 'Flip'}</Text>
           </Pressable>
         </View>
@@ -626,7 +622,7 @@ export function HoloBadgeModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(5, 7, 13, 0.90)',
+    backgroundColor: 'rgba(4, 6, 8, 0.92)',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
@@ -637,60 +633,39 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   topCircleBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.10)',
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.16)',
+    borderColor: 'rgba(255, 255, 255, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   cardStage: {
-    width: CARD_WIDTH + 6,
-    height: CARD_HEIGHT + 6,
-    shadowColor: '#00F5FF',
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.28,
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 18 },
+    shadowOpacity: 0.65,
     shadowRadius: 28,
-    elevation: 18,
+    elevation: 20,
   },
-  prismRim: {
+  cardBody: {
     flex: 1,
-    borderRadius: 26,
-    padding: 3,
-  },
-  cardInnerShell: {
-    flex: 1,
-    borderRadius: 23,
-    backgroundColor: '#0A0D16',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
     overflow: 'hidden',
+    backgroundColor: '#0B0D0F',
   },
-  holoSpectrumLayer: {
+  surfaceSheenWrap: {
     position: 'absolute',
     width: CARD_WIDTH * 2.2,
     height: CARD_HEIGHT * 2.2,
     top: -CARD_HEIGHT * 0.6,
     left: -CARD_WIDTH * 0.6,
-  },
-  holoCrossLayer: {
-    position: 'absolute',
-    width: CARD_WIDTH * 2.4,
-    height: CARD_HEIGHT * 2.4,
-    top: -CARD_HEIGHT * 0.7,
-    left: -CARD_WIDTH * 0.7,
-  },
-  sparkleDot: {
-    position: 'absolute',
-    borderRadius: 999,
-    transform: [{ rotate: '45deg' }],
-  },
-  glareSpotlight: {
-    position: 'absolute',
-    width: CARD_WIDTH * 2.2,
-    height: CARD_HEIGHT * 2.2,
-    top: -CARD_HEIGHT * 0.6,
-    left: -CARD_WIDTH * 0.6,
+    zIndex: 10,
   },
   cardFace: {
     position: 'absolute',
@@ -698,105 +673,135 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    padding: 20,
+    padding: 18,
     justifyContent: 'space-between',
   },
   cardBackFace: {
-    backgroundColor: 'rgba(8, 11, 20, 0.72)',
+    backgroundColor: '#0B0D0F',
   },
   faceHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  categoryBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  categoryText: {
+  eyebrowText: {
     fontFamily: 'Archivo-Bold',
     fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.2,
+    fontWeight: '700',
+    letterSpacing: 1.6,
+    color: 'rgba(229, 231, 235, 0.52)',
   },
-  emblemStage: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 8,
-  },
-  emblemOuterRing: {
-    width: 124,
-    height: 124,
-    borderRadius: 62,
-    padding: 2.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#FFFFFF',
+  verifiedDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: HOLO_GREEN_MID,
+    shadowColor: HOLO_GREEN_CORE,
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
+    shadowOpacity: 0.9,
+    shadowRadius: 6,
   },
-  emblemInnerCore: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 60,
-    backgroundColor: 'rgba(11, 15, 26, 0.92)',
+  holoWindow: {
+    height: Math.round(CARD_HEIGHT * 0.56),
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(37, 244, 110, 0.16)',
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#030804',
+  },
+  matrixLayer: {
+    position: 'absolute',
+    width: '130%',
+    height: '130%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  matrixRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  matrixTile: {
+    width: 14,
+    height: 14,
+    borderRadius: 2,
+    backgroundColor: 'rgba(16, 201, 82, 0.08)',
+    borderWidth: 0.5,
+    borderColor: 'rgba(37, 244, 110, 0.07)',
+  },
+  amberFlareLayer: {
+    position: 'absolute',
+    width: '160%',
+    height: '160%',
+    top: '-30%',
+    left: '-30%',
+    transform: [{ rotate: '-18deg' }],
+  },
+  subjectLayer: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  subjectGlow: {
+    shadowColor: HOLO_GREEN_CORE,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.85,
+    shadowRadius: 22,
   },
   titleBlock: {
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
+    paddingHorizontal: 6,
   },
   cardTitle: {
-    fontFamily: 'Archivo-Black',
-    fontSize: 19,
-    fontWeight: '900',
-    letterSpacing: 0.6,
-    color: '#FFFFFF',
+    fontFamily: 'Archivo-Bold',
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+    color: '#F3F4F6',
     textAlign: 'center',
   },
   cardDesc: {
     fontFamily: 'SegoeUI-Regular',
     fontSize: 12,
-    lineHeight: 17,
-    color: 'rgba(255, 255, 255, 0.78)',
+    lineHeight: 16,
+    color: 'rgba(229, 231, 235, 0.58)',
     textAlign: 'center',
-    paddingHorizontal: 6,
   },
   faceFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 12,
+    paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.12)',
+    borderTopColor: 'rgba(255, 255, 255, 0.08)',
   },
   footerMeta: {
     fontFamily: 'Archivo-Bold',
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.8,
-    color: 'rgba(255, 255, 255, 0.60)',
+    color: 'rgba(229, 231, 235, 0.45)',
   },
   footerBrand: {
-    fontFamily: 'Archivo-Black',
-    fontSize: 11,
-    fontWeight: '900',
+    fontFamily: 'Archivo-Bold',
+    fontSize: 10,
+    fontWeight: '800',
     letterSpacing: 1.4,
+    color: 'rgba(37, 244, 110, 0.72)',
   },
   backSpecList: {
     gap: 14,
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
   },
   backSpecRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
+    borderBottomColor: 'rgba(255, 255, 255, 0.07)',
     paddingBottom: 8,
   },
   backSpecLabel: {
@@ -804,39 +809,39 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 1,
-    color: 'rgba(255, 255, 255, 0.52)',
+    color: 'rgba(229, 231, 235, 0.46)',
   },
   backSpecValue: {
     fontFamily: 'Archivo-Bold',
     fontSize: 12,
-    fontWeight: '800',
-    color: '#FFFFFF',
+    fontWeight: '700',
+    color: '#F3F4F6',
   },
   controlsBar: {
     alignItems: 'center',
-    gap: 12,
-    paddingBottom: 8,
+    gap: 10,
+    paddingBottom: 6,
   },
   hintText: {
     fontFamily: 'SegoeUI-Regular',
     fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.64)',
+    color: 'rgba(229, 231, 235, 0.48)',
   },
   flipBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
     borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.20)',
+    borderColor: 'rgba(255, 255, 255, 0.14)',
   },
   flipBtnText: {
     fontFamily: 'Archivo-Bold',
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#E5E7EB',
   },
 });
