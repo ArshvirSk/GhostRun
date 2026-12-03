@@ -300,25 +300,6 @@ export function PlayContent() {
             >
               <Ionicons name="shield-checkmark-outline" size={19} color={colors.accent || '#F59E0B'} />
             </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Leaderboard"
-              onPress={() => {
-                triggerHaptic('buttonTap');
-                router.push('/leaderboard' as any);
-              }}
-              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-              style={[
-                styles.headerIconButton,
-                {
-                  backgroundColor: isDark ? colors.surfaceElevated : colors.surface,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Ionicons name="trophy-outline" size={19} color={colors.accent || '#F59E0B'} />
-            </Pressable>
           </View>
         </View>
 
@@ -835,19 +816,19 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   logo: {
-    width: 22,
-    height: 22,
+    width: 24,
+    height: 24,
   },
   brandTitle: {
     fontFamily: 'Archivo-Black',
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '900',
-    letterSpacing: 1.5,
+    letterSpacing: 1.8,
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 8,
   },
   headerIconButton: {
     width: 40,
