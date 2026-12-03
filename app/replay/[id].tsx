@@ -1489,7 +1489,7 @@ export default function ReplayScreen() {
               />
             ) : (
               <Text variant="caption" color={colors.textMuted} style={{ marginVertical: spacing.sm }}>
-                This operation concluded without recorded trajectory timestamps.
+                No replay timeline recorded.
               </Text>
             )}
           </View>

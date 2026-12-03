@@ -1087,7 +1087,7 @@ export function YouContent() {
               No Matches Yet
             </Text>
             <Text style={[styles.emptySubtitle, { color: colors.textMuted }]}>
-              No matches played yet. Host a game or join with a code to start playing.
+              Host a game or join with a code to start.
             </Text>
             <Button
               title="Host a Game"
@@ -1118,7 +1118,7 @@ export function YouContent() {
                       {item.mode_id.replace(/_/g, ' ').toUpperCase()}
                     </Text>
                     <Text style={[styles.historyMeta, { color: colors.textMuted }]}>
-                      ROLE: {item.team.toUpperCase()} ·{' '}
+                      {item.team.toUpperCase()} ·{' '}
                       {new Date(item.created_at).toLocaleDateString()}
                     </Text>
                   </View>

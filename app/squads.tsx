@@ -268,7 +268,7 @@ export default function SquadsScreen() {
                   marginBottom: spacing.md,
                 }}
               >
-                You aren't in any crews yet. Create a crew or enter an invite code to join friends.
+                Create a crew or join with a code.
               </Text>
               <View style={styles.emptyActionRow}>
                 <Button

@@ -403,7 +403,7 @@ export function ModesContent() {
                         marginLeft: 4,
                       }}
                     >
-                      Available in: {supportedModeNames}
+                      In: {supportedModeNames}
                       {moreCount}
                     </Text>
                   </View>
@@ -428,7 +428,7 @@ export function ModesContent() {
               </Text>
             </View>
             <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
-              Optional hidden roles assigned to individual players.
+              Hidden roles assigned to players
             </Text>
           </View>
 
@@ -506,7 +506,7 @@ export function ModesContent() {
                         marginLeft: 4,
                       }}
                     >
-                      Available in: {supportedModeNames}
+                      In: {supportedModeNames}
                       {moreCount}
                     </Text>
                   </View>

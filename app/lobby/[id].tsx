@@ -1372,7 +1372,7 @@ export default function LobbyScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.ruleTitle}>Head Start</Text>
                     <Text style={styles.ruleSubtext}>
-                      {((state.game.mode_params as any)?.head_start_seconds || 90)}s countdown for Runners to scatter before Hunters release
+                      {((state.game.mode_params as any)?.head_start_seconds || 90)}s head start before hunters release
                     </Text>
                   </View>
                 </View>
@@ -1385,7 +1385,7 @@ export default function LobbyScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.ruleTitle}>Location Pings</Text>
                     <Text style={styles.ruleSubtext}>
-                      Shares a brief runner ping every {((state.game.mode_params as any)?.ping_interval_seconds || 45)}s (shown for {((state.game.mode_params as any)?.ping_duration_seconds || 10)}s).
+                      Every {((state.game.mode_params as any)?.ping_interval_seconds || 45)}s (shown {((state.game.mode_params as any)?.ping_duration_seconds || 10)}s)
                     </Text>
                   </View>
                 </View>
@@ -1396,11 +1396,11 @@ export default function LobbyScreen() {
                     <Ionicons name="locate-outline" size={18} color="#A1A1AA" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.ruleTitle}>Victory Conditions</Text>
+                    <Text style={styles.ruleTitle}>Goal</Text>
                     <Text style={styles.ruleSubtext}>
                       {state.game.mode_id === 'jailbreak'
-                        ? 'Runners win by freeing captured teammates and evading capture. Hunters win by securing all Runners in the jail facility.'
-                        : 'Runners win by reaching the secret extraction point undetected. Hunters win if all Runners are tagged, or time expires.'}
+                        ? 'Runners free teammates; Hunters jail all runners.'
+                        : 'Runners reach extraction or survive; Hunters tag all.'}
                     </Text>
                   </View>
                 </View>
@@ -1411,10 +1411,10 @@ export default function LobbyScreen() {
             <View style={[styles.safetyCard, { backgroundColor: 'rgba(239, 68, 68, 0.08)', borderColor: 'rgba(239, 68, 68, 0.3)' }]}>
               <View style={styles.safetyHeader}>
                 <Ionicons name="warning-outline" size={15} color="#F87171" style={{ marginRight: 6 }} />
-                <Text style={styles.safetyTitle}>SAFETY & FAIR PLAY</Text>
+                <Text style={styles.safetyTitle}>SAFETY</Text>
               </View>
               <Text style={styles.safetyBody}>
-                Play in pedestrian-friendly public spaces only. Respect private property. Check the SOS button in active game HUD for emergencies.
+                Play in public areas, watch traffic, and use SOS for emergencies.
               </Text>
             </View>
 
@@ -1944,10 +1944,11 @@ function PlayerRow({
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Chip
-            label={player.is_ready ? 'READY' : 'PREPARING'}
-            variant={player.is_ready ? 'accent' : 'muted'}
-            size="sm"
+          <Ionicons
+            name={player.is_ready ? 'checkmark-circle' : 'time-outline'}
+            size={20}
+            color={player.is_ready ? colors.accent : colors.textMuted}
+            accessibilityLabel={player.is_ready ? `${player.display_name} is ready` : `${player.display_name} not ready`}
           />
         </View>
       </Pressable>

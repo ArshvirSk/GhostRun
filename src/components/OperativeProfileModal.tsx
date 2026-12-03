@@ -341,7 +341,7 @@ export function OperativeProfileModal({
               >
                 <Ionicons name="shield-half-outline" size={44} color={colors.textMuted} />
                 <Text style={[styles.redactedSub, { color: colors.textMuted, marginTop: 12 }]}>
-                  This player has a private profile. Match history, points, and stats are only visible to friends.
+                  Private profile · friends only.
                 </Text>
               </View>
 

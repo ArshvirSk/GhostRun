@@ -126,11 +126,10 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                 Gold Radar Event
               </Text>
               <Text style={[styles.heroSubtitle, { color: colors.textMuted }]}>
-                Season 1 Founding Player perk (14-day launch window). Activate once for free to unlock the gold map pulse style and experimental game modifiers.
+                Free Season 1 pass · 14-day window.
               </Text>
             </View>
 
-            {/* Tactical Cyber Dossier Card (Original GhostRun ID with [CP] Badge) */}
             <View
               style={[
                 styles.dossierCard,
@@ -140,32 +139,6 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                 },
               ]}
             >
-              {/* Dossier Header - Zero Overflow */}
-              <View style={styles.dossierHeader}>
-                <View style={styles.dossierHeaderLeft}>
-                  <Ionicons name="shield-checkmark" size={14} color={TACTICAL_GOLD.primary} />
-                  <Text style={[styles.dossierOrgText, { color: TACTICAL_GOLD.primary }]}>
-                    GHOSTRUN CORPS
-                  </Text>
-                </View>
-
-                {/* Tactical 2-Letter Gold [CP] Badge */}
-                <View
-                  style={[
-                    styles.cpTagBox,
-                    {
-                      borderColor: TACTICAL_GOLD.primary,
-                      backgroundColor: TACTICAL_GOLD.bgMedium,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.cpTagText, { color: TACTICAL_GOLD.primary }]}>
-                    CP
-                  </Text>
-                </View>
-              </View>
-
-              {/* Operative Identity Row */}
               <View style={styles.dossierIdentityRow}>
                 <View style={[styles.operativeAvatar, { backgroundColor: signatureColor }]}>
                   <Text style={styles.operativeAvatarText}>{initial}</Text>
@@ -177,7 +150,6 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                     <Text style={[styles.dossierCodename, { color: colors.text }]} numberOfLines={1}>
                       @{displayName.toUpperCase()}
                     </Text>
-                    {/* Inline [CP] Tag */}
                     <View
                       style={[
                         styles.inlineCpBadge,
@@ -194,12 +166,12 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                   </View>
 
                   <Text style={[styles.dossierSerial, { color: colors.textMuted }]}>
-                    FOUNDING PASS #{serialNumber}
+                    PASS #{serialNumber}
                   </Text>
                 </View>
               </View>
 
-              {/* Truly Golden Radar Scope Simulation Graphic */}
+              {/* Gold Radar Scope Preview */}
               <View
                 style={[
                   styles.radarScopeBox,
@@ -210,7 +182,6 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                 ]}
               >
                 <View style={styles.radarVisualRow}>
-                  {/* Concentric Golden Radar Wave Graphic */}
                   <View style={styles.radarWavesContainer}>
                     <View style={[styles.radarCircleOuter, { borderColor: TACTICAL_GOLD.glow }]} />
                     <View style={[styles.radarCircleMid, { borderColor: TACTICAL_GOLD.primary }]} />
@@ -224,9 +195,6 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                         Gold Map Pulse
                       </Text>
                     </View>
-                    <Text style={[styles.radarStatusSub, { color: colors.textMuted }]}>
-                      Adds a custom gold ring pulse to your ping on the map.
-                    </Text>
                   </View>
                 </View>
               </View>
@@ -256,7 +224,7 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                     Gold Ping Pulse
                   </Text>
                   <Text style={[styles.perkDescription, { color: colors.textMuted }]}>
-                    Your location pulses with a gold ripple on the live map.
+                    Custom map ring
                   </Text>
                 </View>
               </View>
@@ -276,10 +244,10 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                 </View>
                 <View style={styles.perkTextCol}>
                   <Text style={[styles.perkTitle, { color: colors.text }]}>
-                    Bonus Game Modifiers
+                    Bonus Modifiers
                   </Text>
                   <Text style={[styles.perkDescription, { color: colors.textMuted }]}>
-                    Host games with extra modifiers like Sprint Boost, EMPs, and Decoys.
+                    Sprint, EMP &amp; Decoys
                   </Text>
                 </View>
               </View>
@@ -299,10 +267,10 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                 </View>
                 <View style={styles.perkTextCol}>
                   <Text style={[styles.perkTitle, { color: colors.text }]}>
-                    Large Private Lobbies
+                    20-Player Lobbies
                   </Text>
                   <Text style={[styles.perkDescription, { color: colors.textMuted }]}>
-                    Host custom play areas for up to 20 players anytime.
+                    Custom play areas
                   </Text>
                 </View>
               </View>

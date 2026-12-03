@@ -1651,7 +1651,7 @@ export function GameShell({ gameId }: GameShellProps) {
                 fontSize: 14,
               }}
             >
-              Hunters are held at spawn until timer expires. Break line of sight immediately and advance toward your mission objectives.
+              Hunters held at spawn until timer ends.
             </Text>
           </View>
 
@@ -1872,20 +1872,20 @@ export function GameShell({ gameId }: GameShellProps) {
         <View style={styles.pinpointResultBackdrop}>
           <View style={styles.pinpointResultCard}>
             <Text style={styles.pinpointResultSub}>
-              ROUND {pinpointLastResult.roundNumber} COMPLETE · {pinpointLastResult.title.toUpperCase()}
+              Round {pinpointLastResult.roundNumber} · {pinpointLastResult.title}
             </Text>
             <Text style={styles.pinpointResultScore}>
               +{pinpointLastResult.breakdown.totalScore} PTS
             </Text>
             <View style={styles.pinpointResultMetrics}>
               <Text style={styles.pinpointResultMetricText}>
-                DISTANCE OFF: {pinpointLastResult.breakdown.distanceErrorM.toFixed(1)}m
+                Dist: {pinpointLastResult.breakdown.distanceErrorM.toFixed(1)}m
               </Text>
               <Text style={styles.pinpointResultMetricText}>
-                ANGLE OFF: {pinpointLastResult.breakdown.headingErrorDeg.toFixed(1)}°
+                Angle: {pinpointLastResult.breakdown.headingErrorDeg.toFixed(1)}°
               </Text>
               <Text style={styles.pinpointResultMetricText}>
-                BONUS: {pinpointLastResult.breakdown.clueMultiplier.toFixed(1)}x
+                Bonus: {pinpointLastResult.breakdown.clueMultiplier.toFixed(1)}x
               </Text>
             </View>
             <Pressable

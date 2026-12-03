@@ -188,7 +188,7 @@ export function OperativeBeaconScannerModal({
             <MaterialCommunityIcons name="camera-off-outline" size={54} color={colors.danger} />
             <Text style={styles.permissionTitle}>Camera Access Required</Text>
             <Text style={styles.permissionDesc}>
-              GhostRun needs camera access to scan a friend's QR code.
+              Camera needed to scan friend QR.
             </Text>
             <Button
               title="Grant Camera Access"

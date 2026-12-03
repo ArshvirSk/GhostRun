@@ -13,8 +13,9 @@ import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../ui/Text';
 import { Button } from '../ui/Button';
 import { generateQrBmpDataUrl } from '../lib/qrCache';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { triggerHaptic } from '../motion/haptics';
-import { useDialogModalAnimation } from '../motion';
+import { useSheetModalAnimation } from '../motion';
 
 interface OperativeBeaconModalProps {
   visible: boolean;
@@ -33,8 +34,11 @@ export function OperativeBeaconModal({
   userId,
   avatarColor,
 }: OperativeBeaconModalProps) {
+  const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
-  const { mounted, fadeAnim, scaleAnim, handleClose } = useDialogModalAnimation(visible, onClose);
+  const { mounted, fadeAnim, slideAnim, handleClose } = useSheetModalAnimation(visible, onClose, {
+    slideDistance: 420,
+  });
 
   const beaconPayload = useMemo(() => {
     const identifier = handle ? `@${handle}` : userId;
@@ -68,6 +72,7 @@ export function OperativeBeaconModal({
     <Modal
       visible={mounted}
       transparent
+      statusBarTranslucent
       animationType="none"
       onRequestClose={handleClose}
     >
@@ -75,25 +80,27 @@ export function OperativeBeaconModal({
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: 'rgba(0, 0, 0, 0.75)', opacity: fadeAnim },
+            { backgroundColor: 'rgba(0, 0, 0, 0.72)', opacity: fadeAnim },
           ]}
-        />
-        <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+        >
+          <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+        </Animated.View>
         <Animated.View
           style={[
             styles.dialog,
             {
               backgroundColor: isDark ? '#121216' : '#FFFFFF',
               borderColor: colors.borderDark || colors.border,
-              opacity: fadeAnim,
-              transform: [{ scale: scaleAnim }],
+              paddingBottom: Math.max(insets.bottom, 16) + 12,
+              transform: [{ translateY: slideAnim }],
             },
           ]}
         >
+          <View style={[styles.grabHandle, { backgroundColor: colors.borderDark || colors.border }]} />
           {/* Top Bar with Close button */}
           <View style={styles.topBar}>
             <View style={styles.headerLeft}>
-              <Text style={[styles.headerTitle, { color: colors.text }]}>FRIEND QR CODE</Text>
+              <Text style={[styles.headerTitle, { color: colors.text }]}>Friend QR Code</Text>
             </View>
             <Pressable
               accessibilityRole="button"
@@ -157,7 +164,7 @@ export function OperativeBeaconModal({
 
           {/* Subtitle / Instructions */}
           <Text style={[styles.instructions, { color: colors.textMuted }]}>
-            Have your friend scan this QR code with GhostRun to add you instantly.
+            Friend scans to add you.
           </Text>
 
           {/* Share Action Button */}
@@ -180,22 +187,25 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'transparent',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
+    justifyContent: 'flex-end',
   },
   dialog: {
     width: '100%',
-    maxWidth: 380,
-    borderRadius: 24,
-    borderWidth: 1,
-    padding: 20,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    paddingHorizontal: 20,
+    paddingTop: 10,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.5,
-    shadowRadius: 20,
-    elevation: 12,
+  },
+  grabHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 12,
   },
   topBar: {
     width: '100%',

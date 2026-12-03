@@ -143,14 +143,8 @@ export default function PreflightScreen() {
 
         <View style={styles.headerTitleCol}>
           <Text variant="title" style={[styles.headerTitle, { color: colors.text }]}>
-            Permissions & Audio
+            Setup Check
           </Text>
-          <View style={styles.statusRow}>
-            <View style={[styles.pulseDot, { backgroundColor: result.canProceed ? colors.primary : colors.danger }]} />
-            <Text style={[styles.statusTagText, { color: result.canProceed ? colors.primary : colors.danger }]}>
-              {result.canProceed ? 'Ready to Play' : 'Location Needed'}
-            </Text>
-          </View>
         </View>
 
         <Pressable
@@ -225,8 +219,6 @@ export default function PreflightScreen() {
               <View key={item.id}>
                 {index > 0 && <View style={[styles.itemDivider, { backgroundColor: colors.borderDark }]} />}
                 <View style={styles.checkItemRow}>
-                  <Ionicons name={badge.icon} size={20} color={badge.color} style={styles.itemIcon} />
-
                   <View style={styles.itemTextCol}>
                     <Text variant="title" style={[styles.itemTitle, { color: colors.text }]}>
                       {item.title}
@@ -236,11 +228,7 @@ export default function PreflightScreen() {
                     </Text>
                   </View>
 
-                  <View style={[styles.statusPill, { backgroundColor: `${badge.color}15`, borderColor: badge.color }]}>
-                    <Text style={[styles.statusPillText, { color: badge.color }]}>
-                      {badge.label}
-                    </Text>
-                  </View>
+                  <Ionicons name={badge.icon} size={22} color={badge.color} accessibilityLabel={badge.label} />
                 </View>
               </View>
             );

@@ -1,8 +1,9 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { triggerHaptic } from '../motion/haptics';
-import { useDialogModalAnimation } from '../motion';
+import { useSheetModalAnimation } from '../motion';
 
 interface LobbyPrivacyModalProps {
   visible: boolean;
@@ -17,11 +18,15 @@ export function LobbyPrivacyModal({
   onSelectOption,
   onClose,
 }: LobbyPrivacyModalProps) {
-  const { mounted, fadeAnim, scaleAnim, handleClose } = useDialogModalAnimation(visible, onClose);
+  const insets = useSafeAreaInsets();
+  const { mounted, fadeAnim, slideAnim, handleClose } = useSheetModalAnimation(visible, onClose, {
+    slideDistance: 360,
+  });
 
   return (
     <Modal
       transparent
+      statusBarTranslucent
       animationType="none"
       visible={mounted}
       onRequestClose={handleClose}
@@ -30,16 +35,21 @@ export function LobbyPrivacyModal({
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: 'rgba(5, 7, 10, 0.82)', opacity: fadeAnim },
+            { backgroundColor: 'rgba(5, 7, 10, 0.72)', opacity: fadeAnim },
           ]}
-        />
-        <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+        >
+          <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+        </Animated.View>
         <Animated.View
           style={[
             styles.dialogCard,
-            { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
+            {
+              paddingBottom: Math.max(insets.bottom, 16) + 12,
+              transform: [{ translateY: slideAnim }],
+            },
           ]}
         >
+          <View style={styles.grabHandle} />
           {/* Title & Close */}
           <View style={styles.topRow}>
             <Text style={[styles.title, { marginBottom: 0 }]}>Replay Privacy</Text>
@@ -56,8 +66,8 @@ export function LobbyPrivacyModal({
             </Pressable>
           </View>
 
-          <Text style={[styles.description, { marginTop: 10 }]}>
-            Choose whether other players can see your route on the post-game replay.
+          <Text style={[styles.description, { marginTop: 4 }]}>
+            Show your route in replay?
           </Text>
 
           {/* Choice Cards */}
@@ -90,21 +100,18 @@ export function LobbyPrivacyModal({
                 />
               </View>
               <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={[styles.optionTitle, !shareWithCrew && { color: '#A3E635' }]}>
-                    Keep Private
-                  </Text>
-                  <View style={styles.defaultPill}>
-                    <Text style={styles.defaultPillText}>DEFAULT</Text>
-                  </View>
-                </View>
+                <Text style={[styles.optionTitle, !shareWithCrew && { color: '#A3E635' }]}>
+                  Keep Private
+                </Text>
                 <Text style={styles.optionSubtitle}>
-                  Only you can inspect your route trail in replays
+                  Only you see route
                 </Text>
               </View>
-              <View style={[styles.radioCircle, !shareWithCrew && styles.radioCircleActive]}>
-                {!shareWithCrew && <View style={styles.radioDot} />}
-              </View>
+              <Ionicons
+                name={!shareWithCrew ? 'checkmark-circle' : 'ellipse-outline'}
+                size={22}
+                color={!shareWithCrew ? '#A3E635' : '#52525B'}
+              />
             </Pressable>
 
             {/* Option: Share with Crew */}
@@ -139,26 +146,16 @@ export function LobbyPrivacyModal({
                   Share with Crew
                 </Text>
                 <Text style={styles.optionSubtitle}>
-                  Other players in the game can see your route
+                  Visible in match replay
                 </Text>
               </View>
-              <View style={[styles.radioCircle, shareWithCrew && styles.radioCircleActive]}>
-                {shareWithCrew && <View style={styles.radioDot} />}
-              </View>
+              <Ionicons
+                name={shareWithCrew ? 'checkmark-circle' : 'ellipse-outline'}
+                size={22}
+                color={shareWithCrew ? '#A3E635' : '#52525B'}
+              />
             </Pressable>
           </View>
-
-          {/* Dismiss Button */}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              triggerHaptic('buttonTap');
-              handleClose();
-            }}
-            style={styles.closeBottomBtn}
-          >
-            <Text style={styles.closeBottomBtnText}>DONE</Text>
-          </Pressable>
         </Animated.View>
       </View>
     </Modal>
@@ -169,23 +166,27 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'transparent',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 24,
+    justifyContent: 'flex-end',
   },
   dialogCard: {
     width: '100%',
-    maxWidth: 380,
     backgroundColor: '#161622',
-    borderWidth: 1.5,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
     borderColor: '#2E2E3E',
-    borderRadius: 20,
-    padding: 22,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.5,
-    shadowRadius: 20,
-    elevation: 12,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 22,
+    paddingTop: 10,
+  },
+  grabHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#3F3F46',
+    alignSelf: 'center',
+    marginBottom: 12,
   },
   topRow: {
     flexDirection: 'row',

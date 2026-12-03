@@ -1228,23 +1228,23 @@ export default function SettingsScreen() {
               </Text>
             </View>
             <Text variant="caption" style={{ color: colors.textMuted, marginTop: 4, lineHeight: 16 }}>
-              GhostRun audio cues are calibrated for your device loudspeaker so your ears stay open to real-world traffic and hazards. In-ear earbuds are discouraged during outdoor sprinting.
+              Plays over device speaker so you hear traffic.
             </Text>
           </View>
         </Card>
 
-        {/* Outdoor Battery & Field Resilience (Pillar 5) */}
+        {/* Outdoor Battery & Field Resilience */}
         <Text variant="label" style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}>
-          FIELD ENDURANCE & BATTERY RESILIENCE
+          BATTERY &amp; OFFLINE
         </Text>
         <Card variant="default" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark, padding: 0 }]}>
           <View style={[styles.settingRow, { padding: spacing.md }]}>
             <View style={{ flex: 1, paddingRight: spacing.sm }}>
               <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Adaptive GPS Battery Guard
+                Adaptive GPS Saver
               </Text>
               <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
-                Dynamically scales GPS polling: 1Hz sprints, 2.5s stalking, and 6s ambush camping to extend endurance over 60-minute matches.
+                Slows polling when standing still
               </Text>
             </View>
             <Switch
@@ -1258,10 +1258,10 @@ export default function SettingsScreen() {
           <View style={[styles.settingRow, { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark }]}>
             <View style={{ flex: 1, paddingRight: spacing.sm }}>
               <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Offline Dead-Zone Queue
+                Offline Queue
               </Text>
               <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
-                Buffers GPS fixes locally during cellular dead zones and automatically flushes to the server on reconnect.
+                Saves points offline until signal returns
               </Text>
             </View>
             <Switch
@@ -1291,7 +1291,7 @@ export default function SettingsScreen() {
               </View>
             )}
             <Text variant="caption" style={{ color: colors.textMuted, lineHeight: 16 }}>
-              Battery Saver: Below 15% charge, GPS updates slow down automatically to keep your phone running longer.
+              Slows GPS updates below 15% battery.
             </Text>
           </View>
         </Card>
@@ -1395,7 +1395,7 @@ export default function SettingsScreen() {
                     variant="caption"
                     style={{ color: colors.textMuted, marginTop: 2, fontSize: 12, lineHeight: 16 }}
                   >
-                    Control who can find your profile, view your activity, and add you as a friend.
+                    Manage profile visibility and sharing
                   </Text>
                 </View>
               </View>
@@ -1430,7 +1430,7 @@ export default function SettingsScreen() {
                     variant="caption"
                     style={{ color: colors.textMuted, marginTop: 2, fontSize: 12, lineHeight: 16 }}
                   >
-                    Let other players view your tier, points, and badges. When off, only friends can see your profile.
+                    Show stats and badges publicly
                   </Text>
                 </View>
                 <Switch
@@ -1456,14 +1456,13 @@ export default function SettingsScreen() {
               >
                 <View style={{ flex: 1, paddingRight: spacing.sm }}>
                   <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                    Squad Lobby Presence
+                    Hosting Presence
                   </Text>
                   <Text
                     variant="caption"
                     style={{ color: colors.textMuted, marginTop: 2, fontSize: 12, lineHeight: 16 }}
                   >
-                    Show friends when you are actively hosting a match lobby or ready for
-                    deployment.
+                    Show friends when you are hosting
                   </Text>
                 </View>
                 <Switch
@@ -1487,13 +1486,13 @@ export default function SettingsScreen() {
               >
                 <View style={{ flex: 1, paddingRight: spacing.sm }}>
                   <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                    Echo Rating Broadcast
+                    Leaderboard Score
                   </Text>
                   <Text
                     variant="caption"
                     style={{ color: colors.textMuted, marginTop: 2, fontSize: 12, lineHeight: 16 }}
                   >
-                    Display your rank, echo points, and win rates on global and friends leaderboards.
+                    Show rank and points on boards
                   </Text>
                 </View>
                 <Switch
@@ -1523,7 +1522,7 @@ export default function SettingsScreen() {
                     variant="caption"
                     style={{ color: colors.textMuted, marginTop: 2, fontSize: 12, lineHeight: 16 }}
                   >
-                    Let other players find you by username and send friend requests.
+                    Let players add you by username
                   </Text>
                 </View>
                 <Switch
@@ -1599,7 +1598,7 @@ export default function SettingsScreen() {
               variant="label"
               style={{ color: colors.textMuted, marginBottom: spacing.xs, letterSpacing: 1 }}
             >
-              DATA & TELEMETRY CHOICES
+              DATA CHOICES
             </Text>
             <Card
               variant="default"
@@ -1617,14 +1616,13 @@ export default function SettingsScreen() {
               <View style={[styles.settingRow, { padding: spacing.md }]}>
                 <View style={{ flex: 1, paddingRight: spacing.sm }}>
                   <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                    Ghost Library Route Contributions
+                    Share Ghost Routes
                   </Text>
                   <Text
                     variant="caption"
                     style={{ color: colors.textMuted, marginTop: 2, fontSize: 12, lineHeight: 16 }}
                   >
-                    Contribute anonymous, trimmed routes (origin and destination clipped by 150m)
-                    for solo and community training runs.
+                    Anonymous routes trimmed 150m at ends
                   </Text>
                 </View>
                 <Switch
@@ -1648,13 +1646,13 @@ export default function SettingsScreen() {
               >
                 <View style={{ flex: 1, paddingRight: spacing.sm }}>
                   <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                    Public Leaderboard Handle
+                    Public Leaderboard Name
                   </Text>
                   <Text
                     variant="caption"
                     style={{ color: colors.textMuted, marginTop: 2, fontSize: 12, lineHeight: 16 }}
                   >
-                    Show your name on public leaderboards instead of Anonymous Player.
+                    Show username instead of Anonymous
                   </Text>
                 </View>
                 <Switch
@@ -1678,14 +1676,13 @@ export default function SettingsScreen() {
               >
                 <View style={{ flex: 1, paddingRight: spacing.sm }}>
                   <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                    Privacy-Safe Diagnostics
+                    Crash &amp; Sensor Diagnostics
                   </Text>
                   <Text
                     variant="caption"
                     style={{ color: colors.textMuted, marginTop: 2, fontSize: 12, lineHeight: 16 }}
                   >
-                    Share anonymous sensor performance and crash metrics to help optimize GPS radar
-                    accuracy. No raw coordinates are ever logged.
+                    Anonymous crash info (no location)
                   </Text>
                 </View>
                 <Switch
@@ -1697,12 +1694,12 @@ export default function SettingsScreen() {
               </View>
             </Card>
 
-            {/* 3. Tactical Data Rights */}
+            {/* Data Rights */}
             <Text
               variant="label"
               style={{ color: colors.textMuted, marginBottom: spacing.xs, letterSpacing: 1 }}
             >
-              DATA RIGHTS & POLICY
+              DATA &amp; POLICY
             </Text>
             <Card
               variant="default"
@@ -1731,7 +1728,7 @@ export default function SettingsScreen() {
                     variant="caption"
                     style={{ color: colors.textMuted, marginTop: 2, fontSize: 12 }}
                   >
-                    Download a full JSON archive of your matches, connections, and consent logs.
+                    Download matches and settings (JSON)
                   </Text>
                 </View>
                 {busy === 'export' ? (
@@ -1756,13 +1753,13 @@ export default function SettingsScreen() {
               >
                 <View style={{ flex: 1 }}>
                   <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                    Privacy Policy & Legal Disclosures
+                    Privacy Policy
                   </Text>
                   <Text
                     variant="caption"
                     style={{ color: colors.textMuted, marginTop: 2, fontSize: 12 }}
                   >
-                    Read data retention terms, anti-stalking protections, and contact information.
+                    Data retention and safety terms
                   </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -1774,19 +1771,19 @@ export default function SettingsScreen() {
         {/* ACCOUNT & SYSTEM CATEGORY */}
         {activeCategory === 'account' && (
           <View>
-            {/* 6. Battery & GPS Advice */}
+            {/* Battery Advice */}
         <Text variant="label" style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}>
-          HARDWARE & BATTERY
+          BATTERY
         </Text>
         <Card variant="elevated" style={[styles.card, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}>
           <View style={styles.alertHeader}>
             <MaterialCommunityIcons name="battery-charging-high" size={20} color={colors.radarScan} />
             <Text variant="label" style={{ color: colors.radarScan, marginLeft: spacing.xs }}>
-              BATTERY OPTIMIZATION NOTICE
+              BATTERY SAVER TIP
             </Text>
           </View>
           <Text variant="body" style={{ color: colors.textMuted, marginTop: spacing.xs, fontSize: 13, lineHeight: 18 }}>
-            GhostRun uploads GPS updates while running in the background. For best results, exclude GhostRun from aggressive OS battery savers.
+            Allow unrestricted battery for reliable background GPS.
           </Text>
         </Card>
 

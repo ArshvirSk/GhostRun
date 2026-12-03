@@ -319,7 +319,7 @@ export default function HostRulesScreen() {
                     Head Start (seconds)
                   </Text>
                   <Text variant="body" style={{ color: colors.textMuted, fontSize: 12 }}>
-                    Safe head start for runners before hunters move
+                    Runners move before hunters
                   </Text>
                 </View>
                 <View style={styles.stepperRow}>

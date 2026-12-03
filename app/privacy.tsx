@@ -281,7 +281,7 @@ export default function PrivacyScreen() {
               </Text>
             </View>
             <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2, lineHeight: 16 }}>
-              You pick per game when joining a lobby. Positions are visible only to players the rules allow, routes are shared only if you choose to share them, and data is deleted after the retention period.
+              Chosen per lobby. Live locations follow game rules and expire after retention.
             </Text>
 
             <View style={[styles.ghostSection, { borderTopWidth: 1, borderTopColor: colors.borderDark, paddingTop: spacing.sm, marginTop: spacing.sm }]}>
@@ -294,7 +294,7 @@ export default function PrivacyScreen() {
                 </Text>
               </View>
               <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2, lineHeight: 16 }}>
-                Contributed routes are anonymous, have 150m automatically trimmed from the start and end to protect your origin and destination privacy, and are automatically deleted after 90 days.
+                Anonymous routes trimmed 150m at ends and auto-deleted after 90 days.
               </Text>
               {ghosts.length > 0 && (
                 <Button

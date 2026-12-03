@@ -180,7 +180,7 @@ export function FeedbackModal({ visible, onClose }: FeedbackModalProps) {
                 Include App Version Info
               </Text>
               <Text variant="caption" style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>
-                Helps debug crashes. No location or personal names included.
+                Crash logs only (no location).
               </Text>
             </View>
             <Switch

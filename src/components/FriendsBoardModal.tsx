@@ -218,8 +218,7 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
                 variant="body"
                 style={{ color: colors.textSecondary, textAlign: 'center', marginVertical: 12 }}
               >
-                To view the friends board, you must choose to share your Echo score with your accepted
-                friends. No coordinates, locations, or dates are ever shared.
+                Share your Echo score with friends to view this board.
               </Text>
               <View style={styles.consentActions}>
                 <Button variant="secondary" onPress={onClose} style={{ flex: 1, marginRight: 8 }}>
@@ -293,7 +292,7 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
                           )}
                         </View>
                         <Text variant="caption" style={{ color: colors.textSecondary }}>
-                          {entry.handle ? `@${entry.handle}` : 'Operative'} • {entry.tier}
+                          {entry.handle ? `@${entry.handle}` : 'Player'} • {entry.tier}
                         </Text>
                       </View>
 
@@ -309,7 +308,7 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
                           {entry.seasonEcho}
                         </Text>
                         <Text variant="caption" style={{ color: colors.textSecondary, fontSize: 10 }}>
-                          G: {entry.avgGhost}% • C: {entry.avgCash}%
+                          {entry.avgGhost}% Ghost · {entry.avgCash}% Cash
                         </Text>
                       </View>
                     </View>

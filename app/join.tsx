@@ -559,7 +559,7 @@ export default function JoinGameScreen() {
                   Camera Access Required
                 </Text>
                 <Text style={[styles.permissionDesc, { color: colors.textMuted }]}>
-                  GhostRun needs camera permissions to scan your host's lobby QR code.
+                  Camera needed to scan room QR codes.
                 </Text>
                 <Pressable
                   accessibilityRole="button"
@@ -740,7 +740,7 @@ export default function JoinGameScreen() {
           ) : nearbyGames.length === 0 ? (
             <Card variant="default" style={{ padding: spacing.md }}>
               <Text variant="caption" style={{ color: colors.textMuted }}>
-                No public games open within 5km right now. Ask your host to enable Nearby Public or enter their 4-letter code above.
+                No public lobbies nearby. Enter a 4-letter code above.
               </Text>
             </Card>
           ) : (

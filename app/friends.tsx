@@ -1209,7 +1209,7 @@ export default function FriendsScreen() {
                   </Text>
                 </View>
                 <Text style={[styles.cardHeaderSub, { color: colors.textMuted }]}>
-                  Share your invite link to add friends and squadmates.
+                  Share link to add friends.
                 </Text>
 
                 <Button

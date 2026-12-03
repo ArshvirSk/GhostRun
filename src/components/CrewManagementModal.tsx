@@ -272,7 +272,7 @@ export function CrewManagementModal({ visible, onClose }: CrewManagementModalPro
                       variant="caption"
                       style={{ color: colors.textSecondary, textAlign: 'center', marginTop: 4 }}
                     >
-                      Create a crew to schedule and play games with your regular group.
+                      Play regularly with your group.
                     </Text>
                   </View>
                 ) : (
@@ -294,7 +294,7 @@ export function CrewManagementModal({ visible, onClose }: CrewManagementModalPro
                               {c.name}
                             </Text>
                             <Text variant="caption" style={{ color: colors.textSecondary }}>
-                              CODE: {c.code} · ROLE: {c.my_role?.toUpperCase()}
+                              Code {c.code}
                             </Text>
                           </View>
                           <View
@@ -393,7 +393,7 @@ export function CrewManagementModal({ visible, onClose }: CrewManagementModalPro
                     maxLength={8}
                   />
                   <Text variant="caption" style={{ color: colors.textSecondary, marginTop: 4 }}>
-                    Leave blank to generate a random 5-character join code.
+                    Blank = auto code
                   </Text>
                 </View>
 

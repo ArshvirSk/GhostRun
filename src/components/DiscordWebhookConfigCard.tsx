@@ -112,7 +112,7 @@ export function DiscordWebhookConfigCard({
       </View>
 
       <Text variant="caption" style={[styles.description, { color: colors.textMuted }]}>
-        Posts lobby invites, match results, and safety alerts to your Discord channel without sharing GPS coordinates.
+        Posts lobby invites and results without sharing location.
       </Text>
 
       {/* URL Input Field */}

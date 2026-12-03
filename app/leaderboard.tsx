@@ -190,8 +190,7 @@ export default function LeaderboardScreen() {
             Leaderboard Sharing Disabled
           </Text>
           <Text style={[styles.emptySub, { color: colors.textMuted }]}>
-            To view the seasonal leaderboard, enable Echo score sharing with accepted friends.
-            Coordinates and locations are never shared.
+            Enable score sharing with friends to view rankings.
           </Text>
           <Button
             title={enablingEcho ? 'Enabling...' : 'Enable Season Echo'}

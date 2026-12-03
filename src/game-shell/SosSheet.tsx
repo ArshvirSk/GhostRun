@@ -72,9 +72,7 @@ export const SosSheet = memo(function SosSheet({
           </View>
 
           <Text variant="body" style={styles.description}>
-            GhostRun prioritizes real-world safety over gameplay. Activating emergency SOS will
-            instantly pause the match, freeze all timers, broadcast your location to all players,
-            and open your phone emergency dialer.
+            Freezes match timers, shares location with players, and opens emergency dialer.
           </Text>
 
           <Pressable

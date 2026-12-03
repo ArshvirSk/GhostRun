@@ -466,10 +466,10 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                   <View style={styles.settingRow}>
                     <View style={{ flex: 1, paddingRight: 12 }}>
                       <Text variant="body" style={{ color: colors.textPrimary, fontWeight: '600' }}>
-                        Allow Friend Requests
+                        Friend Requests
                       </Text>
                       <Text variant="caption" style={{ color: colors.textSecondary }}>
-                        When off, incoming requests from non-friends are rejected silently.
+                        Allow incoming requests
                       </Text>
                     </View>
                     <Switch
@@ -481,10 +481,10 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                   <View style={styles.settingRow}>
                     <View style={{ flex: 1, paddingRight: 12 }}>
                       <Text variant="body" style={{ color: colors.textPrimary, fontWeight: '600' }}>
-                        Show Friends When I'm Hosting
+                        Hosting Presence
                       </Text>
                       <Text variant="caption" style={{ color: colors.textSecondary }}>
-                        Broadcasts your lobby mode & count to accepted friends. Never shares location.
+                        Show friends active lobbies
                       </Text>
                     </View>
                     <Switch
@@ -496,10 +496,10 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                   <View style={styles.settingRow}>
                     <View style={{ flex: 1, paddingRight: 12 }}>
                       <Text variant="body" style={{ color: colors.textPrimary, fontWeight: '600' }}>
-                        Share My Echo with Friends
+                        Friends Leaderboard
                       </Text>
                       <Text variant="caption" style={{ color: colors.textSecondary }}>
-                        Allows accepted friends to see your season Echo total on the private friends board.
+                        Share season points
                       </Text>
                     </View>
                     <Switch
@@ -511,7 +511,7 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                   {blocks.length > 0 && (
                     <View style={{ marginTop: 20 }}>
                       <Text variant="label" style={{ color: colors.danger, marginBottom: 8 }}>
-                        BLOCKED OPERATIVES ({blocks.length})
+                        BLOCKED PLAYERS ({blocks.length})
                       </Text>
                       {blocks.map((b) => (
                         <View key={b.blockedUserId} style={styles.blockedRow}>

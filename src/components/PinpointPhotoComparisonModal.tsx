@@ -189,7 +189,7 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
                   </View>
                   {targetHeading !== undefined && (
                     <Text style={styles.photoSubheading}>
-                      AZIMUTH: {getHeadingCompassLabel(targetHeading)}
+                      DIRECTION: {getHeadingCompassLabel(targetHeading)}
                     </Text>
                   )}
                 </View>
@@ -204,7 +204,7 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
                   ) : (
                     <View style={styles.imagePlaceholder}>
                       <Ionicons name="image-outline" size={36} color="#64748B" />
-                      <Text style={styles.imagePlaceholderText}>NO TARGET IMAGE DATA</Text>
+                      <Text style={styles.imagePlaceholderText}>PHOTO UNAVAILABLE</Text>
                     </View>
                   )}
                   <View style={[styles.cornerBracket, styles.bracketTL]} />
@@ -227,7 +227,7 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
                   </View>
                   {submissionHeading !== undefined && (
                     <Text style={styles.photoSubheading}>
-                      AZIMUTH: {getHeadingCompassLabel(submissionHeading)}
+                      DIRECTION: {getHeadingCompassLabel(submissionHeading)}
                     </Text>
                   )}
                 </View>
@@ -257,7 +257,7 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
               {/* Onion Skin Controls */}
               <View style={styles.blendControlBox}>
                 <Text style={styles.blendLabel}>
-                  PERSPECTIVE OVERLAY BLEND ({Math.round(blendOpacity * 100)}%)
+                  OVERLAY BLEND ({Math.round(blendOpacity * 100)}%)
                 </Text>
                 <View style={styles.blendButtonGroup}>
                   {[0.0, 0.25, 0.5, 0.75, 1.0].map((val) => (
@@ -322,10 +322,6 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
                 <View style={[styles.cornerBracket, styles.bracketBL]} />
                 <View style={[styles.cornerBracket, styles.bracketBR]} />
               </View>
-
-              <Text style={styles.blendGuideNote}>
-                Adjust blend percentage to inspect building angles, horizon level, and focal alignment.
-              </Text>
             </View>
           )}
 

@@ -108,7 +108,7 @@ export function PrivacyDefaultsModal({ visible, onClose }: PrivacyDefaultsModalP
                 Privacy Settings
               </Text>
               <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-                Social and route-sharing features are turned on by default so you can easily find friends and play games.
+                Change anytime in Settings &gt; Privacy.
               </Text>
             </View>
 
@@ -117,8 +117,8 @@ export function PrivacyDefaultsModal({ visible, onClose }: PrivacyDefaultsModalP
               <View style={styles.featureItem}>
                 <Ionicons name="radio-outline" size={18} color={colors.primary} style={styles.featureIcon} />
                 <View style={styles.featureTextCol}>
-                  <Text style={[styles.featureTitle, { color: colors.text }]}>Friends Online Status</Text>
-                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Lets mutual friends see when you are online or hosting a game.</Text>
+                  <Text style={[styles.featureTitle, { color: colors.text }]}>Online Status</Text>
+                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Visible when hosting</Text>
                 </View>
               </View>
 
@@ -127,8 +127,8 @@ export function PrivacyDefaultsModal({ visible, onClose }: PrivacyDefaultsModalP
               <View style={styles.featureItem}>
                 <Ionicons name="person-add-outline" size={18} color={colors.primary} style={styles.featureIcon} />
                 <View style={styles.featureTextCol}>
-                  <Text style={[styles.featureTitle, { color: colors.text }]}>Friend Requests & Invites</Text>
-                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Lets other players find your username or scan your QR code.</Text>
+                  <Text style={[styles.featureTitle, { color: colors.text }]}>Friend Invites</Text>
+                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Search &amp; QR code</Text>
                 </View>
               </View>
 
@@ -137,8 +137,8 @@ export function PrivacyDefaultsModal({ visible, onClose }: PrivacyDefaultsModalP
               <View style={styles.featureItem}>
                 <Ionicons name="git-branch-outline" size={18} color={colors.primary} style={styles.featureIcon} />
                 <View style={styles.featureTextCol}>
-                  <Text style={[styles.featureTitle, { color: colors.text }]}>Solo Ghost Routes</Text>
-                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Shares trimmed, anonymous routes so players can race ghost replays.</Text>
+                  <Text style={[styles.featureTitle, { color: colors.text }]}>Ghost Routes</Text>
+                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Trimmed solo replays</Text>
                 </View>
               </View>
 
@@ -148,17 +148,9 @@ export function PrivacyDefaultsModal({ visible, onClose }: PrivacyDefaultsModalP
                 <Ionicons name="trophy-outline" size={18} color={colors.primary} style={styles.featureIcon} />
                 <View style={styles.featureTextCol}>
                   <Text style={[styles.featureTitle, { color: colors.text }]}>Leaderboards</Text>
-                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Shows your score and rank on seasonal and friends leaderboards.</Text>
+                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Score &amp; rank</Text>
                 </View>
               </View>
-            </View>
-
-            {/* Reassurance Notice */}
-            <View style={[styles.noticeCard, { backgroundColor: 'rgba(234, 179, 8, 0.08)', borderColor: TACTICAL_GOLD.border }]}>
-              <Ionicons name="information-circle-outline" size={20} color={TACTICAL_GOLD.primary} style={{ marginTop: 1 }} />
-              <Text style={[styles.noticeText, { color: colors.text }]}>
-                You can change or disable any of these at any time in <Text style={{ fontWeight: '700' }}>Settings &gt; Privacy</Text>.
-              </Text>
             </View>
 
             {/* OK Button */}

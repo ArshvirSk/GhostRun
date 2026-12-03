@@ -77,7 +77,7 @@ export function SafetyCheckinModal({
               style={[styles.subtitle, { color: colors.textSecondary, textAlign: 'center' }]}
               variant="body"
             >
-              Acknowledge within {countdownSeconds}s to confirm you are safe. If unacknowledged, your teammates will be alerted with your last position.
+              Confirm within {countdownSeconds}s or teammates are alerted.
             </Text>
 
             {/* Countdown Bar */}

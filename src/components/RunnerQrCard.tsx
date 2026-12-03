@@ -1,7 +1,9 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { generateQrBmpDataUrl } from '../lib/qrCache';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSheetModalAnimation } from '../motion';
 
 import { supabase } from '../lib/supabase';
 
@@ -20,6 +22,10 @@ export function RunnerQrCard({
   visible: boolean;
   onClose: () => void;
 }) {
+  const insets = useSafeAreaInsets();
+  const { mounted, fadeAnim, slideAnim, handleClose } = useSheetModalAnimation(visible, onClose, {
+    slideDistance: 420,
+  });
   const [token, setToken] = useState<string | null>(null);
   const [qrUri, setQrUri] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -96,9 +102,26 @@ export function RunnerQrCard({
   }, [token, visible]);
 
   return (
-    <Modal animationType="fade" onRequestClose={onClose} transparent visible={visible}>
+    <Modal animationType="none" onRequestClose={handleClose} statusBarTranslucent transparent visible={mounted}>
       <View style={styles.backdrop}>
-        <View style={styles.card}>
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: 'rgba(15, 23, 42, 0.72)', opacity: fadeAnim },
+          ]}
+        >
+          <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+        </Animated.View>
+        <Animated.View
+          style={[
+            styles.card,
+            {
+              paddingBottom: Math.max(insets.bottom, 16) + 12,
+              transform: [{ translateY: slideAnim }],
+            },
+          ]}
+        >
+          <View style={styles.grabHandle} />
           <View style={styles.headerRow}>
             <View style={styles.titleRow}>
               <MaterialCommunityIcons color="#0F172A" name="qrcode" size={24} />
@@ -107,7 +130,7 @@ export function RunnerQrCard({
             <Pressable
               accessibilityLabel="Close QR Code"
               accessibilityRole="button"
-              onPress={onClose}
+              onPress={handleClose}
               style={styles.closeBtn}
             >
               <Ionicons color="#64748B" name="close" size={20} />
@@ -115,8 +138,7 @@ export function RunnerQrCard({
           </View>
 
           <Text style={styles.instructions}>
-            Show this screen to a hunter. When they scan it within tag range, your physical
-            encounter is confirmed.
+            Show hunter to confirm tag.
           </Text>
 
           <View style={styles.qrContainer}>
@@ -136,14 +158,10 @@ export function RunnerQrCard({
           <View style={styles.timerRow}>
             <Ionicons color="#3B82F6" name="sync" size={16} />
             <Text style={styles.timerText}>
-              Rotating code: updates in <Text style={styles.bold}>{secondsRemaining}s</Text>
+              Refreshes in <Text style={styles.bold}>{secondsRemaining}s</Text>
             </Text>
           </View>
-
-          <Pressable accessibilityRole="button" onPress={onClose} style={styles.doneBtn}>
-            <Text style={styles.doneBtnText}>Hide Code</Text>
-          </Pressable>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -151,24 +169,25 @@ export function RunnerQrCard({
 
 const styles = StyleSheet.create({
   backdrop: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.75)',
     flex: 1,
-    justifyContent: 'center',
-    padding: 24,
+    justifyContent: 'flex-end',
   },
   card: {
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    elevation: 8,
-    maxWidth: 360,
-    padding: 24,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 24,
+    paddingTop: 10,
     width: '100%',
+  },
+  grabHandle: {
+    alignSelf: 'center',
+    backgroundColor: '#CBD5E1',
+    borderRadius: 2,
+    height: 4,
+    marginBottom: 12,
+    width: 36,
   },
   headerRow: {
     alignItems: 'center',

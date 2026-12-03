@@ -15,8 +15,9 @@ import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../ui/Text';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { triggerHaptic } from '../motion/haptics';
-import { useDialogModalAnimation } from '../motion';
+import { useSheetModalAnimation } from '../motion';
 import { buildInvitePayload, normalizeRoomCode } from '../lib/invite';
 import { getCachedQrUri, getOrCreateQrUri, pregenerateQrUri } from '../lib/qrCache';
 
@@ -37,8 +38,11 @@ export function LobbyInviteModal({
   playerCount,
   onClose,
 }: LobbyInviteModalProps) {
+  const insets = useSafeAreaInsets();
   const { colors, spacing, radii } = useTheme();
-  const { mounted, fadeAnim, scaleAnim, handleClose } = useDialogModalAnimation(visible, onClose);
+  const { mounted, fadeAnim, slideAnim, handleClose } = useSheetModalAnimation(visible, onClose, {
+    slideDistance: 460,
+  });
   const cleanCode = normalizeRoomCode(code);
 
   const payload = buildInvitePayload({
@@ -113,6 +117,7 @@ export function LobbyInviteModal({
     <Modal
       visible={mounted}
       transparent
+      statusBarTranslucent
       animationType="none"
       onRequestClose={handleClose}
     >
@@ -120,16 +125,15 @@ export function LobbyInviteModal({
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: 'rgba(0, 0, 0, 0.75)', opacity: fadeAnim },
+            { backgroundColor: 'rgba(0, 0, 0, 0.72)', opacity: fadeAnim },
           ]}
-        />
-        <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+        >
+          <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+        </Animated.View>
         <Animated.View
           style={{
             width: '100%',
-            maxWidth: 380,
-            opacity: fadeAnim,
-            transform: [{ scale: scaleAnim }],
+            transform: [{ translateY: slideAnim }],
           }}
         >
           <Card
@@ -139,11 +143,15 @@ export function LobbyInviteModal({
               {
                 backgroundColor: colors.surface,
                 borderColor: colors.borderDark,
-                borderRadius: radii.card,
-                padding: spacing.xl,
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
+                paddingHorizontal: spacing.xl,
+                paddingTop: 10,
+                paddingBottom: Math.max(insets.bottom, 16) + 12,
               },
             ]}
           >
+            <View style={[styles.grabHandle, { backgroundColor: colors.borderDark }]} />
             {/* Header */}
             <View style={styles.header}>
               <Text variant="title" style={{ color: colors.text }}>
@@ -224,7 +232,7 @@ export function LobbyInviteModal({
               </View>
             )}
             <Text variant="body" style={{ color: colors.textMuted, fontSize: 12, marginTop: 8 }}>
-              Nearby players can scan with their phone camera to join
+              Scan QR to join
             </Text>
           </View>
 
@@ -254,14 +262,20 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'transparent',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
+    justifyContent: 'flex-end',
   },
   container: {
     width: '100%',
-    maxWidth: 380,
-    borderWidth: 1,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+  },
+  grabHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 12,
   },
   header: {
     flexDirection: 'row',

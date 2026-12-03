@@ -301,7 +301,7 @@ export default function ScheduleScreen() {
             >
               <Ionicons name="calendar-outline" size={38} color={colors.textSubtle} />
               <Text variant="title" style={{ color: colors.text, marginTop: spacing.sm }}>
-                No Upcoming Missions
+                No Upcoming Games
               </Text>
               <Text
                 variant="caption"
@@ -312,10 +312,10 @@ export default function ScheduleScreen() {
                   marginBottom: spacing.md,
                 }}
               >
-                No operations currently scheduled. Deploy a new scheduled mission to alert your squad!
+                Nothing scheduled yet.
               </Text>
               <Button
-                title="Schedule New Mission"
+                title="Schedule Game"
                 variant="primary"
                 size="sm"
                 onPress={() => handleTabChange('create')}

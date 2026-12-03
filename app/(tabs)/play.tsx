@@ -402,10 +402,10 @@ export function PlayContent() {
               <View style={[styles.pulsingDot, { backgroundColor: colors.primary }]} />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.activeGameCode, { color: colors.text }]}>
-                  ROUND IN PROGRESS: {activeGame.code}
+                  Match {activeGame.code} · {activeGame.status.toUpperCase()}
                 </Text>
                 <Text style={[styles.activeGameStatus, { color: colors.textMuted }]}>
-                  Status: {activeGame.status.toUpperCase()} · Tap to resume
+                  Tap to resume
                 </Text>
               </View>
               <Ionicons name="arrow-forward-circle" size={24} color={colors.primary} />
@@ -482,7 +482,7 @@ export function PlayContent() {
                       </View>
                     </View>
                     <Text style={[styles.radarHostDetails, { color: colors.textMuted }]}>
-                      {host.modeId.replace(/_/g, ' ').toUpperCase()} · {host.playerCount} {host.playerCount === 1 ? 'player' : 'players'} in lobby
+                      {host.modeId.replace(/_/g, ' ').toUpperCase()} · {host.playerCount} {host.playerCount === 1 ? 'player' : 'players'}
                     </Text>
                   </View>
                   <Pressable

@@ -208,7 +208,7 @@ export function ShareRoundCardModal({
             <View style={[styles.warningBox, { backgroundColor: 'rgba(234, 179, 8, 0.1)', borderColor: colors.warning }]}>
               <Ionicons name="alert-circle-outline" size={18} color={colors.warning} />
               <Text variant="caption" style={{ color: colors.warning, marginLeft: 8, flex: 1, fontSize: 11 }}>
-                Privacy Notice: Your mission stats and outcome will be visible to anyone you share this card with.
+                Shared card shows match stats and outcome.
               </Text>
             </View>
           </ScrollView>

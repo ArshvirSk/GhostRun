@@ -184,7 +184,7 @@ export function SeasonRecapModal({ visible, recap, onClose }: SeasonRecapModalPr
             {recap.badgesUnlocked.length > 0 && (
               <View style={{ marginTop: spacing.md }}>
                 <Text variant="label" style={{ marginBottom: spacing.xs }}>
-                  Badges Commended ({recap.badgesUnlocked.length})
+                  Badges ({recap.badgesUnlocked.length})
                 </Text>
                 <View style={styles.badgesRow}>
                   {recap.badgesUnlocked.map((badgeId) => {

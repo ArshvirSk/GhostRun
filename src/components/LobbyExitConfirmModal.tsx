@@ -1,8 +1,9 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { triggerHaptic } from '../motion/haptics';
-import { useDialogModalAnimation } from '../motion';
+import { useSheetModalAnimation } from '../motion';
 
 interface LobbyExitConfirmModalProps {
   visible: boolean;
@@ -19,18 +20,22 @@ export function LobbyExitConfirmModal({
   onCancel,
   busy = false,
 }: LobbyExitConfirmModalProps) {
-  const { mounted, fadeAnim, scaleAnim, handleClose } = useDialogModalAnimation(visible, onCancel);
+  const insets = useSafeAreaInsets();
+  const { mounted, fadeAnim, slideAnim, handleClose } = useSheetModalAnimation(visible, onCancel, {
+    slideDistance: 320,
+  });
 
   const title = isHost ? 'Cancel Game?' : 'Leave Game?';
   const description = isHost
-    ? 'As the host, leaving will cancel the game for everyone in this lobby.'
-    : 'Are you sure you want to leave this lobby? Your spot will open up.';
+    ? 'Ends lobby for all players.'
+    : 'Your spot opens for others.';
   const confirmText = isHost ? 'Cancel Game' : 'Leave Game';
   const cancelText = isHost ? 'Keep Lobby' : 'Stay';
 
   return (
     <Modal
       transparent
+      statusBarTranslucent
       animationType="none"
       visible={mounted}
       onRequestClose={handleClose}
@@ -39,16 +44,21 @@ export function LobbyExitConfirmModal({
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: 'rgba(5, 7, 10, 0.82)', opacity: fadeAnim },
+            { backgroundColor: 'rgba(5, 7, 10, 0.72)', opacity: fadeAnim },
           ]}
-        />
-        <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+        >
+          <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+        </Animated.View>
         <Animated.View
           style={[
             styles.dialogCard,
-            { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
+            {
+              paddingBottom: Math.max(insets.bottom, 16) + 12,
+              transform: [{ translateY: slideAnim }],
+            },
           ]}
         >
+          <View style={styles.grabHandle} />
           {/* Header */}
           <View style={styles.topRow}>
             <Text style={[styles.title, { marginBottom: 0 }]}>{title}</Text>
@@ -65,7 +75,7 @@ export function LobbyExitConfirmModal({
             </Pressable>
           </View>
 
-          <Text style={[styles.description, { marginTop: 10 }]}>{description}</Text>
+          <Text style={[styles.description, { marginTop: 4 }]}>{description}</Text>
 
           {/* Actions Stack */}
           <View style={styles.actionsStack}>
@@ -107,23 +117,27 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'transparent',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 24,
+    justifyContent: 'flex-end',
   },
   dialogCard: {
     width: '100%',
-    maxWidth: 380,
     backgroundColor: '#161622',
-    borderWidth: 1.5,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
     borderColor: '#2E2E3E',
-    borderRadius: 20,
-    padding: 22,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.5,
-    shadowRadius: 20,
-    elevation: 12,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 22,
+    paddingTop: 10,
+  },
+  grabHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#3F3F46',
+    alignSelf: 'center',
+    marginBottom: 12,
   },
   topRow: {
     flexDirection: 'row',

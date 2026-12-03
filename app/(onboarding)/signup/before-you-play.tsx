@@ -239,8 +239,7 @@ export default function SignupBeforeYouPlayScreen() {
             Before you play
           </Text>
           <Text style={styles.subtitle} variant="body">
-            GhostRun is an outdoor pursuit game. Review age requirements, privacy rules, and sensor
-            access.
+            Review age, privacy, and permissions before playing.
           </Text>
         </View>
 
@@ -299,7 +298,7 @@ export default function SignupBeforeYouPlayScreen() {
                 Location (While in Game)
               </Text>
               <Text style={styles.permDesc} variant="caption">
-                Calculates boundary distance, scheduled pings, and tag ranges.
+                Map, pings, and tag range
               </Text>
             </View>
             <Button
@@ -319,7 +318,7 @@ export default function SignupBeforeYouPlayScreen() {
                 Background Tracking
               </Text>
               <Text style={styles.permDesc} variant="caption">
-                Keeps your position sharing active while your phone is locked or in your pocket.
+                Works while screen is locked
               </Text>
             </View>
             <Button
@@ -339,7 +338,7 @@ export default function SignupBeforeYouPlayScreen() {
                 Match Notifications
               </Text>
               <Text style={styles.permDesc} variant="caption">
-                Alerts you when a match starts or location pings update.
+                Match start and ping alerts
               </Text>
             </View>
             <Button
@@ -365,8 +364,7 @@ export default function SignupBeforeYouPlayScreen() {
           {batteryExpanded ? (
             <Card style={styles.batteryCard} variant="default">
               <Text style={styles.batteryText} variant="caption">
-                On Android, enable &quot;Allow all the time&quot; for location and disable aggressive OS battery
-                saving for GhostRun so the GPS background worker does not sleep mid-match.
+                Enable &quot;Allow all the time&quot; for location and exclude GhostRun from battery saver.
               </Text>
             </Card>
           ) : null}

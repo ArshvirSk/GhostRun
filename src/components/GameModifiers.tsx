@@ -596,11 +596,8 @@ export function ModifierPanel({
           </View>
           <Text style={styles.cardHint}>
             {status?.team === 'hunter'
-              ? 'Press HEAT to probe for runners. Red = within range, Blue = clear. Marks stay on your map for 5 minutes.'
-              : 'Hunters can probe your heat. If a hunter probes while you are within range, you will feel a sensed heartbeat pulse.'}
-          </Text>
-          <Text style={styles.safetyHint}>
-            Safety reminder: Keep your eyes up when crossing roads and moving through traffic.
+              ? 'Probe nearby runners. Red = close, Blue = clear.'
+              : 'Hunters can sense nearby runners with Heat.'}
           </Text>
         </View>
       )}
@@ -721,9 +718,8 @@ export function ModifierPanel({
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Shrinking zone</Text>
           <Text style={styles.cardHint}>
-            Stage {zone.zone_stage ?? 1} of {zone.zone_stage_count ?? 3} ·{' '}
-            {Math.round(zone.radius_m)} m radius
-            {zone.base_radius_m ? ` (from ${zone.base_radius_m} m)` : ''}.
+            Stage {zone.zone_stage ?? 1}/{zone.zone_stage_count ?? 3} ·{' '}
+            {Math.round(zone.radius_m)}m radius
           </Text>
         </View>
       )}

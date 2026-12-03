@@ -903,7 +903,7 @@ export default function HostAreaScreen() {
               Save Play Area
             </Text>
             <Text variant="caption" style={{ color: colors.textMuted, marginTop: 4 }}>
-              Saves this {radius}m play area so you can reuse it in future matches.
+              Reuse this {radius}m play area anytime.
             </Text>
             <TextInput
               value={arenaNameInput}

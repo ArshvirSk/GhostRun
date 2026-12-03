@@ -85,23 +85,23 @@ export function evaluatePreflightReadiness(data: PreflightCheckData): PreflightR
   if (gpsInfo.tier === 'optimal') {
     items.push({
       id: 'gps_accuracy',
-      title: 'GPS Satellite Fix',
+      title: 'GPS Signal',
       status: 'pass',
-      detail: gpsInfo.label,
+      detail: 'Strong fix',
     });
   } else if (gpsInfo.tier === 'acceptable') {
     items.push({
       id: 'gps_accuracy',
-      title: 'GPS Satellite Fix',
+      title: 'GPS Signal',
       status: 'warn',
-      detail: `${gpsInfo.label} - Recommend open outdoor sky`,
+      detail: 'Weak indoors',
     });
   } else {
     items.push({
       id: 'gps_accuracy',
-      title: 'GPS Satellite Fix',
+      title: 'GPS Signal',
       status: 'fail',
-      detail: `${gpsInfo.label} - Move to clear area away from high buildings`,
+      detail: 'No fix',
     });
   }
 
@@ -109,16 +109,16 @@ export function evaluatePreflightReadiness(data: PreflightCheckData): PreflightR
   if (data.foregroundLocationGranted) {
     items.push({
       id: 'perm_foreground',
-      title: 'Foreground Location Access',
+      title: 'Location',
       status: 'pass',
-      detail: 'Granted for live match tracking',
+      detail: 'Map & tagging',
     });
   } else {
     items.push({
       id: 'perm_foreground',
-      title: 'Foreground Location Access',
+      title: 'Location',
       status: 'fail',
-      detail: 'Mandatory for live radar and boundaries',
+      detail: 'Required to play',
     });
   }
 
@@ -126,16 +126,16 @@ export function evaluatePreflightReadiness(data: PreflightCheckData): PreflightR
   if (data.backgroundLocationGranted) {
     items.push({
       id: 'perm_background',
-      title: 'Background Location Access',
+      title: 'Background GPS',
       status: 'pass',
-      detail: 'Active for screen-off proximity alerts',
+      detail: 'Works while locked',
     });
   } else {
     items.push({
       id: 'perm_background',
-      title: 'Background Location Access',
+      title: 'Background GPS',
       status: 'warn',
-      detail: 'Set to Always Allow in OS settings for screen-off haptic pulses',
+      detail: 'Allow all the time',
     });
   }
 
@@ -143,16 +143,16 @@ export function evaluatePreflightReadiness(data: PreflightCheckData): PreflightR
   if (data.batteryOptimizationIgnored) {
     items.push({
       id: 'battery_saver',
-      title: 'OS Battery Optimization',
+      title: 'Battery Saver',
       status: 'pass',
-      detail: 'Exempted from aggressive background termination',
+      detail: 'Unrestricted',
     });
   } else {
     items.push({
       id: 'battery_saver',
-      title: 'OS Battery Optimization',
+      title: 'Battery Saver',
       status: 'warn',
-      detail: 'Battery optimization may suspend GPS when phone screen sleeps',
+      detail: 'May pause GPS',
     });
   }
 
@@ -160,16 +160,16 @@ export function evaluatePreflightReadiness(data: PreflightCheckData): PreflightR
   if (data.audioTested && data.hapticsTested) {
     items.push({
       id: 'hardware_feedback',
-      title: 'Audio & Haptics Engine',
+      title: 'Sound & Haptics',
       status: 'pass',
-      detail: 'Binaural pings & wearable vibration verified',
+      detail: 'Verified',
     });
   } else {
     items.push({
       id: 'hardware_feedback',
-      title: 'Audio & Haptics Engine',
+      title: 'Sound & Haptics',
       status: 'warn',
-      detail: 'Unverified - Tap test button to calibrate volume and motor',
+      detail: 'Tap below to test',
     });
   }
 
