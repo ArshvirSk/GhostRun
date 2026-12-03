@@ -9,11 +9,11 @@ console.log('--- Testing Patch Notes & Dynamic What\'s New Engine ---');
 
 // Test 1: Version Comparison
 {
-  assert.strictEqual(isVersionNewer('2.9.23', '2.9.22'), true);
-  assert.strictEqual(isVersionNewer('2.10.0', '2.9.23'), true);
-  assert.strictEqual(isVersionNewer('2.9.23', '2.9.23'), false);
-  assert.strictEqual(isVersionNewer('2.9.22', '2.9.23'), false);
-  assert.strictEqual(isVersionNewer('2.9.23', ''), true);
+  assert.strictEqual(isVersionNewer('2.9.24', '2.9.23'), true);
+  assert.strictEqual(isVersionNewer('2.10.0', '2.9.24'), true);
+  assert.strictEqual(isVersionNewer('2.9.24', '2.9.24'), false);
+  assert.strictEqual(isVersionNewer('2.9.23', '2.9.24'), false);
+  assert.strictEqual(isVersionNewer('2.9.24', ''), true);
   console.log('✓ Test 1: isVersionNewer accurately evaluates semver hierarchies');
 }
 
@@ -22,7 +22,7 @@ console.log('--- Testing Patch Notes & Dynamic What\'s New Engine ---');
   // First-time user (lastSeenVersion is null)
   assert.strictEqual(
     shouldDisplayPatchNotes({
-      currentVersion: '2.9.23',
+      currentVersion: '2.9.24',
       lastSeenVersion: null,
     }),
     true,
@@ -32,8 +32,8 @@ console.log('--- Testing Patch Notes & Dynamic What\'s New Engine ---');
   // User has already acknowledged this version
   assert.strictEqual(
     shouldDisplayPatchNotes({
-      currentVersion: '2.9.23',
-      lastSeenVersion: '2.9.23',
+      currentVersion: '2.9.24',
+      lastSeenVersion: '2.9.24',
     }),
     false,
     'User who acknowledged current version must not be prompted again'
@@ -42,7 +42,7 @@ console.log('--- Testing Patch Notes & Dynamic What\'s New Engine ---');
   // User saw older version, new version deployed
   assert.strictEqual(
     shouldDisplayPatchNotes({
-      currentVersion: '2.9.23',
+      currentVersion: '2.9.24',
       lastSeenVersion: '2.9.20',
     }),
     true,
@@ -52,10 +52,10 @@ console.log('--- Testing Patch Notes & Dynamic What\'s New Engine ---');
   // Malformed or empty highlights
   assert.strictEqual(
     shouldDisplayPatchNotes({
-      currentVersion: '2.9.23',
+      currentVersion: '2.9.24',
       lastSeenVersion: null,
       patchNotes: {
-        version: '2.9.23',
+        version: '2.9.24',
         release_date: '2026-11-24',
         title: 'Empty',
         subtitle: '',
@@ -70,13 +70,13 @@ console.log('--- Testing Patch Notes & Dynamic What\'s New Engine ---');
 
 // Test 3: Local patch notes payload validation
 {
-  assert.strictEqual(LOCAL_PATCH_NOTES.version, '2.9.23');
+  assert.strictEqual(LOCAL_PATCH_NOTES.version, '2.9.24');
   assert.ok(LOCAL_PATCH_NOTES.highlights.length >= 4);
   for (const h of LOCAL_PATCH_NOTES.highlights) {
     assert.ok(h.title.length > 0);
     assert.ok(h.description.length > 0);
   }
-  console.log('✓ Test 3: LOCAL_PATCH_NOTES contains verified tactical highlights for v2.9.23');
+  console.log('✓ Test 3: LOCAL_PATCH_NOTES contains verified tactical highlights for v2.9.24');
 }
 
 console.log('\nAll 3 Patch Notes tests passed successfully!\n');

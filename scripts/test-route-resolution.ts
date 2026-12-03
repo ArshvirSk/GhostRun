@@ -51,6 +51,7 @@ const REQUIRED_ROUTES = [
   'app/settings.tsx',
   'app/schedule.tsx',
   'app/squads.tsx',
+  'app/badges.tsx',
   'app/privacy.tsx',
   'app/debug/hud-gallery.tsx',
 

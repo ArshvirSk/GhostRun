@@ -21,31 +21,31 @@ export interface PatchNotesPayload {
 }
 
 /**
- * Built-in tactical release notes for v2.9.23
+ * Built-in tactical release notes for v2.9.24
  */
 export const LOCAL_PATCH_NOTES: PatchNotesPayload = {
-  version: '2.9.23',
-  release_date: '2026-11-24',
+  version: '2.9.24',
+  release_date: '2026-12-03',
   title: "What's New",
-  subtitle: 'Discord updates, colorblind maps, and audio improvements',
+  subtitle: 'Interactive holographic badges, Badges Hub, and streamlined UI',
   highlights: [
     {
-      id: 'discord-int',
-      title: 'Discord Updates',
-      description: 'Automatically sends lobby links, match results, and safety alerts to your Discord channel without sharing GPS locations.',
+      id: 'holo-badges',
+      title: '3D Volume Hologram Badges',
+      description: 'Inspect unlocked badges on a tiltable 3D Volume Hologram card and share them directly.',
       category: 'tactical',
     },
     {
-      id: 'a11y-radar',
-      title: 'Colorblind Map Themes',
-      description: 'Tuned map palettes for Protanopia, Deuteranopia, and Tritanopia, plus high-contrast mode for bright sunlight.',
+      id: 'badges-hub',
+      title: 'Dedicated Badges Screen',
+      description: 'Browse all tactical achievements by category with real-time unlock sync.',
       category: 'tactical',
     },
     {
-      id: 'admin-config',
-      title: 'Community Modes & Safety',
-      description: 'Reliable hosting controls and instant safety alerts keep community outdoor games running smoothly.',
-      category: 'safety',
+      id: 'minimal-hud',
+      title: 'Streamlined Play Hub',
+      description: 'Cleaner top header, elongated Friends pill, and minimal sheet animations.',
+      category: 'perf',
     },
     {
       id: 'audio-immersion',

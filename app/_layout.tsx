@@ -62,6 +62,7 @@ function RootNavigator() {
         <Stack.Screen name="settings" />
         <Stack.Screen name="schedule" />
         <Stack.Screen name="squads" />
+        <Stack.Screen name="badges" />
         <Stack.Screen name="crews" />
         <Stack.Screen name="how-to-play" />
         <Stack.Screen name="safety" />

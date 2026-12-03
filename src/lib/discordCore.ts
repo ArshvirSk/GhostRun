@@ -237,7 +237,7 @@ export function buildTestTransmissionDiscordPayload(params: {
       { name: 'Channel Status', value: 'LINK ACTIVE', inline: true },
       { name: 'GPS Privacy Firewall', value: 'ZERO-LEAKAGE ENFORCED', inline: true },
     ],
-    footer: { text: 'GhostRun Tactical Network v2.9.23 · ghostrun.app' },
+    footer: { text: 'GhostRun Tactical Network v2.9.24 · ghostrun.app' },
     timestamp: new Date().toISOString(),
   };
 

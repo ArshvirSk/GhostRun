@@ -21,6 +21,11 @@ import { triggerHaptic } from '../../src/motion/haptics';
 import { supabase } from '../../src/lib/supabase';
 import { useUnits } from '../../src/utils/units';
 import { BADGE_CATALOG, BadgeDefinition } from '../../src/lib/badges';
+import {
+  BadgeRecord,
+  fetchEarnedBadgesForUser,
+  subscribeToUserBadgeUpdates,
+} from '../../src/lib/badgeSync';
 import { SeasonRecapModal } from '../../src/components/SeasonRecapModal';
 import { fetchSeasonRecap, SeasonRecapData } from '../../src/lib/seasonRecap';
 import { useUserStore } from '../../src/stores/userStore';
@@ -81,7 +86,7 @@ export function YouContent() {
   const [history, setHistory] = useState<MatchHistoryItem[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [earnedBadges, setEarnedBadges] = useState<Set<string>>(new Set());
-  const [badgeRecords, setBadgeRecords] = useState<Record<string, { earnedAt?: string }>>({});
+  const [badgeRecords, setBadgeRecords] = useState<Record<string, BadgeRecord>>({});
   const [selectedBadge, setSelectedBadge] = useState<BadgeDefinition | null>(null);
 
   // Performance stats
@@ -262,34 +267,16 @@ export function YouContent() {
       }
 
       // 5. Compute & fetch earned badges (always runs regardless of history rows)
-      const earned = new Set<string>();
-      const nextRecords: Record<string, { earnedAt?: string }> = {};
-      if (opDossier?.badges && Array.isArray(opDossier.badges)) {
-        opDossier.badges.forEach((b: string) => earned.add(b));
-      }
-      if (total >= 1) earned.add('first_deployment');
-      if (total >= 10) earned.add('veteran_operative');
-      if (neverCaughtCount > 0) earned.add('ghost_whisperer');
-      if (items.some((m) => m.team === 'hunter' && m.winner === 'hunters')) earned.add('clean_sweep');
-      if ((opDossier?.farthestMeters ?? 0) >= 5000) earned.add('marathoner');
+      const badgeSnapshot = await fetchEarnedBadgesForUser(authData.user.id, {
+        dossierBadges: Array.isArray(opDossier?.badges) ? opDossier.badges : undefined,
+        totalMatches: total,
+        neverCaughtCount,
+        hasHunterSweep: items.some((m) => m.team === 'hunter' && m.winner === 'hunters'),
+        farthestMeters: opDossier?.farthestMeters ?? 0,
+      });
 
-      try {
-        const { data: bData } = await supabase
-          .from('player_badges')
-          .select('badge_id, earned_at')
-          .eq('user_id', authData.user.id);
-        if (bData && Array.isArray(bData)) {
-          bData.forEach((row: any) => {
-            earned.add(row.badge_id);
-            nextRecords[row.badge_id] = { earnedAt: row.earned_at };
-          });
-        }
-      } catch {
-        // non-blocking fallback
-      }
-
-      setEarnedBadges(earned);
-      setBadgeRecords(nextRecords);
+      setEarnedBadges(badgeSnapshot.earned);
+      setBadgeRecords(badgeSnapshot.records);
     } catch {
       // fallback
     } finally {
@@ -309,40 +296,23 @@ export function YouContent() {
   );
 
   useEffect(() => {
-    if (!supabase || !userId) return;
-    const channel = supabase
-      .channel(`you-badges-realtime-${userId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'player_badges',
-          filter: `user_id=eq.${userId}`,
-        },
-        (payload: any) => {
-          if (payload?.eventType === 'INSERT' || payload?.eventType === 'UPDATE') {
-            const row = payload.new as { badge_id?: string; earned_at?: string };
-            if (row?.badge_id) {
-              setEarnedBadges((prev) => {
-                const next = new Set(prev);
-                next.add(row.badge_id!);
-                return next;
-              });
-              setBadgeRecords((prev) => ({
-                ...prev,
-                [row.badge_id!]: { earnedAt: row.earned_at },
-              }));
-            }
-          }
-          void loadProfileAndHistory();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      void supabase?.removeChannel(channel);
-    };
+    if (!userId) return;
+    return subscribeToUserBadgeUpdates(userId, {
+      onOptimisticUpsert: (badgeId, earnedAt) => {
+        setEarnedBadges((prev) => {
+          const next = new Set(prev);
+          next.add(badgeId);
+          return next;
+        });
+        setBadgeRecords((prev) => ({
+          ...prev,
+          [badgeId]: { earnedAt },
+        }));
+      },
+      onSyncNeeded: () => {
+        void loadProfileAndHistory();
+      },
+    });
   }, [userId, loadProfileAndHistory]);
 
   const [refreshing, setRefreshing] = useState(false);
@@ -1032,16 +1002,30 @@ export function YouContent() {
         </View>
 
         {/* Section: Badges */}
-        <View style={styles.sectionHeaderRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="View all badges"
+          onPress={() => {
+            triggerHaptic('buttonTap');
+            router.push('/badges' as any);
+          }}
+          style={({ pressed }) => [
+            styles.sectionHeaderRow,
+            pressed && { opacity: 0.72 },
+          ]}
+        >
           <Text style={[styles.sectionHeading, { color: colors.textMuted, marginBottom: 0 }]}>
             BADGES
           </Text>
-          <Chip
-            label={`${earnedBadges.size}/${BADGE_CATALOG.length}`}
-            variant={earnedBadges.size > 0 ? 'accent' : 'muted'}
-            size="sm"
-          />
-        </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Chip
+              label={`${earnedBadges.size}/${BADGE_CATALOG.length}`}
+              variant={earnedBadges.size > 0 ? 'accent' : 'muted'}
+              size="sm"
+            />
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+          </View>
+        </Pressable>
 
         <ScrollView
           horizontal
