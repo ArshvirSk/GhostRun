@@ -7,7 +7,7 @@ import {
   TextInput,
   ActivityIndicator,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -20,11 +20,12 @@ import { FriendsPill } from '../../src/ui/FriendsPill';
 import { triggerHaptic } from '../../src/motion/haptics';
 import { supabase } from '../../src/lib/supabase';
 import { useUnits } from '../../src/utils/units';
-import { BADGE_CATALOG } from '../../src/lib/badges';
+import { BADGE_CATALOG, BadgeDefinition } from '../../src/lib/badges';
 import { SeasonRecapModal } from '../../src/components/SeasonRecapModal';
 import { fetchSeasonRecap, SeasonRecapData } from '../../src/lib/seasonRecap';
 import { useUserStore } from '../../src/stores/userStore';
 import { HoloOperativeCardModal } from '../../src/components/HoloOperativeCardModal';
+import { HoloBadgeModal } from '../../src/components/HoloBadgeModal';
 import { listFriends, fetchOperativeProfile } from '../../src/lib/friends';
 import { getPlayerEchoProfile, PlayerEchoProfile } from '../../src/lib/echo';
 import { TacticalPullRefreshScrollView } from '../../src/components/TacticalPullRefresh';
@@ -80,6 +81,8 @@ export function YouContent() {
   const [history, setHistory] = useState<MatchHistoryItem[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [earnedBadges, setEarnedBadges] = useState<Set<string>>(new Set());
+  const [badgeRecords, setBadgeRecords] = useState<Record<string, { earnedAt?: string }>>({});
+  const [selectedBadge, setSelectedBadge] = useState<BadgeDefinition | null>(null);
 
   // Performance stats
   const [stats, setStats] = useState({
@@ -188,13 +191,17 @@ export function YouContent() {
       setLoadingHistory(true);
       const { data: playersData } = await supabase
         .from('players')
-        .select('id, game_id, team, status, created_at, games(id, mode_id, winner, status, duration_s, live_at, ended_at)')
+        .select('id, game_id, team, status, joined_at, games(id, mode_id, winner, status, duration_s, live_at, ended_at)')
         .eq('user_id', authData.user.id)
-        .order('created_at', { ascending: false })
+        .order('joined_at', { ascending: false })
         .limit(20);
 
+      let items: MatchHistoryItem[] = [];
+      let total = 0;
+      let neverCaughtCount = 0;
+
       if (playersData && Array.isArray(playersData)) {
-        const items: MatchHistoryItem[] = playersData.map((p: any) => {
+        items = playersData.map((p: any) => {
           const g: any = Array.isArray(p.games) ? p.games[0] : p.games;
           return {
             id: p.id,
@@ -202,15 +209,15 @@ export function YouContent() {
             mode_id: g?.mode_id || 'classic_chase',
             team: p.team,
             status: p.status,
-            created_at: p.created_at,
+            created_at: p.joined_at,
             winner: g?.winner,
           };
         });
         setHistory(items);
 
-        const total = items.length;
+        total = items.length;
         const won = items.filter((m) => m.team === m.winner).length;
-        const neverCaughtCount = items.filter(
+        neverCaughtCount = items.filter(
           (m) => m.team === 'runner' && m.status === 'active' && m.winner === 'runners',
         ).length;
 
@@ -252,30 +259,37 @@ export function YouContent() {
           bestEscape: realBestEscape,
           farthestMeters: realFarthestMeters,
         });
-
-        const earned = new Set<string>();
-        if (opDossier?.badges && Array.isArray(opDossier.badges)) {
-          opDossier.badges.forEach((b: string) => earned.add(b));
-        }
-        if (total >= 1) earned.add('first_deployment');
-        if (total >= 10) earned.add('veteran_operative');
-        if (neverCaughtCount > 0) earned.add('ghost_whisperer');
-        if (items.some((m) => m.team === 'hunter' && m.winner === 'hunters')) earned.add('clean_sweep');
-
-        try {
-          const { data: bData } = await supabase
-            .from('player_badges')
-            .select('badge_id')
-            .eq('user_id', authData.user.id);
-          if (bData && Array.isArray(bData)) {
-            bData.forEach((row: any) => earned.add(row.badge_id));
-          }
-        } catch {
-          // non-blocking fallback
-        }
-
-        setEarnedBadges(earned);
       }
+
+      // 5. Compute & fetch earned badges (always runs regardless of history rows)
+      const earned = new Set<string>();
+      const nextRecords: Record<string, { earnedAt?: string }> = {};
+      if (opDossier?.badges && Array.isArray(opDossier.badges)) {
+        opDossier.badges.forEach((b: string) => earned.add(b));
+      }
+      if (total >= 1) earned.add('first_deployment');
+      if (total >= 10) earned.add('veteran_operative');
+      if (neverCaughtCount > 0) earned.add('ghost_whisperer');
+      if (items.some((m) => m.team === 'hunter' && m.winner === 'hunters')) earned.add('clean_sweep');
+      if ((opDossier?.farthestMeters ?? 0) >= 5000) earned.add('marathoner');
+
+      try {
+        const { data: bData } = await supabase
+          .from('player_badges')
+          .select('badge_id, earned_at')
+          .eq('user_id', authData.user.id);
+        if (bData && Array.isArray(bData)) {
+          bData.forEach((row: any) => {
+            earned.add(row.badge_id);
+            nextRecords[row.badge_id] = { earnedAt: row.earned_at };
+          });
+        }
+      } catch {
+        // non-blocking fallback
+      }
+
+      setEarnedBadges(earned);
+      setBadgeRecords(nextRecords);
     } catch {
       // fallback
     } finally {
@@ -287,6 +301,49 @@ export function YouContent() {
     const timer = setTimeout(() => void loadProfileAndHistory(), 0);
     return () => clearTimeout(timer);
   }, [loadProfileAndHistory]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadProfileAndHistory();
+    }, [loadProfileAndHistory])
+  );
+
+  useEffect(() => {
+    if (!supabase || !userId) return;
+    const channel = supabase
+      .channel(`you-badges-realtime-${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'player_badges',
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload: any) => {
+          if (payload?.eventType === 'INSERT' || payload?.eventType === 'UPDATE') {
+            const row = payload.new as { badge_id?: string; earned_at?: string };
+            if (row?.badge_id) {
+              setEarnedBadges((prev) => {
+                const next = new Set(prev);
+                next.add(row.badge_id!);
+                return next;
+              });
+              setBadgeRecords((prev) => ({
+                ...prev,
+                [row.badge_id!]: { earnedAt: row.earned_at },
+              }));
+            }
+          }
+          void loadProfileAndHistory();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase?.removeChannel(channel);
+    };
+  }, [userId, loadProfileAndHistory]);
 
   const [refreshing, setRefreshing] = useState(false);
   const handleRefresh = useCallback(async () => {
@@ -995,18 +1052,39 @@ export function YouContent() {
           {BADGE_CATALOG.map((badge) => {
             const isEarned = earnedBadges.has(badge.id);
             return (
-              <Card
+              <Pressable
                 key={badge.id}
-                variant="default"
-                style={[
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isEarned
+                    ? `Inspect ${badge.title} holographic badge card`
+                    : `${badge.title} locked badge`
+                }
+                onPress={() => {
+                  if (isEarned) {
+                    triggerHaptic('buttonTap');
+                    setSelectedBadge(badge);
+                  } else {
+                    triggerHaptic('noiseWarning');
+                  }
+                }}
+                style={({ pressed }) => [
                   styles.badgeCard,
                   {
                     backgroundColor: isDark ? colors.surfaceElevated : colors.surface,
                     borderColor: isEarned ? colors.primary : colors.border,
-                    opacity: isEarned ? 1 : 0.6,
+                    opacity: isEarned ? 1 : 0.55,
                   },
+                  isEarned && pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
                 ]}
               >
+                <View style={styles.badgeStatusCorner}>
+                  <Ionicons
+                    name={isEarned ? 'sparkles' : 'lock-closed-outline'}
+                    size={12}
+                    color={isEarned ? colors.accent : colors.textSubtle}
+                  />
+                </View>
                 <View
                   style={[
                     styles.badgeIconWrap,
@@ -1031,7 +1109,7 @@ export function YouContent() {
                 <Text style={[styles.badgeDesc, { color: colors.textMuted }]} numberOfLines={2}>
                   {badge.description}
                 </Text>
-              </Card>
+              </Pressable>
             );
           })}
         </ScrollView>
@@ -1210,6 +1288,15 @@ export function YouContent() {
         echoPts={echoProfile?.echoTotal ?? 0}
         stats={stats}
         isCipher={Boolean(profile?.is_cipher || profile?.is_vanguard)}
+      />
+
+      {/* Interactive 3D Holographic Badge Card Modal */}
+      <HoloBadgeModal
+        visible={selectedBadge !== null}
+        badge={selectedBadge}
+        earnedAt={selectedBadge ? badgeRecords[selectedBadge.id]?.earnedAt : null}
+        operativeTag={`@${(profile?.display_name || 'OPERATIVE').toUpperCase()} #${(profile?.tagline || userId?.slice(0, 4) || '10D1').toUpperCase()}`}
+        onClose={() => setSelectedBadge(null)}
       />
     </View>
   );
@@ -1679,6 +1766,12 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     alignItems: 'center',
+    position: 'relative',
+  },
+  badgeStatusCorner: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
   },
   badgeIconWrap: {
     width: 44,

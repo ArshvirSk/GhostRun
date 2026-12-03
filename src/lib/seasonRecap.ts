@@ -35,9 +35,9 @@ export async function fetchSeasonRecap(
     // 1. Fetch player rounds
     const { data: playersData, error: pError } = await supabase
       .from('players')
-      .select('id, game_id, team, status, created_at, games(id, mode_id, winner, status, duration_s, live_at, ended_at)')
+      .select('id, game_id, team, status, joined_at, games(id, mode_id, winner, status, duration_s, live_at, ended_at)')
       .eq('user_id', userId)
-      .order('created_at', { ascending: false })
+      .order('joined_at', { ascending: false })
       .limit(100);
 
     if (pError) {
@@ -130,7 +130,7 @@ export async function fetchSeasonRecap(
         duration_seconds: durationSeconds,
         distance_meters: telemetry?.distanceMeters ?? 0,
         top_speed_kmh: telemetry?.topSpeedKmh ?? 0,
-        created_at: p.created_at,
+        created_at: p.joined_at,
       };
     });
 
