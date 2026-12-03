@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../../src/theme/ThemeProvider';
@@ -479,9 +479,7 @@ export function PlayContent() {
                 },
               ]}
             >
-              <Text style={[styles.cpTagText, { color: '#00F0FF' }]}>
-                CW
-              </Text>
+              <MaterialCommunityIcons name="city-variant-outline" size={22} color="#00F0FF" />
             </View>
             <View style={styles.cipherTextCol}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -534,7 +532,7 @@ export function PlayContent() {
           ]}
         >
           <View style={styles.cipherCardInner}>
-            {/* Iconic 2-Letter Emerald [OB] Tag */}
+            {/* Tactical Biohazard Icon */}
             <View
               style={[
                 styles.cpTagBox,
@@ -544,9 +542,7 @@ export function PlayContent() {
                 },
               ]}
             >
-              <Text style={[styles.cpTagText, { color: colors.accent }]}>
-                OB
-              </Text>
+              <MaterialCommunityIcons name="biohazard" size={23} color={colors.accent} />
             </View>
 
             {/* Clean Middle Column */}
