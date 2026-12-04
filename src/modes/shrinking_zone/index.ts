@@ -14,7 +14,20 @@ export const shrinkingZoneModifier: ModeModule = {
     'Out of bounds gives a 15-second grace period before releasing a penalty ping.',
   ],
   featureFlag: 'feature.modifier.shrinking_zone',
-  params: [],
+  params: [
+    {
+      key: 'stages',
+      label: 'Shrink Stages',
+      type: 'enum',
+      defaultValue: '100,70,45',
+      description: 'Progressive radius percentages applied in the final third of the match.',
+      options: [
+        { value: '100,70,45', label: 'Standard (100% -> 70% -> 45%)' },
+        { value: '100,75,50,25', label: '4-Step Gradual (100% -> 75% -> 50% -> 25%)' },
+        { value: '100,60,30', label: 'Aggressive (100% -> 60% -> 30%)' },
+      ],
+    },
+  ],
   compatibleWith: ['classic_chase', 'tag_hunt', 'jailbreak', 'assassin_ring', 'relay_heist', 'territory_pulse', 'ghost_duel'],
   rules: {
     summary:

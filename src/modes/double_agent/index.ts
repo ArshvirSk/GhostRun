@@ -13,7 +13,29 @@ export const doubleAgentRole: ModeModule = {
     'Social deduction element: accusations occur via in-game Tribunal voting only.',
   ],
   featureFlag: 'feature.role.double_agent',
-  params: [],
+  params: [
+    {
+      key: 'scramble_charges',
+      label: 'Scramble Charges',
+      type: 'number',
+      defaultValue: 1,
+      min: 1,
+      max: 5,
+      step: 1,
+      description: 'Number of scheduled pings the Double Agent can displace.',
+    },
+    {
+      key: 'scramble_cooldown_s',
+      label: 'Scramble Cooldown',
+      type: 'number',
+      defaultValue: 120,
+      min: 30,
+      max: 300,
+      step: 30,
+      unit: 's',
+      description: 'Wait time required between Double Agent Scramble actions.',
+    },
+  ],
   compatibleWith: ['classic_chase', 'tag_hunt', 'jailbreak', 'relay_heist'],
   rules: {
     summary:

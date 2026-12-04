@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getModeModule } from '../modes/registry';
+import { getAllModifiers, getAllRoles, getModeModule } from '../modes/registry';
 
 export const LAST_LOCATION_KEY = '@ghostrun:last_location_coords';
 
@@ -299,6 +299,31 @@ export const useHostStore = create<HostState>((set, get) => ({
     const modeParamsCombined: Record<string, any> = {
       ...state.modeParams,
     };
+
+    // Prune parameters belonging to unselected modifiers or roles so inactive extras don't pollute mode_params
+    for (const mod of getAllModifiers()) {
+      if (!state.selectedModifiers.includes(mod.id)) {
+        delete modeParamsCombined[mod.id];
+      }
+    }
+    for (const role of getAllRoles()) {
+      if (!state.selectedRoles.includes(role.id)) {
+        delete modeParamsCombined[role.id];
+      }
+    }
+
+    if (typeof modeParamsCombined.shrinking_zone?.stages === 'string') {
+      const stages = modeParamsCombined.shrinking_zone.stages
+        .split(',')
+        .map((n: string) => Number(n.trim()))
+        .filter((n: number) => Number.isFinite(n));
+      if (stages.length >= 2) {
+        modeParamsCombined.shrinking_zone = {
+          ...modeParamsCombined.shrinking_zone,
+          stages,
+        };
+      }
+    }
 
     if (state.rules.curfewMinutes) {
       modeParamsCombined.safety = {

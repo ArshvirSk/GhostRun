@@ -229,4 +229,24 @@ function setupDraft(config: {
   console.log('PASS 16: Client deny list strictly enforced in host store');
 }
 
-console.log('\nAll 16 wizard payload & compatibility snapshot checks passed.');
+// 17. Modifier & Role mode_params forwarding, shrinking_zone stages normalization, and unselected pruning
+{
+  const payload = setupDraft({
+    mode: 'classic_chase',
+    modifiers: ['dead_drops', 'shrinking_zone'],
+    roles: ['double_agent'],
+    modeParams: {
+      dead_drops: { drops: 8, spacing_m: 120, inset_m: 50 },
+      shrinking_zone: { stages: '100,75,50,25' },
+      double_agent: { scramble_charges: 2, scramble_cooldown_s: 90 },
+      hot_cold: { heat_charges: 4 }, // unselected modifier should be pruned
+    },
+  });
+  assert.deepEqual(payload.settings.mode_params.dead_drops, { drops: 8, spacing_m: 120, inset_m: 50 });
+  assert.deepEqual(payload.settings.mode_params.shrinking_zone.stages, [100, 75, 50, 25]);
+  assert.deepEqual(payload.settings.mode_params.double_agent, { scramble_charges: 2, scramble_cooldown_s: 90 });
+  assert.equal(payload.settings.mode_params.hot_cold, undefined, 'Unselected modifier params pruned from payload');
+  console.log('PASS 17: Modifier & role mode_params normalized and pruned cleanly');
+}
+
+console.log('\nAll 17 wizard payload & compatibility snapshot checks passed.');
