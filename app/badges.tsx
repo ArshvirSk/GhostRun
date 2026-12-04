@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,16 +19,6 @@ import { triggerHaptic } from '../src/motion/haptics';
 import { HoloBadgeModal } from '../src/components/HoloBadgeModal';
 import { TacticalPullRefreshScrollView } from '../src/components/TacticalPullRefresh';
 
-type CategoryFilter = 'all' | BadgeDefinition['category'];
-
-const CATEGORY_TABS: ReadonlyArray<{ id: CategoryFilter; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'milestone', label: 'Milestone' },
-  { id: 'survival', label: 'Survival' },
-  { id: 'tracking', label: 'Tracking' },
-  { id: 'endurance', label: 'Endurance' },
-];
-
 export default function BadgesScreen() {
   const { colors, isDark, spacing } = useTheme();
   const router = useRouter();
@@ -39,7 +29,6 @@ export default function BadgesScreen() {
   const [operativeTag, setOperativeTag] = useState<string>('');
   const [earnedBadges, setEarnedBadges] = useState<Set<string>>(new Set());
   const [badgeRecords, setBadgeRecords] = useState<Record<string, BadgeRecord>>({});
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [selectedBadge, setSelectedBadge] = useState<BadgeDefinition | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -122,13 +111,11 @@ export default function BadgesScreen() {
     }
   }, [loadBadges]);
 
-  const filteredBadges = useMemo(() => {
-    const list =
-      categoryFilter === 'all'
-        ? [...BADGE_CATALOG]
-        : BADGE_CATALOG.filter((b) => b.category === categoryFilter);
-    return list.sort((a, b) => Number(earnedBadges.has(b.id)) - Number(earnedBadges.has(a.id)));
-  }, [categoryFilter, earnedBadges]);
+  const sortedBadges = useMemo(() => {
+    return [...BADGE_CATALOG].sort(
+      (a, b) => Number(earnedBadges.has(b.id)) - Number(earnedBadges.has(a.id))
+    );
+  }, [earnedBadges]);
 
   const progressPct = Math.round((earnedBadges.size / BADGE_CATALOG.length) * 100);
 
@@ -188,24 +175,6 @@ export default function BadgesScreen() {
             ]}
           />
         </View>
-
-        {/* Category Filter Pills */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}
-        >
-          {CATEGORY_TABS.map((tab) => (
-            <Chip
-              key={tab.id}
-              label={tab.label}
-              selected={categoryFilter === tab.id}
-              variant={categoryFilter === tab.id ? 'accent' : 'default'}
-              size="sm"
-              onPress={() => setCategoryFilter(tab.id)}
-            />
-          ))}
-        </ScrollView>
       </View>
 
       {/* Scrollable Badge Grid */}
@@ -222,15 +191,8 @@ export default function BadgesScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.grid}>
-          {filteredBadges.map((badge) => {
+          {sortedBadges.map((badge) => {
             const isEarned = earnedBadges.has(badge.id);
-            const record = badgeRecords[badge.id];
-            const dateStr = record?.earnedAt
-              ? new Date(record.earnedAt).toLocaleDateString(undefined, {
-                  month: 'short',
-                  day: 'numeric',
-                })
-              : null;
 
             return (
               <Pressable
@@ -259,10 +221,7 @@ export default function BadgesScreen() {
                   isEarned && pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
                 ]}
               >
-                <View style={styles.tileTopRow}>
-                  <Text style={[styles.tileCategory, { color: colors.textMuted }]}>
-                    {badge.category.toUpperCase()}
-                  </Text>
+                <View style={styles.tileCornerIcon}>
                   <Ionicons
                     name={isEarned ? 'sparkles' : 'lock-closed-outline'}
                     size={12}
@@ -284,23 +243,21 @@ export default function BadgesScreen() {
                 >
                   <Ionicons
                     name={badge.icon as any}
-                    size={26}
+                    size={22}
                     color={isEarned ? colors.primary : colors.textMuted}
                   />
                 </View>
 
-                <Text style={[styles.tileTitle, { color: colors.text }]} numberOfLines={2}>
+                <Text
+                  style={[styles.tileTitle, { color: colors.text }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
                   {badge.title}
                 </Text>
-                <Text style={[styles.tileDesc, { color: colors.textMuted }]} numberOfLines={3}>
+                <Text style={[styles.tileDesc, { color: colors.textMuted }]} numberOfLines={2}>
                   {badge.description}
                 </Text>
-
-                {isEarned && Boolean(dateStr) && (
-                  <Text style={[styles.tileDate, { color: colors.primary }]}>
-                    Unlocked {dateStr}
-                  </Text>
-                )}
               </Pressable>
             );
           })}
@@ -323,7 +280,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerArea: {
-    paddingBottom: 10,
+    paddingBottom: 8,
   },
   backRow: {
     flexDirection: 'row',
@@ -342,70 +299,54 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
     overflow: 'hidden',
-    marginBottom: 14,
+    marginBottom: 6,
   },
   progressFill: {
     height: '100%',
     borderRadius: 3,
   },
-  filterRow: {
-    gap: 8,
-    paddingBottom: 4,
-  },
   gridContent: {
-    paddingTop: 10,
+    paddingTop: 8,
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: 10,
   },
   badgeTile: {
-    width: '48%',
-    padding: 14,
+    width: '48.2%',
+    paddingHorizontal: 12,
+    paddingVertical: 14,
     borderRadius: 16,
     borderWidth: 1,
     alignItems: 'center',
+    position: 'relative',
   },
-  tileTopRow: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  tileCategory: {
-    fontFamily: 'Archivo-Bold',
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 1,
+  tileCornerIcon: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
   },
   tileIconWrap: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 10,
+    marginBottom: 8,
   },
   tileTitle: {
     fontFamily: 'Archivo-Bold',
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '800',
     textAlign: 'center',
-    marginBottom: 4,
+    marginBottom: 3,
   },
   tileDesc: {
     fontFamily: 'SegoeUI-Regular',
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 10.5,
+    lineHeight: 14,
     textAlign: 'center',
-  },
-  tileDate: {
-    fontFamily: 'Archivo-Bold',
-    fontSize: 10,
-    fontWeight: '700',
-    marginTop: 8,
   },
 });
