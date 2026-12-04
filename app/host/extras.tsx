@@ -105,7 +105,7 @@ function ExtraItemCard({
         )}
       </Pressable>
 
-      {hasParams && (
+      {isSelected && hasParams && (
         <View
           style={[
             styles.paramsSection,
@@ -113,7 +113,6 @@ function ExtraItemCard({
               borderTopColor: colors.borderDark,
               marginTop: spacing.md,
               paddingTop: spacing.sm,
-              opacity: isSelected ? 1 : 0.78,
             },
           ]}
         >
@@ -121,7 +120,7 @@ function ExtraItemCard({
             <Text
               variant="label"
               style={{
-                color: isSelected ? accentColor : colors.textMuted,
+                color: accentColor,
                 fontSize: 10,
                 letterSpacing: 1,
                 flexShrink: 1,
@@ -137,9 +136,6 @@ function ExtraItemCard({
               param={p}
               value={normalizeParamDisplayValue(item.id, p.key, itemParams[p.key])}
               onChange={(key, val) => {
-                if (!isSelected) {
-                  onToggle();
-                }
                 onChangeParam(key, parseParamStoreValue(item.id, key, val));
               }}
             />
