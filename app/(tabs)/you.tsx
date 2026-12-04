@@ -790,7 +790,7 @@ export function YouContent() {
               },
             ]}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Ionicons name="trophy-outline" size={14} color={colors.accent || '#F59E0B'} />
               <Text style={[styles.echoTierFooterText, { color: colors.textSecondary }]}>
                 Echo Rankings
@@ -1017,7 +1017,7 @@ export function YouContent() {
           <Text style={[styles.sectionHeading, { color: colors.textMuted, marginBottom: 0 }]}>
             BADGES
           </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Chip
               label={`${earnedBadges.size}/${BADGE_CATALOG.length}`}
               variant={earnedBadges.size > 0 ? 'accent' : 'muted'}

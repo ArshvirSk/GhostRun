@@ -124,31 +124,26 @@ export function Chip({
   };
 
   const chipColors = getColors();
+  const containerStyle: ViewStyle[] = [
+    {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      paddingHorizontal: size === 'sm' ? 8 : 10,
+      paddingVertical: size === 'sm' ? 3 : 6,
+      borderRadius: radii.pill,
+      backgroundColor: chipColors.bg,
+      borderWidth: 1,
+      borderColor: chipColors.border,
+      opacity: disabled ? 0.5 : 1,
+      minHeight: size === 'sm' ? 24 : 32,
+    },
+    ...(style ? [style] : []),
+  ];
 
-  return (
-    <Pressable
-      accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityState={{ selected, disabled }}
-      disabled={disabled || !onPress}
-      onPress={handlePress}
-      style={[
-        {
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 6,
-          paddingHorizontal: size === 'sm' ? 8 : 10,
-          paddingVertical: size === 'sm' ? 3 : 6,
-          borderRadius: radii.pill,
-          backgroundColor: chipColors.bg,
-          borderWidth: 1,
-          borderColor: chipColors.border,
-          opacity: disabled ? 0.5 : 1,
-          minHeight: size === 'sm' ? 24 : 32,
-        },
-        style,
-      ]}
-    >
+  const innerContent = (
+    <>
       {icon && <View>{icon}</View>}
       <Text
         variant="label"
@@ -163,6 +158,22 @@ export function Chip({
       >
         {label}
       </Text>
+    </>
+  );
+
+  if (!onPress) {
+    return <View style={containerStyle}>{innerContent}</View>;
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
+      onPress={handlePress}
+      style={containerStyle}
+    >
+      {innerContent}
     </Pressable>
   );
 }
