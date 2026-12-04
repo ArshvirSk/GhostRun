@@ -14,6 +14,16 @@ import type { ModeModule } from '../../src/modes/types';
 import { useHostStore } from '../../src/stores/hostStore';
 import { triggerHaptic } from '../../src/motion/haptics';
 
+const RECOMMENDED_FOR_MODE: Record<string, string[]> = {
+  classic_chase: ['shrinking_zone', 'dead_drops', 'double_agent'],
+  tag_hunt: ['noise_meter', 'hot_cold', 'vip'],
+  jailbreak: ['dead_drops', 'operator', 'double_agent'],
+  assassin_ring: ['shrinking_zone', 'dead_drops'],
+  relay_heist: ['operator', 'noise_meter', 'hot_cold'],
+  territory_pulse: ['shrinking_zone', 'operator'],
+  ghost_duel: ['shrinking_zone'],
+};
+
 interface ExtraItemCardProps {
   item: ModeModule;
   subtitle: string;
@@ -62,8 +72,9 @@ function ExtraItemCard({
         styles.itemCard,
         {
           borderColor: isSelected ? accentColor : colors.border,
-          padding: spacing.md,
-          marginBottom: spacing.md,
+          paddingVertical: isSelected ? 14 : 10,
+          paddingHorizontal: 14,
+          marginBottom: spacing.xs,
         },
       ]}
     >
@@ -76,29 +87,34 @@ function ExtraItemCard({
         }}
       >
         <View style={styles.cardHeaderRow}>
-          <View style={{ flex: 1, marginRight: spacing.sm }}>
-            <Text variant="title" style={{ color: colors.text }}>
+          <View style={styles.cardTitleWrap}>
+            <Text variant="title" style={{ color: colors.text, fontSize: 15 }}>
               {item.name}
             </Text>
-            <Text variant="label" style={{ color: isSelected ? accentColor : colors.textMuted, fontSize: 11 }}>
+            <Text variant="label" style={{ color: isSelected ? accentColor : colors.textSubtle, fontSize: 10 }}>
               {subtitle}
             </Text>
           </View>
           <Ionicons
             name={isSelected ? 'checkbox' : 'square-outline'}
-            size={22}
+            size={20}
             color={isSelected ? accentColor : colors.textMuted}
           />
         </View>
 
-        <Text variant="body" style={{ color: colors.textMuted, marginTop: spacing.xs, fontSize: 13, lineHeight: 18 }}>
+        <Text
+          variant="body"
+          numberOfLines={isSelected ? undefined : 1}
+          ellipsizeMode="tail"
+          style={{ color: colors.textMuted, marginTop: 3, fontSize: 12, lineHeight: 16 }}
+        >
           {item.tagline}
         </Text>
 
-        {rulesSummary && (
+        {isSelected && rulesSummary && (
           <Text
             variant="caption"
-            style={{ color: colors.textSubtle, marginTop: spacing.xs, fontSize: 12, lineHeight: 17 }}
+            style={{ color: colors.textSubtle, marginTop: 6, fontSize: 12, lineHeight: 17 }}
           >
             {rulesSummary}
           </Text>
@@ -111,7 +127,7 @@ function ExtraItemCard({
             styles.paramsSection,
             {
               borderTopColor: colors.borderDark,
-              marginTop: spacing.md,
+              marginTop: spacing.sm,
               paddingTop: spacing.sm,
             },
           ]}
@@ -169,7 +185,38 @@ export default function HostExtrasScreen() {
   const compatibleModifiers = modifiers.filter((m) => m.compatibleWith.includes(selectedMode));
   const incompatibleModifiers = modifiers.filter((m) => !m.compatibleWith.includes(selectedMode));
 
+  const recommendedOrder = RECOMMENDED_FOR_MODE[selectedMode] || [];
+  const recommendedSet = new Set(recommendedOrder);
+  const compatibleById = new Map([...compatibleRoles, ...compatibleModifiers].map((item) => [item.id, item]));
+  const recommendedItems = recommendedOrder
+    .map((id) => compatibleById.get(id))
+    .filter((item): item is ModeModule => Boolean(item));
+
+  const remainingRoles = compatibleRoles.filter((r) => !recommendedSet.has(r.id));
+  const remainingModifiers = compatibleModifiers.filter((m) => !recommendedSet.has(m.id));
   const totalIncompatible = incompatibleRoles.length + incompatibleModifiers.length;
+
+  function renderExtraCard(item: ModeModule) {
+    const isRole = item.layer === 'role';
+    const subtitle = isRole
+      ? `ROLE · ${item.idealPlayers}`
+      : item.complexity === 'high'
+        ? 'ADVANCED MODIFIER'
+        : 'MODIFIER';
+
+    return (
+      <ExtraItemCard
+        key={item.id}
+        item={item}
+        subtitle={subtitle}
+        accentColor={isRole ? colors.radarScan : colors.warning}
+        isSelected={isRole ? selectedRoles.includes(item.id) : selectedModifiers.includes(item.id)}
+        itemParams={modeParams[item.id] || {}}
+        onToggle={() => (isRole ? toggleRole(item.id) : toggleModifier(item.id))}
+        onChangeParam={(key, val) => setModeParam(item.id, key, val)}
+      />
+    );
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -213,64 +260,60 @@ export default function HostExtrasScreen() {
         <Text variant="display" style={{ color: colors.text, marginTop: spacing.sm }}>
           Roles & Modifiers
         </Text>
-        <Text variant="body" style={{ color: colors.textMuted, marginBottom: spacing.lg }}>
-          Add optional special roles or game modifiers for {currentBase?.name || 'this mode'}.
+        <Text variant="body" style={{ color: colors.textMuted, marginBottom: spacing.md }}>
+          Select extras for {currentBase?.name || 'this mode'} to tune their settings.
         </Text>
 
-        {/* Special Roles Section */}
-        {compatibleRoles.length > 0 && (
+        {/* Recommended Section (tailored to chosen mode) */}
+        {recommendedItems.length > 0 && (
           <>
-            <Text variant="label" style={{ color: colors.radarScan, letterSpacing: 1.5, marginBottom: spacing.sm }}>
-              SPECIAL ROLES
+            <Text variant="label" style={{ color: colors.accent, letterSpacing: 1.5, marginBottom: spacing.xs }}>
+              RECOMMENDED FOR {currentBase?.name?.toUpperCase() || 'THIS MODE'}
             </Text>
-            {compatibleRoles.map((r) => (
-              <ExtraItemCard
-                key={r.id}
-                item={r}
-                subtitle={r.idealPlayers}
-                accentColor={colors.radarScan}
-                isSelected={selectedRoles.includes(r.id)}
-                itemParams={modeParams[r.id] || {}}
-                onToggle={() => toggleRole(r.id)}
-                onChangeParam={(key, val) => setModeParam(r.id, key, val)}
-              />
-            ))}
+            {recommendedItems.map(renderExtraCard)}
           </>
         )}
 
-        {/* Environmental Modifiers Section */}
-        {compatibleModifiers.length > 0 && (
+        {/* All Other Special Roles */}
+        {remainingRoles.length > 0 && (
+          <>
+            <Text
+              variant="label"
+              style={{
+                color: colors.radarScan,
+                letterSpacing: 1.5,
+                marginTop: recommendedItems.length > 0 ? spacing.md : 0,
+                marginBottom: spacing.xs,
+              }}
+            >
+              {recommendedItems.some((item) => item.layer === 'role') ? 'MORE ROLES' : 'SPECIAL ROLES'}
+            </Text>
+            {remainingRoles.map(renderExtraCard)}
+          </>
+        )}
+
+        {/* All Other Environmental Modifiers */}
+        {remainingModifiers.length > 0 && (
           <>
             <Text
               variant="label"
               style={{
                 color: colors.warning,
                 letterSpacing: 1.5,
-                marginTop: compatibleRoles.length > 0 ? spacing.md : 0,
-                marginBottom: spacing.sm,
+                marginTop: recommendedItems.length > 0 || remainingRoles.length > 0 ? spacing.md : 0,
+                marginBottom: spacing.xs,
               }}
             >
-              ENVIRONMENTAL MODIFIERS
+              {recommendedItems.some((item) => item.layer === 'modifier') ? 'MORE MODIFIERS' : 'ENVIRONMENTAL MODIFIERS'}
             </Text>
-            {compatibleModifiers.map((m) => (
-              <ExtraItemCard
-                key={m.id}
-                item={m}
-                subtitle={m.complexity === 'high' ? 'ADVANCED MODIFIER' : 'MODIFIER'}
-                accentColor={colors.warning}
-                isSelected={selectedModifiers.includes(m.id)}
-                itemParams={modeParams[m.id] || {}}
-                onToggle={() => toggleModifier(m.id)}
-                onChangeParam={(key, val) => setModeParam(m.id, key, val)}
-              />
-            ))}
+            {remainingModifiers.map(renderExtraCard)}
           </>
         )}
 
-        {/* Incompatible Items (Always Expanded) */}
+        {/* Incompatible Items (Compact & Always Expanded) */}
         {totalIncompatible > 0 && (
           <View style={{ marginTop: spacing.md, marginBottom: spacing.lg }}>
-            <Text variant="label" style={{ color: colors.textMuted, letterSpacing: 1.2, marginBottom: spacing.sm }}>
+            <Text variant="label" style={{ color: colors.textMuted, letterSpacing: 1.2, marginBottom: spacing.xs }}>
               NOT AVAILABLE IN {currentBase?.name?.toUpperCase() || 'THIS MODE'} ({totalIncompatible})
             </Text>
             {[...incompatibleRoles, ...incompatibleModifiers].map((item) => {
@@ -288,7 +331,8 @@ export default function HostExtrasScreen() {
                       backgroundColor: colors.surface,
                       borderColor: colors.borderDark,
                       marginBottom: spacing.xs,
-                      padding: spacing.sm,
+                      paddingVertical: 8,
+                      paddingHorizontal: 12,
                     },
                   ]}
                 >
@@ -297,10 +341,7 @@ export default function HostExtrasScreen() {
                       <Text variant="title" style={{ color: colors.textMuted, fontSize: 13 }}>
                         {item.name}
                       </Text>
-                      <Text variant="caption" style={{ color: colors.textSubtle, marginTop: 2 }}>
-                        {item.tagline}
-                      </Text>
-                      <Text variant="caption" style={{ color: colors.textSubtle, marginTop: 2 }}>
+                      <Text variant="caption" numberOfLines={1} ellipsizeMode="tail" style={{ color: colors.textSubtle, marginTop: 1 }}>
                         Available in: {allowedModes}
                       </Text>
                     </View>
@@ -370,6 +411,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  cardTitleWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginRight: 8,
   },
   paramsSection: {
     borderTopWidth: 1,
