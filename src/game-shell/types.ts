@@ -26,6 +26,7 @@ export interface GamePlayer {
   status: 'active' | 'tagged' | 'left' | 'jailed';
   is_ready: boolean;
   is_remote?: boolean;
+  zombie_volunteer?: boolean;
   jailed_at?: string | null;
   frozen_until?: string | null;
   secret_role?: string | null;

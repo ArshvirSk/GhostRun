@@ -74,6 +74,13 @@ export const outbreakHordeMode: ModeModule = {
         { label: '60s (Slow)', value: 60 },
       ],
     },
+    {
+      key: 'zombie_lottery',
+      label: 'Zombie Lottery',
+      type: 'boolean',
+      defaultValue: false,
+      description: 'Let lobby players volunteer to start as Patient Zero instead of assigning teams manually.',
+    },
   ],
   presets: {
     casual: {

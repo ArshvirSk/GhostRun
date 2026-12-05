@@ -341,3 +341,20 @@ export function evaluateMatchStatus(
     survivorsRemaining: survivors.length,
   };
 }
+
+/**
+ * Draws the starting Patient Zero from opted-in volunteers when Zombie Lottery
+ * is active, falling back to the full eligible field player pool when empty.
+ */
+export function resolveZombieLotterySelection(
+  eligiblePlayerIds: string[],
+  volunteerPlayerIds: string[],
+  randomFn: () => number = Math.random
+): string | null {
+  if (eligiblePlayerIds.length === 0) return null;
+  const eligibleSet = new Set(eligiblePlayerIds);
+  const validVolunteers = volunteerPlayerIds.filter((id) => eligibleSet.has(id));
+  const pool = validVolunteers.length > 0 ? validVolunteers : eligiblePlayerIds;
+  const clampedIdx = Math.min(pool.length - 1, Math.max(0, Math.floor(randomFn() * pool.length)));
+  return pool[clampedIdx] ?? null;
+}

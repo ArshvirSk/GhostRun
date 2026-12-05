@@ -164,6 +164,7 @@ export const useHostStore = create<HostState>((set, get) => ({
         drift_velocity_mps: 0.6,
         ranged_health: false,
         recharge_speed_s: 40,
+        zombie_lottery: false,
       };
     } else if (modeId === 'ghost_duel') {
       nextModeParams.ghost_duel = { variant: 'time_trial' };

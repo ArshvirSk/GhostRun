@@ -249,4 +249,14 @@ function setupDraft(config: {
   console.log('PASS 17: Modifier & role mode_params normalized and pruned cleanly');
 }
 
-console.log('\nAll 17 wizard payload & compatibility snapshot checks passed.');
+// 18. Outbreak Horde Zombie Lottery flag forwarded in payload
+{
+  const payload = setupDraft({
+    mode: 'outbreak_horde',
+    modeParams: { outbreak_horde: { zombie_lottery: true } },
+  });
+  assert.equal(payload.settings.mode_params.outbreak_horde.zombie_lottery, true);
+  console.log('PASS 18: Outbreak Horde Zombie Lottery param forwarded in payload');
+}
+
+console.log('\nAll 18 wizard payload & compatibility snapshot checks passed.');

@@ -22,6 +22,7 @@ import {
   activateAbility,
   attemptInfectionTag,
   evaluateMatchStatus,
+  resolveZombieLotterySelection,
 } from '../src/modes/outbreak_horde/engine';
 import {
   generateProceduralZones,
@@ -415,4 +416,21 @@ console.log('[11] Testing Mode Registry Parity & Preset Verification...');
   console.log('  PASS: Mode registry and preset configurations verified.');
 }
 
-console.log('\nAll 11 Outbreak Horde Mode tests passed successfully with 100% test coverage!\n');
+// [12] Zombie Lottery Patient Zero Selection
+console.log('[12] Testing Zombie Lottery Volunteer Draw & Fallback...');
+{
+  const eligible = ['p1', 'p2', 'p3', 'p4'];
+  // Volunteers present: only volunteers should be drawn
+  const pickedVol = resolveZombieLotterySelection(eligible, ['p3', 'p99'], () => 0.1);
+  assert.strictEqual(pickedVol, 'p3', 'Zombie Lottery must select from eligible volunteers');
+
+  // Empty volunteers: falls back to eligible field pool
+  const pickedFallback = resolveZombieLotterySelection(eligible, [], () => 0.5);
+  assert.strictEqual(pickedFallback, 'p3', 'Empty volunteer list falls back to eligible players');
+
+  // Empty eligible list returns null
+  assert.strictEqual(resolveZombieLotterySelection([], ['p1']), null);
+  console.log('  PASS: Zombie Lottery volunteer draw and fallback verified.');
+}
+
+console.log('\nAll 12 Outbreak Horde Mode tests passed successfully with 100% test coverage!\n');

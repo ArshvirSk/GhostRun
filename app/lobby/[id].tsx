@@ -59,6 +59,7 @@ interface LobbyPlayer {
   status: 'active' | 'tagged' | 'left' | 'jailed';
   is_ready: boolean;
   is_remote?: boolean;
+  zombie_volunteer?: boolean;
   tracking_health?: 'healthy' | 'warning' | 'degraded' | 'unknown';
 }
 
@@ -362,9 +363,15 @@ export default function LobbyScreen() {
   const isSoloMode = state?.game.mode_id === 'ghost_duel' || state?.game.mode_id === 'assassin_ring';
   const isJailbreak = state?.game.mode_id === 'jailbreak';
   const isRelayHeist = state?.game.mode_id === 'relay_heist';
+  const isOutbreakMode = state?.game.mode_id === 'outbreak_horde';
+  const isZombieLottery =
+    isOutbreakMode &&
+    Boolean((state?.game.mode_params as any)?.outbreak_horde?.zombie_lottery);
 
   const hasBothTeams = isSoloMode
     ? activePlayers.length >= (state?.game.mode_id === 'assassin_ring' ? 3 : 1)
+    : isZombieLottery
+    ? activePlayers.length >= 2
     : activePlayers.some((p) => p.team === 'runner') &&
       activePlayers.some((p) => p.team === 'hunter');
 
@@ -372,7 +379,7 @@ export default function LobbyScreen() {
     activePlayers.length >= (state?.game.mode_id === 'ghost_duel' ? 1 : state?.game.mode_id === 'assassin_ring' ? 3 : 2) &&
     activePlayers.every((p) => p.is_ready);
 
-  const everyoneAssigned = isSoloMode
+  const everyoneAssigned = isSoloMode || isZombieLottery
     ? true
     : activePlayers.every((p) => p.team !== 'unassigned');
 
@@ -506,6 +513,16 @@ export default function LobbyScreen() {
     );
   }
 
+  async function toggleZombieVolunteer(player: LobbyPlayer) {
+    if (!supabase || !gameId) return;
+    await runAction('lottery', () =>
+      (supabase!.rpc as any)('toggle_zombie_volunteer', {
+        p_game_id: gameId,
+        p_volunteer: !Boolean(player.zombie_volunteer),
+      }),
+    );
+  }
+
   async function randomizeTeams() {
     if (!supabase || !gameId) return;
     const hunterCount = Math.max(1, Math.floor(activePlayers.length / 3));
@@ -558,8 +575,8 @@ export default function LobbyScreen() {
       return;
     }
 
-    // Guard: In team mode, require operative to pick a team before readying up
-    if (!isSoloMode && ownPlayer?.team === 'unassigned') {
+    // Guard: In team mode, require operative to pick a team before readying up (unless Zombie Lottery assigns on launch)
+    if (!isSoloMode && !isZombieLottery && ownPlayer?.team === 'unassigned') {
       setErrorMessage('Please join either Runners or Hunters before readying up.');
       return;
     }
@@ -1014,8 +1031,43 @@ export default function LobbyScreen() {
                 </View>
               )}
 
+              {/* Zombie Lottery Opt-In Banner */}
+              {isZombieLottery && ownPlayer && (
+                <View
+                  style={[
+                    styles.unassignedPromptCard,
+                    {
+                      backgroundColor: colors.surfaceElevated,
+                      borderColor: ownPlayer.zombie_volunteer ? colors.hunter : colors.borderDark,
+                    },
+                  ]}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Ionicons name="skull-outline" size={16} color={colors.hunter} />
+                      <Text style={[styles.unassignedPromptTitle, { color: colors.hunter }]}>
+                        ZOMBIE LOTTERY
+                      </Text>
+                    </View>
+                    <Text variant="caption" style={{ color: colors.textMuted, fontSize: 11 }}>
+                      {activePlayers.filter((p) => p.zombie_volunteer).length} volunteered
+                    </Text>
+                  </View>
+                  <Text style={[styles.unassignedPromptSubtitle, { color: colors.textMuted }]}>
+                    Patient Zero is drawn at launch from volunteers (or random if none volunteer).
+                  </Text>
+                  <Button
+                    title={ownPlayer.zombie_volunteer ? 'VOLUNTEERING AS PATIENT ZERO' : 'VOLUNTEER AS PATIENT ZERO'}
+                    variant={ownPlayer.zombie_volunteer ? 'danger' : 'secondary'}
+                    size="sm"
+                    disabled={busyAction === 'lottery'}
+                    onPress={() => void toggleZombieVolunteer(ownPlayer)}
+                  />
+                </View>
+              )}
+
               {/* Unassigned Operative Prompt (if local player has no squad yet) */}
-              {!isSoloMode && ownPlayer?.team === 'unassigned' && (
+              {!isSoloMode && !isZombieLottery && ownPlayer?.team === 'unassigned' && (
                 <View style={[styles.unassignedPromptCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.accent }]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
                     <Ionicons name="shield-outline" size={16} color={colors.accent} />
@@ -1935,6 +1987,12 @@ function PlayerRow({
                 <Text style={styles.youBadgeText}>YOU</Text>
               </View>
             ) : null}
+            {player.zombie_volunteer && (
+              <View style={[styles.coHostBadge, { backgroundColor: '#EF4444' }]}>
+                <Ionicons name="skull" size={9} color="#FFFFFF" />
+                <Text style={[styles.hostBadgeText, { color: '#FFFFFF' }]}>LOTTERY</Text>
+              </View>
+            )}
           </View>
           {player.is_remote && (
             <Text variant="caption" style={{ color: colors.radarScan, marginTop: 2 }}>
