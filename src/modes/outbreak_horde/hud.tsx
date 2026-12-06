@@ -23,7 +23,13 @@ import { triggerHaptic } from '../../motion/haptics';
 import { GeoJSONSource, Layer } from '../../lib/map';
 import { circleRing, type PointCollection } from '../../lib/geo';
 import type { HudWidget, HudWidgetProps } from '../types';
-import { AbilityType, OUTBREAK_ABILITIES } from './types';
+import {
+  AbilityType,
+  CoinPowerupId,
+  OUTBREAK_ABILITIES,
+  OUTBREAK_COIN_POWERUPS,
+} from './types';
+import { haversineDistanceM } from './zoneEngine';
 
 /**
  * 1. BioHealthBarWidget (Top Banner Slot)
@@ -39,6 +45,8 @@ export const BioHealthBarWidget = memo(function BioHealthBarWidget({
   const bioHealthSeconds = modeData?.bio_health_seconds ?? 300;
   const maxHealth = modeData?.max_health_seconds ?? 360;
   const healthPercent = Math.min(100, Math.max(0, (bioHealthSeconds / maxHealth) * 100));
+  const powerupsEnabled = Boolean((state?.game?.mode_params as any)?.outbreak_horde?.powerups_enabled);
+  const myCoins = state?.players?.find((p) => p.id === state?.my_player_id)?.coins ?? 0;
 
   const isDistressed = bioHealthSeconds < 60;
   const isCritical = bioHealthSeconds < 30;
@@ -74,12 +82,22 @@ export const BioHealthBarWidget = memo(function BioHealthBarWidget({
             {isDistressed ? 'BIO-DISTRESS ACTIVE' : 'BIO-LIFESPAN'}
           </Text>
         </View>
-        <Text
-          variant="label"
-          style={[styles.healthValue, { color: colors.text }]}
-        >
-          {Math.ceil(bioHealthSeconds)}s
-        </Text>
+        <View style={styles.healthMetricsRow}>
+          {powerupsEnabled && (
+            <View style={[styles.coinPill, { backgroundColor: 'rgba(245, 158, 11, 0.16)', borderColor: colors.warning, borderRadius: radii.pill }]}>
+              <Ionicons name="cash-outline" size={12} color={colors.warning} />
+              <Text variant="label" style={{ color: colors.warning, fontSize: 11, fontWeight: '800' }}>
+                {myCoins}
+              </Text>
+            </View>
+          )}
+          <Text
+            variant="label"
+            style={[styles.healthValue, { color: colors.text }]}
+          >
+            {Math.ceil(bioHealthSeconds)}s
+          </Text>
+        </View>
       </View>
 
       <View
@@ -122,12 +140,76 @@ export const AbilityDrawerWidget = memo(function AbilityDrawerWidget({
 }: HudWidgetProps) {
   const { colors, radii } = useTheme();
   const [activeAbility, setActiveAbility] = useState<AbilityType | null>(null);
+  const [buyingCoinId, setBuyingCoinId] = useState<CoinPowerupId | null>(null);
 
   const modeData = (state?.game as any)?.mode_data;
   const currentHealth = modeData?.bio_health_seconds ?? 300;
+  const powerupsEnabled = Boolean((state?.game?.mode_params as any)?.outbreak_horde?.powerups_enabled);
+  const myCoins = state?.players?.find((p) => p.id === state?.my_player_id)?.coins ?? 0;
 
-  const handleAbilityTap = (abilityType: AbilityType) => {
-    const ability = OUTBREAK_ABILITIES[abilityType];
+  const abilityConfigs: {
+    type: AbilityType;
+    coinId: CoinPowerupId;
+    label: string;
+    activeLabel: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    activeColor: string;
+    activeBg: string;
+  }[] = [
+    {
+      type: 'cloak',
+      coinId: 'coin_cloak',
+      label: 'CLOAK',
+      activeLabel: 'CLOAKED',
+      icon: 'eye-off-outline',
+      activeColor: colors.primary,
+      activeBg: 'rgba(168, 85, 247, 0.25)',
+    },
+    {
+      type: 'haste',
+      coinId: 'coin_haste',
+      label: 'HASTE',
+      activeLabel: 'HASTED',
+      icon: 'flash-outline',
+      activeColor: colors.accent,
+      activeBg: 'rgba(16, 185, 129, 0.25)',
+    },
+    {
+      type: 'decoy',
+      coinId: 'coin_decoy',
+      label: 'DECOY',
+      activeLabel: 'DECOY SENT',
+      icon: 'radio-outline',
+      activeColor: colors.warning,
+      activeBg: 'rgba(245, 158, 11, 0.25)',
+    },
+  ];
+
+  const handleAbilityTap = async (cfg: (typeof abilityConfigs)[number]) => {
+    if (powerupsEnabled && typeof actions.buyCoinPowerup === 'function') {
+      const coinDef = OUTBREAK_COIN_POWERUPS[cfg.coinId];
+      if (myCoins < coinDef.costCoins) {
+        triggerHaptic('error');
+        return;
+      }
+      triggerHaptic('buttonTap');
+      setBuyingCoinId(cfg.coinId);
+      const res = await actions.buyCoinPowerup(cfg.coinId);
+      setBuyingCoinId(null);
+      if (!res.ok) {
+        triggerHaptic('error');
+        return;
+      }
+      setActiveAbility(cfg.type);
+      if (coinDef.durationS > 0) {
+        setTimeout(() => setActiveAbility(null), coinDef.durationS * 1000);
+      } else {
+        setTimeout(() => setActiveAbility(null), 2000);
+      }
+      return;
+    }
+
+    const ability = OUTBREAK_ABILITIES[cfg.type];
     if (currentHealth <= ability.costHp) {
       triggerHaptic('error');
       return;
@@ -137,142 +219,68 @@ export const AbilityDrawerWidget = memo(function AbilityDrawerWidget({
     if (typeof (actions as any)?.deductBioHealth === 'function') {
       (actions as any).deductBioHealth(ability.costHp);
     }
-    setActiveAbility(abilityType);
+    setActiveAbility(cfg.type);
     setTimeout(() => {
       setActiveAbility(null);
-    }, ability.durationS * 1000);
+    }, Math.max(2, ability.durationS) * 1000);
   };
 
   return (
     <View style={styles.abilitiesContainer}>
-      {/* Cloak Button */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Activate Cloak for 35 health seconds"
-        disabled={currentHealth <= 35 || activeAbility === 'cloak'}
-        onPress={() => handleAbilityTap('cloak')}
-        style={[
-          styles.abilityButton,
-          {
-            backgroundColor:
-              activeAbility === 'cloak'
-                ? 'rgba(168, 85, 247, 0.25)'
-                : currentHealth <= 35
-                  ? colors.surfaceElevated
-                  : colors.surface,
-            borderColor: activeAbility === 'cloak' ? colors.primary : colors.borderDark,
-            borderRadius: radii.pill,
-          },
-        ]}
-      >
-        <Ionicons
-          name="eye-off-outline"
-          size={14}
-          color={activeAbility === 'cloak' ? colors.primary : colors.textMuted}
-        />
-        <Text
-          variant="label"
-          style={[
-            styles.abilityText,
-            {
-              color:
-                activeAbility === 'cloak'
-                  ? colors.primary
-                  : currentHealth <= 35
-                    ? colors.textMuted
-                    : colors.text,
-            },
-          ]}
-        >
-          {activeAbility === 'cloak' ? 'CLOAKED' : 'CLOAK -35s'}
-        </Text>
-      </Pressable>
+      {abilityConfigs.map((cfg) => {
+        const coinDef = OUTBREAK_COIN_POWERUPS[cfg.coinId];
+        const hpDef = OUTBREAK_ABILITIES[cfg.type];
+        const isActive = activeAbility === cfg.type || buyingCoinId === cfg.coinId;
+        const canAfford = powerupsEnabled ? myCoins >= coinDef.costCoins : currentHealth > hpDef.costHp;
+        const costSuffix = powerupsEnabled ? `${coinDef.costCoins}C` : `-${hpDef.costHp}s`;
 
-      {/* Haste Button */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Activate Haste for 25 health seconds"
-        disabled={currentHealth <= 25 || activeAbility === 'haste'}
-        onPress={() => handleAbilityTap('haste')}
-        style={[
-          styles.abilityButton,
-          {
-            backgroundColor:
-              activeAbility === 'haste'
-                ? 'rgba(16, 185, 129, 0.25)'
-                : currentHealth <= 25
-                  ? colors.surfaceElevated
-                  : colors.surface,
-            borderColor: activeAbility === 'haste' ? colors.accent : colors.borderDark,
-            borderRadius: radii.pill,
-          },
-        ]}
-      >
-        <Ionicons
-          name="flash-outline"
-          size={14}
-          color={activeAbility === 'haste' ? colors.accent : colors.textMuted}
-        />
-        <Text
-          variant="label"
-          style={[
-            styles.abilityText,
-            {
-              color:
-                activeAbility === 'haste'
-                  ? colors.accent
-                  : currentHealth <= 25
-                    ? colors.textMuted
-                    : colors.text,
-            },
-          ]}
-        >
-          {activeAbility === 'haste' ? 'HASTED' : 'HASTE -25s'}
-        </Text>
-      </Pressable>
-
-      {/* Decoy Button */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Deploy Decoy Ping for 20 health seconds"
-        disabled={currentHealth <= 20 || activeAbility === 'decoy'}
-        onPress={() => handleAbilityTap('decoy')}
-        style={[
-          styles.abilityButton,
-          {
-            backgroundColor:
-              activeAbility === 'decoy'
-                ? 'rgba(245, 158, 11, 0.25)'
-                : currentHealth <= 20
-                  ? colors.surfaceElevated
-                  : colors.surface,
-            borderColor: activeAbility === 'decoy' ? colors.warning : colors.borderDark,
-            borderRadius: radii.pill,
-          },
-        ]}
-      >
-        <Ionicons
-          name="radio-outline"
-          size={14}
-          color={activeAbility === 'decoy' ? colors.warning : colors.textMuted}
-        />
-        <Text
-          variant="label"
-          style={[
-            styles.abilityText,
-            {
-              color:
-                activeAbility === 'decoy'
-                  ? colors.warning
-                  : currentHealth <= 20
-                    ? colors.textMuted
-                    : colors.text,
-            },
-          ]}
-        >
-          {activeAbility === 'decoy' ? 'DECOY SENT' : 'DECOY -20s'}
-        </Text>
-      </Pressable>
+        return (
+          <Pressable
+            key={cfg.type}
+            accessibilityRole="button"
+            accessibilityLabel={
+              powerupsEnabled
+                ? `Buy ${cfg.label} for ${coinDef.costCoins} coins`
+                : `Activate ${cfg.label} for ${hpDef.costHp} health seconds`
+            }
+            disabled={!canAfford || activeAbility === cfg.type || buyingCoinId !== null}
+            onPress={() => void handleAbilityTap(cfg)}
+            style={[
+              styles.abilityButton,
+              {
+                backgroundColor: isActive
+                  ? cfg.activeBg
+                  : !canAfford
+                    ? colors.surfaceElevated
+                    : colors.surface,
+                borderColor: isActive ? cfg.activeColor : colors.borderDark,
+                borderRadius: radii.pill,
+              },
+            ]}
+          >
+            <Ionicons
+              name={cfg.icon}
+              size={14}
+              color={isActive ? cfg.activeColor : colors.textMuted}
+            />
+            <Text
+              variant="label"
+              style={[
+                styles.abilityText,
+                {
+                  color: isActive
+                    ? cfg.activeColor
+                    : !canAfford
+                      ? colors.textMuted
+                      : colors.text,
+                },
+              ]}
+            >
+              {activeAbility === cfg.type ? cfg.activeLabel : `${cfg.label} ${costSuffix}`}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 });
@@ -321,47 +329,111 @@ export const ZombieInfectButtonWidget = memo(function ZombieInfectButtonWidget({
  */
 export const AntidoteNearbyBannerWidget = memo(function AntidoteNearbyBannerWidget({
   state,
+  actions,
+  ownFix,
 }: HudWidgetProps) {
   const { colors, radii } = useTheme();
+  const [claimingCoin, setClaimingCoin] = useState(false);
   const modeData = (state?.game as any)?.mode_data;
   const nearestAntidoteDistM = modeData?.nearest_antidote_m ?? null;
 
-  if (nearestAntidoteDistM === null || nearestAntidoteDistM > 60) {
+  const coinCaches: { id: string; latitude: number; longitude: number; radius_m?: number; coin_value?: number }[] =
+    (state?.game as any)?.outbreak_coins || modeData?.coin_caches || [];
+
+  let nearbyCoin: (typeof coinCaches)[number] | null = null;
+  let nearbyCoinDistM = Infinity;
+  if (ownFix && coinCaches.length > 0) {
+    for (const c of coinCaches) {
+      const dist = haversineDistanceM(
+        { latitude: ownFix.latitude, longitude: ownFix.longitude },
+        { latitude: c.latitude, longitude: c.longitude }
+      );
+      if (dist <= Math.max(25, c.radius_m || 20) && dist < nearbyCoinDistM) {
+        nearbyCoin = c;
+        nearbyCoinDistM = dist;
+      }
+    }
+  }
+
+  const showAntidote = nearestAntidoteDistM !== null && nearestAntidoteDistM <= 60;
+  if (!showAntidote && !nearbyCoin) {
     return null;
   }
 
   return (
-    <View
-      style={[
-        styles.antidoteBanner,
-        {
-          backgroundColor: 'rgba(16, 185, 129, 0.15)',
-          borderColor: colors.accent,
-          borderRadius: radii.md,
-        },
-      ]}
-    >
-      <Ionicons name="medkit-outline" size={16} color={colors.accent} />
-      <Text variant="label" style={[styles.antidoteText, { color: colors.accent }]}>
-        ANTIDOTE STATION NEARBY • {Math.round(nearestAntidoteDistM)}M
-      </Text>
+    <View style={{ gap: 6 }}>
+      {showAntidote && (
+        <View
+          style={[
+            styles.antidoteBanner,
+            {
+              backgroundColor: 'rgba(16, 185, 129, 0.15)',
+              borderColor: colors.accent,
+              borderRadius: radii.md,
+            },
+          ]}
+        >
+          <Ionicons name="medkit-outline" size={16} color={colors.accent} />
+          <Text variant="label" style={[styles.antidoteText, { color: colors.accent }]}>
+            ANTIDOTE STATION NEARBY • {Math.round(nearestAntidoteDistM!)}M
+          </Text>
+        </View>
+      )}
+      {nearbyCoin && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Claim nearby coin cache"
+          disabled={claimingCoin}
+          onPress={async () => {
+            if (!actions.claimOutbreakCoin) return;
+            setClaimingCoin(true);
+            triggerHaptic('tagConfirmed');
+            await actions.claimOutbreakCoin(nearbyCoin!.id);
+            setClaimingCoin(false);
+          }}
+          style={[
+            styles.antidoteBanner,
+            {
+              backgroundColor: 'rgba(245, 158, 11, 0.18)',
+              borderColor: colors.warning,
+              borderRadius: radii.md,
+              justifyContent: 'space-between',
+            },
+          ]}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Ionicons name="cash-outline" size={16} color={colors.warning} />
+            <Text variant="label" style={[styles.antidoteText, { color: colors.warning }]}>
+              COIN CACHE • {Math.round(nearbyCoinDistM)}M
+            </Text>
+          </View>
+          <Text variant="label" style={[styles.antidoteText, { color: colors.warning }]}>
+            {claimingCoin ? 'CLAIMING...' : `CLAIM +${nearbyCoin.coin_value ?? 50}`}
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 });
 
 /**
  * 5. OutbreakZonesMapLayer (MapLayer Slot)
- * Renders procedural Antidote and Drop Pod zones on the MapLibre tactical canvas.
+ * Renders procedural Antidote, Drop Pod, and Coin Cache zones on the MapLibre tactical canvas.
  */
 export const OutbreakZonesMapLayer = memo(function OutbreakZonesMapLayer({
   state,
 }: HudWidgetProps) {
   const dynamicZones: any[] = (state?.game as any)?.mode_data?.dynamic_zones || [];
-  if (dynamicZones.length === 0) return null;
+  const coinCaches: any[] = (state?.game as any)?.outbreak_coins || [];
+  const allZones = [
+    ...dynamicZones,
+    ...coinCaches.map((c) => ({ ...c, type: 'coin_cache', radius_m: c.radius_m || 20 })),
+  ];
+  if (allZones.length === 0) return null;
 
   return (
     <>
-      {dynamicZones.map((z, idx) => {
+      {allZones.map((z, idx) => {
         const ring = circleRing({ longitude: z.longitude, latitude: z.latitude }, z.radius_m || 20);
         const point: PointCollection = {
           type: 'FeatureCollection',
@@ -376,7 +448,7 @@ export const OutbreakZonesMapLayer = memo(function OutbreakZonesMapLayer({
             },
           ],
         };
-        const color = z.type === 'antidote' ? '#10B981' : '#00F0FF';
+        const color = z.type === 'antidote' ? '#10B981' : z.type === 'coin_cache' ? '#F59E0B' : '#00F0FF';
         const keyPrefix = `outbreak-zone-${z.id || idx}`;
 
         return (
@@ -482,6 +554,19 @@ const styles = StyleSheet.create({
   healthValue: {
     fontWeight: '900',
     fontSize: 14,
+  },
+  healthMetricsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  coinPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderWidth: 1,
   },
   gaugeTrack: {
     height: 6,

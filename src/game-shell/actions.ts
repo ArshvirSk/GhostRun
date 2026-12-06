@@ -513,5 +513,35 @@ export function createShellActions(
         return { ok: false, error: err.message || 'Failed to latch scout target' };
       }
     },
+
+    claimOutbreakCoin: async (coinId) => {
+      if (!supabase) return { ok: false, error: 'Database not initialized' };
+      try {
+        const { data, error } = await (supabase.rpc as any)('claim_outbreak_coin', {
+          p_game_id: gameId,
+          p_coin_id: coinId,
+        });
+        if (error) return { ok: false, error: error.message };
+        await onRefresh();
+        return { ok: true, coins: (data as any)?.coins };
+      } catch (err: any) {
+        return { ok: false, error: err.message || 'Failed to claim coin cache' };
+      }
+    },
+
+    buyCoinPowerup: async (powerupId) => {
+      if (!supabase) return { ok: false, error: 'Database not initialized' };
+      try {
+        const { data, error } = await (supabase.rpc as any)('buy_coin_powerup', {
+          p_game_id: gameId,
+          p_powerup_id: powerupId,
+        });
+        if (error) return { ok: false, error: error.message };
+        await onRefresh();
+        return { ok: true, coins: (data as any)?.coins };
+      } catch (err: any) {
+        return { ok: false, error: err.message || 'Failed to purchase coin powerup' };
+      }
+    },
   };
 }

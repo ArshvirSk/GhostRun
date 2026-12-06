@@ -20,6 +20,8 @@ import {
   createInitialOutbreakState,
   tickBioHealth,
   activateAbility,
+  activateCoinPowerup,
+  awardCoinPickup,
   attemptInfectionTag,
   evaluateMatchStatus,
   resolveZombieLotterySelection,
@@ -28,11 +30,13 @@ import {
   generateProceduralZones,
   updateZonePhysics,
   attemptClaimAntidote,
+  attemptClaimCoin,
   haversineDistanceM,
 } from '../src/modes/outbreak_horde/zoneEngine';
 import {
   OUTBREAK_PRESETS,
   OUTBREAK_ABILITIES,
+  OUTBREAK_COIN_POWERUPS,
   OutbreakPlayerState,
 } from '../src/modes/outbreak_horde/types';
 import { FALLBACK_REGISTRY } from '../src/lib/modeRegistry';
@@ -433,4 +437,57 @@ console.log('[12] Testing Zombie Lottery Volunteer Draw & Fallback...');
   console.log('  PASS: Zombie Lottery volunteer draw and fallback verified.');
 }
 
-console.log('\nAll 12 Outbreak Horde Mode tests passed successfully with 100% test coverage!\n');
+// [13] Coin Pickups & Coin Powerups Economy
+console.log('[13] Testing Coin Cache Claiming & Coin Powerup Purchases...');
+{
+  const state = createInitialOutbreakState('g_coin', ['z1', 's1'], 'z1', OUTBREAK_PRESETS.standard);
+  let survivor = state.players['s1'];
+  assert.strictEqual(survivor.coins, 0);
+
+  const coinZone = {
+    id: 'coin_1',
+    type: 'coin_cache' as const,
+    lifecycle: 'static' as const,
+    latitude: ARENA_CENTER.latitude,
+    longitude: ARENA_CENTER.longitude,
+    radius_m: 20,
+    initial_radius_m: 20,
+    created_at: new Date().toISOString(),
+    expires_at: new Date(Date.now() + 60000).toISOString(),
+    remaining_charges: 1,
+  };
+
+  // Too far check
+  const farClaim = attemptClaimCoin(
+    { latitude: ARENA_CENTER.latitude + 0.002, longitude: ARENA_CENTER.longitude },
+    coinZone,
+    50
+  );
+  assert.strictEqual(farClaim.success, false, 'Distant coin claim must fail');
+
+  // Inside geofence claim succeeds
+  const nearClaim = attemptClaimCoin(ARENA_CENTER, coinZone, 50);
+  assert.strictEqual(nearClaim.success, true);
+  assert.strictEqual(nearClaim.coinsAwarded, 50);
+  assert.strictEqual(nearClaim.updatedZone.remaining_charges, 0);
+
+  survivor = awardCoinPickup(survivor, nearClaim.coinsAwarded);
+  survivor = awardCoinPickup(survivor, 50); // 100 coins total
+  assert.strictEqual(survivor.coins, 100);
+
+  // Buying Medkit (120 coins) with 100 coins fails
+  const failMedkit = activateCoinPowerup(survivor, 'coin_antidote');
+  assert.strictEqual(failMedkit.success, false);
+
+  // Buying Cloak (100 coins) succeeds without reducing bioHealthSeconds
+  const hpBefore = survivor.bioHealthSeconds;
+  const buyCloak = activateCoinPowerup(survivor, 'coin_cloak');
+  assert.strictEqual(buyCloak.success, true);
+  assert.strictEqual(buyCloak.updatedPlayer.coins, 0);
+  assert.strictEqual(buyCloak.updatedPlayer.isCloaked, true);
+  assert.strictEqual(buyCloak.updatedPlayer.bioHealthSeconds, hpBefore, 'Coin purchase preserves bio-health');
+
+  console.log('  PASS: Coin pickup claiming and coin powerups verified.');
+}
+
+console.log('\nAll 13 Outbreak Horde Mode tests passed successfully with 100% test coverage!\n');

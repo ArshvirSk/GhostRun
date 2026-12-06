@@ -11,7 +11,9 @@
 
 import {
   AbilityType,
+  CoinPowerupId,
   OUTBREAK_ABILITIES,
+  OUTBREAK_COIN_POWERUPS,
   OUTBREAK_PRESETS,
   OutbreakGameState,
   OutbreakPlayerState,
@@ -55,6 +57,7 @@ export function createInitialOutbreakState(
       infectionsCaused: 0,
       antidotesCollected: 0,
       isDistressed: false,
+      coins: 0,
     };
   }
 
@@ -357,4 +360,89 @@ export function resolveZombieLotterySelection(
   const pool = validVolunteers.length > 0 ? validVolunteers : eligiblePlayerIds;
   const clampedIdx = Math.min(pool.length - 1, Math.max(0, Math.floor(randomFn() * pool.length)));
   return pool[clampedIdx] ?? null;
+}
+
+/**
+ * Credits field coins to a player's purse cleanly.
+ */
+export function awardCoinPickup(
+  player: OutbreakPlayerState,
+  amount: number = 50
+): OutbreakPlayerState {
+  const safeAdd = Math.max(0, Math.round(amount));
+  return {
+    ...player,
+    coins: (player.coins ?? 0) + safeAdd,
+  };
+}
+
+/**
+ * Purchases a tactical powerup using collected coins instead of draining bio-health.
+ */
+export function activateCoinPowerup(
+  player: OutbreakPlayerState,
+  powerupId: CoinPowerupId,
+  nowMs: number = Date.now()
+): {
+  success: boolean;
+  updatedPlayer: OutbreakPlayerState;
+  reason?: string;
+} {
+  if (player.team !== 'runner') {
+    return {
+      success: false,
+      updatedPlayer: player,
+      reason: 'Only living survivors can purchase coin powerups.',
+    };
+  }
+
+  const powerup = OUTBREAK_COIN_POWERUPS[powerupId];
+  if (!powerup) {
+    return {
+      success: false,
+      updatedPlayer: player,
+      reason: `Unknown coin powerup "${powerupId}".`,
+    };
+  }
+
+  const currentCoins = player.coins ?? 0;
+  if (currentCoins < powerup.costCoins) {
+    return {
+      success: false,
+      updatedPlayer: player,
+      reason: `Insufficient coins (${currentCoins} < ${powerup.costCoins}).`,
+    };
+  }
+
+  const nextCoins = currentCoins - powerup.costCoins;
+  const expiresAt = nowMs + powerup.durationS * 1000;
+
+  let isCloaked = player.isCloaked;
+  let cloakExpiresAt = player.cloakExpiresAt;
+  let isHasted = player.isHasted;
+  let hasteExpiresAt = player.hasteExpiresAt;
+  let bioHealthSeconds = player.bioHealthSeconds;
+
+  if (powerupId === 'coin_cloak') {
+    isCloaked = true;
+    cloakExpiresAt = expiresAt;
+  } else if (powerupId === 'coin_haste') {
+    isHasted = true;
+    hasteExpiresAt = expiresAt;
+  } else if (powerupId === 'coin_antidote' && powerup.boostHp) {
+    bioHealthSeconds = Math.min(player.maxHealthSeconds, player.bioHealthSeconds + powerup.boostHp);
+  }
+
+  return {
+    success: true,
+    updatedPlayer: {
+      ...player,
+      coins: nextCoins,
+      bioHealthSeconds,
+      isCloaked,
+      cloakExpiresAt,
+      isHasted,
+      hasteExpiresAt,
+    },
+  };
 }

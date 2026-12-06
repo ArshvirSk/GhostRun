@@ -28,7 +28,7 @@ interface TacticalRadarCanvasProps {
   jail?: { latitude: number; longitude: number; radius_m: number } | null;
   extraction?: { latitude: number; longitude: number; radius_m: number } | null;
   safeZones?: { latitude: number; longitude: number; radius_m: number }[];
-  dynamicZones?: { id: string; type: 'antidote' | 'drop_pod' | 'safe_zone'; latitude: number; longitude: number; radius_m: number; remaining_charges?: number }[];
+  dynamicZones?: { id: string; type: 'antidote' | 'drop_pod' | 'safe_zone' | 'coin_cache'; latitude: number; longitude: number; radius_m: number; remaining_charges?: number }[];
   myRole?: Role;
   tagRadiusM?: number;
 }
@@ -180,6 +180,14 @@ export function TacticalRadarCanvas({
             label: 'DROP POD',
             icon: 'cube',
             color: '#00F0FF',
+            coords: { latitude: dz.latitude, longitude: dz.longitude },
+          });
+        } else if (dz.type === 'coin_cache') {
+          list.push({
+            id: dz.id || `coin-cache-${idx}`,
+            label: 'COIN CACHE',
+            icon: 'cash',
+            color: '#F59E0B',
             coords: { latitude: dz.latitude, longitude: dz.longitude },
           });
         } else {

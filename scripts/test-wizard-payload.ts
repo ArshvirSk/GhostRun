@@ -249,14 +249,15 @@ function setupDraft(config: {
   console.log('PASS 17: Modifier & role mode_params normalized and pruned cleanly');
 }
 
-// 18. Outbreak Horde Zombie Lottery flag forwarded in payload
+// 18. Outbreak Horde Zombie Lottery & Coin Powerups flags forwarded in payload
 {
   const payload = setupDraft({
     mode: 'outbreak_horde',
-    modeParams: { outbreak_horde: { zombie_lottery: true } },
+    modeParams: { outbreak_horde: { zombie_lottery: true, powerups_enabled: true } },
   });
   assert.equal(payload.settings.mode_params.outbreak_horde.zombie_lottery, true);
-  console.log('PASS 18: Outbreak Horde Zombie Lottery param forwarded in payload');
+  assert.equal(payload.settings.mode_params.outbreak_horde.powerups_enabled, true);
+  console.log('PASS 18: Outbreak Horde Zombie Lottery & Coin Powerups params forwarded cleanly');
 }
 
 console.log('\nAll 18 wizard payload & compatibility snapshot checks passed.');

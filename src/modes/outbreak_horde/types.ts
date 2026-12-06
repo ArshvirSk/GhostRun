@@ -12,7 +12,7 @@
  * - Instant swarm conversion on proximity tag or biological death at 0 HP
  */
 
-export type ZoneType = 'antidote' | 'drop_pod' | 'safe_zone';
+export type ZoneType = 'antidote' | 'drop_pod' | 'safe_zone' | 'coin_cache';
 export type ZoneLifecycle = 'static' | 'shrinking' | 'drifting' | 'shrinking_drifting';
 
 export interface DynamicZone {
@@ -71,6 +71,49 @@ export const OUTBREAK_ABILITIES: Record<AbilityType, AbilityDef> = {
   },
 };
 
+export type CoinPowerupId = 'coin_cloak' | 'coin_haste' | 'coin_decoy' | 'coin_antidote';
+
+export interface CoinPowerupDef {
+  id: CoinPowerupId;
+  name: string;
+  costCoins: number;
+  durationS: number;
+  boostHp?: number;
+  description: string;
+}
+
+export const OUTBREAK_COIN_POWERUPS: Record<CoinPowerupId, CoinPowerupDef> = {
+  coin_cloak: {
+    id: 'coin_cloak',
+    name: 'Cloak',
+    costCoins: 100,
+    durationS: 20,
+    description: 'Erases you from Zombie radar pings for 20s using collected coins.',
+  },
+  coin_haste: {
+    id: 'coin_haste',
+    name: 'Haste',
+    costCoins: 75,
+    durationS: 15,
+    description: 'Reduces zombie tag capture radius by 50% for 15s using coins.',
+  },
+  coin_decoy: {
+    id: 'coin_decoy',
+    name: 'Decoy',
+    costCoins: 50,
+    durationS: 0,
+    description: 'Emits a false ping 80m away to misdirect nearby Zombies.',
+  },
+  coin_antidote: {
+    id: 'coin_antidote',
+    name: 'Field Medkit',
+    costCoins: 120,
+    durationS: 0,
+    boostHp: 60,
+    description: 'Injects +60s biological lifespan immediately using collected coins.',
+  },
+};
+
 export interface OutbreakPlayerState {
   playerId: string;
   team: 'runner' | 'zombie';
@@ -84,6 +127,7 @@ export interface OutbreakPlayerState {
   infectionsCaused: number;
   antidotesCollected: number;
   isDistressed: boolean;
+  coins?: number;
 }
 
 export interface OutbreakPresetConfig {
@@ -97,6 +141,7 @@ export interface OutbreakPresetConfig {
   tagRadiusM: number;
   rangedHealth?: boolean;
   rechargeSpeedS?: number;
+  powerupsEnabled?: boolean;
 }
 
 export const OUTBREAK_PRESETS: Record<'casual' | 'standard' | 'extreme', OutbreakPresetConfig> = {

@@ -27,6 +27,7 @@ export interface GamePlayer {
   is_ready: boolean;
   is_remote?: boolean;
   zombie_volunteer?: boolean;
+  coins?: number;
   jailed_at?: string | null;
   frozen_until?: string | null;
   secret_role?: string | null;
@@ -317,6 +318,9 @@ export interface ShellActions {
   castTribunalVote: (tribunalId: string, vote: boolean) => Promise<{ ok: boolean; error?: string }>;
   claimDrop: (dropId: string) => Promise<{ ok: boolean; error?: string }>;
   useItem: (itemId: string) => Promise<{ ok: boolean; error?: string }>;
+  // Outbreak coin & powerup actions
+  claimOutbreakCoin?: (coinId: string) => Promise<{ ok: boolean; coins?: number; error?: string }>;
+  buyCoinPowerup?: (powerupId: string) => Promise<{ ok: boolean; coins?: number; error?: string }>;
   // Pinpoint actions
   submitPinpointShot?: (params: {
     roundId: string;

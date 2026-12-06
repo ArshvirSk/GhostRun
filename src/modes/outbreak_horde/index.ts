@@ -81,6 +81,13 @@ export const outbreakHordeMode: ModeModule = {
       defaultValue: false,
       description: 'Let lobby players volunteer to start as Patient Zero instead of assigning teams manually.',
     },
+    {
+      key: 'powerups_enabled',
+      label: 'Coin Powerups',
+      type: 'boolean',
+      defaultValue: false,
+      description: 'Spawn field coin caches players collect to buy tactical powerups without draining bio-health.',
+    },
   ],
   presets: {
     casual: {

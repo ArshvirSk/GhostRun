@@ -255,3 +255,59 @@ export function attemptClaimAntidote(
     updatedZone,
   };
 }
+
+/**
+ * Evaluates whether a player is within claim range of an active coin cache zone.
+ */
+export function attemptClaimCoin(
+  playerCoord: LatLng,
+  zone: DynamicZone,
+  coinValue: number = 50
+): {
+  success: boolean;
+  coinsAwarded: number;
+  updatedZone: DynamicZone;
+  reason?: string;
+} {
+  if (zone.type !== 'coin_cache') {
+    return {
+      success: false,
+      coinsAwarded: 0,
+      updatedZone: zone,
+      reason: 'Zone is not a coin cache.',
+    };
+  }
+
+  if (zone.remaining_charges <= 0) {
+    return {
+      success: false,
+      coinsAwarded: 0,
+      updatedZone: zone,
+      reason: 'Coin cache has already been claimed.',
+    };
+  }
+
+  const distanceM = haversineDistanceM(playerCoord, {
+    latitude: zone.latitude,
+    longitude: zone.longitude,
+  });
+
+  const claimRadius = Math.max(20, zone.radius_m || 20);
+  if (distanceM > claimRadius) {
+    return {
+      success: false,
+      coinsAwarded: 0,
+      updatedZone: zone,
+      reason: `Move closer to claim coin cache (${Math.round(distanceM)}m > ${Math.round(claimRadius)}m).`,
+    };
+  }
+
+  return {
+    success: true,
+    coinsAwarded: coinValue,
+    updatedZone: {
+      ...zone,
+      remaining_charges: zone.remaining_charges - 1,
+    },
+  };
+}
