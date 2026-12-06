@@ -89,6 +89,8 @@ import { generateProceduralZones, haversineDistanceM, updateZonePhysics } from '
 import { computeBioDecayMultiplier } from '../modes/outbreak_horde/engine';
 import { OUTBREAK_PRESETS, type DynamicZone } from '../modes/outbreak_horde/types';
 import { computeRallyRemainingS, formatReturnBearing } from '../lib/publicDiscoveryCore';
+import { LobbyInviteModal } from '../components/LobbyInviteModal';
+import type { OfflineMatchBundle } from '../lib/offlineStartSyncCore';
 import { PinpointViewfinder } from '../components/PinpointViewfinder';
 import {
   evaluatePinpointClues,
@@ -168,6 +170,7 @@ export function GameShell({ gameId }: GameShellProps) {
   const [unreadRadioCount, setUnreadRadioCount] = useState(0);
   const [sprintMode, setSprintMode] = useState(false);
   const [mapZoom, setMapZoom] = useState(16.0);
+  const [startQrVisible, setStartQrVisible] = useState(false);
 
   // Location state
   const [sharing, setSharing] = useState<SharingState>('idle');
@@ -1840,6 +1843,84 @@ export function GameShell({ gameId }: GameShellProps) {
         </Pressable>
       )}
 
+      {/* Organiser Offline Start Code Trigger */}
+      {(() => {
+        const me = state ? selectMyPlayer(state) : null;
+        const isOrganiser = Boolean(
+          me &&
+            state &&
+            (state.game.host_id === me.user_id ||
+              (Array.isArray(state.game.co_host_ids) &&
+                state.game.co_host_ids.includes(me.user_id)))
+        );
+        const canShowStartCode =
+          isOrganiser &&
+          !sprintMode &&
+          ['countdown', 'head_start', 'live'].includes(state?.game?.status || '');
+        if (!canShowStartCode) return null;
+
+        return (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="View Offline Start Code QR"
+            onPress={() => {
+              triggerHaptic('buttonTap');
+              setStartQrVisible(true);
+            }}
+            style={[
+              styles.startCodeFab,
+              {
+                bottom: Math.max(insets.bottom, 16) + 12,
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.warning,
+              },
+            ]}
+          >
+            <Ionicons name="qr-code-outline" size={20} color={colors.warning} />
+          </Pressable>
+        );
+      })()}
+
+      {state && (
+        <LobbyInviteModal
+          visible={startQrVisible}
+          code={state.game.code}
+          modeId={state.game.mode_id || state.game.mode}
+          modeName={state.game.mode}
+          playerCount={state.players.length}
+          initialTab="start"
+          startBundle={
+            {
+              version: 1,
+              gameId: state.game.id,
+              code: state.game.code,
+              modeId: state.game.mode_id || state.game.mode,
+              modeName: state.game.mode,
+              headStartS: state.game.head_start_s,
+              durationS: state.game.duration_s,
+              endRallyS: Number((state.game.mode_params as any)?.end_rally_s ?? 0),
+              pingIntervalS: state.game.ping_interval_s,
+              startedAtMs: state.game.head_start_at
+                ? Date.parse(state.game.head_start_at)
+                : Date.now(),
+              area: {
+                latitude: state.game.area.latitude,
+                longitude: state.game.area.longitude,
+                radiusM: state.game.area.radius_m || 500,
+              },
+              ...(state.game.mode_id === 'outbreak_horde'
+                ? {
+                    initialHealthS: Number(
+                      (state.game.mode_params as any)?.outbreak_horde?.initial_health_s ?? 360
+                    ),
+                  }
+                : {}),
+            } satisfies OfflineMatchBundle
+          }
+          onClose={() => setStartQrVisible(false)}
+        />
+      )}
+
       {/* Team Radio Sheet (NF-07 & NF-08) */}
       {myRole !== 'spectator' && !isPinpoint && modeId !== 'ghost_duel' && modeId !== 'assassin_ring' && (
         <TeamRadioSheet
@@ -2040,6 +2121,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
+  },
+  startCodeFab: {
+    position: 'absolute',
+    right: 74,
+    bottom: 28,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.35,
+    shadowRadius: 4,
+    zIndex: 50,
   },
   miniMapBadge: {
     position: 'absolute',

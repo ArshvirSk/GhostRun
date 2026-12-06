@@ -36,6 +36,7 @@ import { LobbyPrivacyModal } from '../../src/components/LobbyPrivacyModal';
 import { triggerHaptic } from '../../src/motion/haptics';
 import { buildInvitePayload } from '../../src/lib/invite';
 import { pregenerateQrUri } from '../../src/lib/qrCache';
+import type { OfflineMatchBundle } from '../../src/lib/offlineStartSyncCore';
 import { Camera, GeoJSONSource, Layer, Map as MapLibreMap, type CameraRef } from '../../src/lib/map';
 import { setGameVisibilityOnServer, toggleCoHostOnServer } from '../../src/lib/publicDiscovery';
 import { circleRing } from '../../src/lib/geo';
@@ -1879,6 +1880,34 @@ export default function LobbyScreen() {
         modeName={activeModule?.name}
         modeId={state?.game.mode_id}
         playerCount={state?.players.length}
+        startBundle={
+          state?.game
+            ? ({
+                version: 1,
+                gameId: state.game.id,
+                code: state.game.code,
+                modeId: state.game.mode_id,
+                modeName: activeModule?.name || state.game.mode_id,
+                headStartS: Number((state.game.mode_params as any)?.head_start_seconds ?? 120),
+                durationS: Number((state.game.mode_params as any)?.time_limit_minutes ?? 25) * 60,
+                endRallyS: Number((state.game.mode_params as any)?.end_rally_s ?? 0),
+                pingIntervalS: Number((state.game.mode_params as any)?.ping_interval_seconds ?? 90),
+                startedAtMs: Date.now(),
+                area: {
+                  latitude: centerCoords[1],
+                  longitude: centerCoords[0],
+                  radiusM: state.game.area?.radius_m || state.game.area_radius_m || 500,
+                },
+                ...(state.game.mode_id === 'outbreak_horde'
+                  ? {
+                      initialHealthS: Number(
+                        (state.game.mode_params as any)?.outbreak_horde?.initial_health_s ?? 360
+                      ),
+                    }
+                  : {}),
+              } satisfies OfflineMatchBundle)
+            : null
+        }
         onClose={() => setInviteModalVisible(false)}
       />
 

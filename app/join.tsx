@@ -34,6 +34,12 @@ import {
   formatLobbyAge,
   NearbyPublicGame,
 } from '../src/lib/publicDiscovery';
+import {
+  loadActiveOfflineBundle,
+  parseOfflineStartUrl,
+  saveOfflineBundle,
+  type OfflineMatchBundle,
+} from '../src/lib/offlineStartSync';
 
 const GHOSTRUN_MARK_MINT = require('../assets/ghostrun-mark-mint.png');
 const GHOSTRUN_MARK_OLIVE = require('../assets/ghostrun-mark-olive.png');
@@ -59,6 +65,7 @@ export default function JoinGameScreen() {
   const [nearbyGames, setNearbyGames] = useState<NearbyPublicGame[]>([]);
   const [nearbyLoading, setNearbyLoading] = useState(true);
   const [nearbyError, setNearbyError] = useState<string | null>(null);
+  const [offlineRound, setOfflineRound] = useState<OfflineMatchBundle | null>(null);
 
   const initialCode =
     typeof params.code === 'string'
@@ -119,6 +126,9 @@ export default function JoinGameScreen() {
 
   useEffect(() => {
     void loadNearbyOpenGames();
+    void loadActiveOfflineBundle().then((b) => {
+      if (b) setOfflineRound(b);
+    });
   }, []);
 
   // Animated laser sweep for camera viewfinder
@@ -277,6 +287,24 @@ export default function JoinGameScreen() {
     if (isScanning || busy) return;
     if (lastScannedRef.current === data) return;
     lastScannedRef.current = data;
+
+    // 0. Check for Offline Start Code QR (ghost-run://start?...)
+    const startBundle = parseOfflineStartUrl(data);
+    if (startBundle) {
+      setIsScanning(true);
+      playSound('scan_success');
+      Vibration.vibrate([0, 70, 30, 70]);
+      triggerHaptic('tagConfirmed');
+      setScanFeedback({ success: true, message: `OFFLINE START SYNC: ${startBundle.code}` });
+      await saveOfflineBundle(startBundle);
+      setTimeout(() => {
+        setScannerOpen(false);
+        setIsScanning(false);
+        lastScannedRef.current = null;
+        router.replace('/offline-round' as any);
+      }, 600);
+      return;
+    }
 
     // 1. Check for friend invite token (?friend_invite=XYZ)
     const friendInviteMatch = data.match(/friend_invite=([a-zA-Z0-9]+)/i);
@@ -678,6 +706,42 @@ export default function JoinGameScreen() {
                 </View>
               </View>
             )}
+          </View>
+        )}
+
+        {/* RESUME ACTIVE OFFLINE MATCH (Synced via Start Code QR) */}
+        {offlineRound && (
+          <View style={{ marginTop: spacing.lg }}>
+            <Card
+              variant="elevated"
+              style={{
+                padding: spacing.md,
+                borderColor: colors.warning,
+                borderWidth: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text variant="label" style={{ color: colors.warning, fontSize: 11 }}>
+                  ACTIVE OFFLINE MATCH • {offlineRound.code}
+                </Text>
+                <Text variant="body" style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>
+                  {offlineRound.modeName} synced locally
+                </Text>
+              </View>
+              <Button
+                title="Resume"
+                variant="secondary"
+                size="sm"
+                onPress={() => {
+                  triggerHaptic('buttonTap');
+                  router.push('/offline-round' as any);
+                }}
+              />
+            </Card>
           </View>
         )}
 

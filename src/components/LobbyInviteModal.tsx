@@ -20,6 +20,7 @@ import { triggerHaptic } from '../motion/haptics';
 import { useSheetModalAnimation } from '../motion';
 import { buildInvitePayload, normalizeRoomCode } from '../lib/invite';
 import { getCachedQrUri, getOrCreateQrUri, pregenerateQrUri } from '../lib/qrCache';
+import { buildOfflineStartUrl, type OfflineMatchBundle } from '../lib/offlineStartSyncCore';
 
 interface LobbyInviteModalProps {
   visible: boolean;
@@ -27,6 +28,8 @@ interface LobbyInviteModalProps {
   modeName?: string;
   modeId?: string;
   playerCount?: number;
+  startBundle?: OfflineMatchBundle | null;
+  initialTab?: 'join' | 'start';
   onClose: () => void;
 }
 
@@ -36,6 +39,8 @@ export function LobbyInviteModal({
   modeName = 'Classic Chase',
   modeId = 'classic_chase',
   playerCount,
+  startBundle = null,
+  initialTab = 'join',
   onClose,
 }: LobbyInviteModalProps) {
   const insets = useSafeAreaInsets();
@@ -44,6 +49,15 @@ export function LobbyInviteModal({
     slideDistance: 460,
   });
   const cleanCode = normalizeRoomCode(code);
+  const [activeTab, setActiveTab] = useState<'join' | 'start'>(
+    initialTab === 'start' && startBundle ? 'start' : 'join'
+  );
+
+  useEffect(() => {
+    if (visible) {
+      setActiveTab(initialTab === 'start' && startBundle ? 'start' : 'join');
+    }
+  }, [visible, initialTab, startBundle]);
 
   const payload = buildInvitePayload({
     code: cleanCode,
@@ -52,19 +66,22 @@ export function LobbyInviteModal({
     playerCount,
   });
 
+  const activeQrTarget =
+    activeTab === 'start' && startBundle ? buildOfflineStartUrl(startBundle) : payload.webLink;
+
   // Pre-load or synchronously generate QR code with 0ms delay (no waiting or spinner)
   const [qrUri, setQrUri] = useState<string | null>(() => {
-    return cleanCode ? getOrCreateQrUri(payload.webLink) : null;
+    return activeQrTarget ? getOrCreateQrUri(activeQrTarget) : null;
   });
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
-    if (cleanCode && payload.webLink) {
-      const uri = getOrCreateQrUri(payload.webLink);
+    if (activeQrTarget) {
+      const uri = getOrCreateQrUri(activeQrTarget);
       if (uri) setQrUri(uri);
     }
-  }, [cleanCode, payload.webLink]);
+  }, [activeQrTarget]);
 
   async function handleShare() {
     triggerHaptic('buttonTap');
@@ -155,7 +172,7 @@ export function LobbyInviteModal({
             {/* Header */}
             <View style={styles.header}>
               <Text variant="title" style={{ color: colors.text }}>
-                Invite Players
+                {activeTab === 'start' ? 'Offline Start Code' : 'Invite Players'}
               </Text>
               <Pressable
                 accessibilityRole="button"
@@ -166,6 +183,55 @@ export function LobbyInviteModal({
               <Ionicons name="close" size={20} color={colors.textMuted} />
             </Pressable>
           </View>
+
+          {startBundle && (
+            <View style={[styles.tabSwitcherRow, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  triggerHaptic('buttonTap');
+                  setActiveTab('join');
+                }}
+                style={[
+                  styles.tabSwitchBtn,
+                  activeTab === 'join' && { backgroundColor: colors.primary },
+                ]}
+              >
+                <Text
+                  variant="label"
+                  style={{
+                    fontSize: 11,
+                    color: activeTab === 'join' ? '#000' : colors.textMuted,
+                    fontWeight: '800',
+                  }}
+                >
+                  JOIN CODE
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  triggerHaptic('buttonTap');
+                  setActiveTab('start');
+                }}
+                style={[
+                  styles.tabSwitchBtn,
+                  activeTab === 'start' && { backgroundColor: colors.warning },
+                ]}
+              >
+                <Text
+                  variant="label"
+                  style={{
+                    fontSize: 11,
+                    color: activeTab === 'start' ? '#000' : colors.textMuted,
+                    fontWeight: '800',
+                  }}
+                >
+                  START CODE (OFFLINE)
+                </Text>
+              </Pressable>
+            </View>
+          )}
 
           {/* Code Banner */}
           <View
@@ -231,8 +297,10 @@ export function LobbyInviteModal({
                 </Text>
               </View>
             )}
-            <Text variant="body" style={{ color: colors.textMuted, fontSize: 12, marginTop: 8 }}>
-              Scan QR to join
+            <Text variant="body" style={{ color: colors.textMuted, fontSize: 12, marginTop: 8, textAlign: 'center' }}>
+              {activeTab === 'start'
+                ? 'Offline phones scan this Start Code when the game starts to sync timers and geofence locally.'
+                : 'Scan QR to join'}
             </Text>
           </View>
 
@@ -322,5 +390,20 @@ const styles = StyleSheet.create({
     height: 180,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  tabSwitcherRow: {
+    flexDirection: 'row',
+    borderRadius: 10,
+    borderWidth: 1,
+    padding: 3,
+    gap: 4,
+    marginTop: 10,
+  },
+  tabSwitchBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 7,
+    borderRadius: 7,
   },
 });

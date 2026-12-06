@@ -39,6 +39,7 @@ const REQUIRED_ROUTES = [
 
   // Live Operations & Gameplay
   'app/join.tsx',
+  'app/offline-round.tsx',
   'app/lobby/[id].tsx',
   'app/game/[id].tsx',
   'app/result/[id].tsx',
