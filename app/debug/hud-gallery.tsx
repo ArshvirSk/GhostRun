@@ -1,12 +1,7 @@
 import React, { useState } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  Switch,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Redirect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { colors, radii, spacing } from '../../src/theme/tokens';
@@ -144,6 +139,13 @@ const MOCK_ROUND_STATE: RoundState = {
 };
 
 export default function HudGalleryScreen(): React.JSX.Element {
+  if (!__DEV__) {
+    return <Redirect href="/(tabs)/play" />;
+  }
+  return <HudGalleryContent />;
+}
+
+function HudGalleryContent(): React.JSX.Element {
   const { colors, spacing, themeMode, setThemeMode, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
   const [simulatedNow] = useState(1700000000000);
@@ -175,10 +177,7 @@ export default function HudGalleryScreen(): React.JSX.Element {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         {/* Gallery Header */}
         <View style={styles.header}>
           <Chip label="DEV WORKBENCH" variant="accent" size="sm" />
@@ -186,7 +185,8 @@ export default function HudGalleryScreen(): React.JSX.Element {
             HUD GALLERY
           </Text>
           <Text variant="body" color={colors.textMuted}>
-            Afterimage (System / Light / Dark) visual system, motion language, role layouts, and tour preview.
+            Afterimage (System / Light / Dark) visual system, motion language, role layouts, and
+            tour preview.
           </Text>
         </View>
 
@@ -218,7 +218,9 @@ export default function HudGalleryScreen(): React.JSX.Element {
             style={{ marginTop: spacing.xs, marginBottom: spacing.md }}
           />
 
-          <View style={[styles.switchRow, { borderTopWidth: 1, borderTopColor: colors.borderLight }]}>
+          <View
+            style={[styles.switchRow, { borderTopWidth: 1, borderTopColor: colors.borderLight }]}
+          >
             <View>
               <Text variant="body" weight="bold">
                 Reduced Motion
@@ -235,7 +237,9 @@ export default function HudGalleryScreen(): React.JSX.Element {
             />
           </View>
 
-          <View style={[styles.switchRow, { borderTopWidth: 1, borderTopColor: colors.borderLight }]}>
+          <View
+            style={[styles.switchRow, { borderTopWidth: 1, borderTopColor: colors.borderLight }]}
+          >
             <View>
               <Text variant="body" weight="bold">
                 Haptics Motor
@@ -262,19 +266,25 @@ export default function HudGalleryScreen(): React.JSX.Element {
                 <Text variant="mono" color={colors.primary}>
                   {isDark ? '16.4:1' : '14.1:1'}
                 </Text>
-                <Text variant="caption" color={colors.textMuted}>Text / Canvas (AAA)</Text>
+                <Text variant="caption" color={colors.textMuted}>
+                  Text / Canvas (AAA)
+                </Text>
               </View>
               <View style={styles.contrastItem}>
                 <Text variant="mono" color={colors.primary}>
                   {isDark ? '14.9:1' : '5.0:1'}
                 </Text>
-                <Text variant="caption" color={colors.textMuted}>Action Lime (AAA/AA)</Text>
+                <Text variant="caption" color={colors.textMuted}>
+                  Action Lime (AAA/AA)
+                </Text>
               </View>
               <View style={styles.contrastItem}>
                 <Text variant="mono" color={colors.hunter}>
                   {isDark ? '8.3:1' : '5.1:1'}
                 </Text>
-                <Text variant="caption" color={colors.textMuted}>Hunter Coral (AAA/AA)</Text>
+                <Text variant="caption" color={colors.textMuted}>
+                  Hunter Coral (AAA/AA)
+                </Text>
               </View>
             </View>
           </View>
@@ -320,11 +330,36 @@ export default function HudGalleryScreen(): React.JSX.Element {
                 BUTTON VARIANTS & SIZES
               </Text>
               <View style={styles.buttonCol}>
-                <Button title="PRIMARY ACTION" variant="primary" size="lg" onPress={() => triggerHaptic('buttonTap')} />
-                <Button title="HUNTER ACTION" variant="hunter" size="md" onPress={() => triggerHaptic('buttonTap')} />
-                <Button title="SECONDARY ACTION" variant="secondary" size="md" onPress={() => triggerHaptic('buttonTap')} />
-                <Button title="DANGER / SOS" variant="danger" size="md" onPress={() => triggerHaptic('error')} />
-                <Button title="GHOST BUTTON" variant="ghost" size="sm" onPress={() => triggerHaptic('buttonTap')} />
+                <Button
+                  title="PRIMARY ACTION"
+                  variant="primary"
+                  size="lg"
+                  onPress={() => triggerHaptic('buttonTap')}
+                />
+                <Button
+                  title="HUNTER ACTION"
+                  variant="hunter"
+                  size="md"
+                  onPress={() => triggerHaptic('buttonTap')}
+                />
+                <Button
+                  title="SECONDARY ACTION"
+                  variant="secondary"
+                  size="md"
+                  onPress={() => triggerHaptic('buttonTap')}
+                />
+                <Button
+                  title="DANGER / SOS"
+                  variant="danger"
+                  size="md"
+                  onPress={() => triggerHaptic('error')}
+                />
+                <Button
+                  title="GHOST BUTTON"
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => triggerHaptic('buttonTap')}
+                />
                 <Button title="LOADING STATE" variant="primary" size="md" loading />
                 <Button title="DISABLED BUTTON" variant="primary" size="md" disabled />
               </View>
@@ -419,13 +454,7 @@ export default function HudGalleryScreen(): React.JSX.Element {
             />
 
             {/* RulesCard */}
-            {classicChaseModule && (
-              <RulesCard
-                module={classicChaseModule}
-                compact
-                showSections
-              />
-            )}
+            {classicChaseModule && <RulesCard module={classicChaseModule} compact showSections />}
           </View>
         )}
 
@@ -474,8 +503,16 @@ export default function HudGalleryScreen(): React.JSX.Element {
                 ANIMATED COUNTUP
               </Text>
               <View style={styles.countUpRow}>
-                <CountUp from={0} to={850} duration={800} variant="display" color={colors.primary} />
-                <Text variant="label" color={colors.textMuted}>METERS DISPLACED</Text>
+                <CountUp
+                  from={0}
+                  to={850}
+                  duration={800}
+                  variant="display"
+                  color={colors.primary}
+                />
+                <Text variant="label" color={colors.textMuted}>
+                  METERS DISPLACED
+                </Text>
               </View>
             </Card>
 
@@ -568,12 +605,16 @@ export default function HudGalleryScreen(): React.JSX.Element {
                   myRole="runner"
                   topWidgets={
                     <View style={styles.previewSlot}>
-                      <Text variant="label" color={colors.runner}>[TOP SLOT: HUD FRAME & CLOCK]</Text>
+                      <Text variant="label" color={colors.runner}>
+                        [TOP SLOT: HUD FRAME & CLOCK]
+                      </Text>
                     </View>
                   }
                   bannerWidgets={
                     <View style={styles.previewSlot}>
-                      <Text variant="label" color={colors.warning}>[BANNER SLOT: LIVE]</Text>
+                      <Text variant="label" color={colors.warning}>
+                        [BANNER SLOT: LIVE]
+                      </Text>
                     </View>
                   }
                   actionWidgets={[
@@ -596,12 +637,16 @@ export default function HudGalleryScreen(): React.JSX.Element {
                   myRole="hunter"
                   topWidgets={
                     <View style={styles.previewSlot}>
-                      <Text variant="label" color={colors.hunter}>[TOP SLOT: HUNTER RADAR]</Text>
+                      <Text variant="label" color={colors.hunter}>
+                        [TOP SLOT: HUNTER RADAR]
+                      </Text>
                     </View>
                   }
                   bannerWidgets={
                     <View style={styles.previewSlot}>
-                      <Text variant="label" color={colors.warning}>[BANNER: TAG WINDOW ACTIVE]</Text>
+                      <Text variant="label" color={colors.warning}>
+                        [BANNER: TAG WINDOW ACTIVE]
+                      </Text>
                     </View>
                   }
                   actionWidgets={[
@@ -623,7 +668,9 @@ export default function HudGalleryScreen(): React.JSX.Element {
                   myRole="operator"
                   topWidgets={
                     <View style={styles.previewSlot}>
-                      <Text variant="label" color={colors.radarScan}>[TOP SLOT: OPERATOR CONSOLE]</Text>
+                      <Text variant="label" color={colors.radarScan}>
+                        [TOP SLOT: OPERATOR CONSOLE]
+                      </Text>
                     </View>
                   }
                   bannerWidgets={null}
@@ -646,7 +693,9 @@ export default function HudGalleryScreen(): React.JSX.Element {
                   myRole="spectator"
                   topWidgets={
                     <View style={styles.previewSlot}>
-                      <Text variant="label" color={colors.textMuted}>[TOP SLOT: OBSERVING]</Text>
+                      <Text variant="label" color={colors.textMuted}>
+                        [TOP SLOT: OBSERVING]
+                      </Text>
                     </View>
                   }
                   bannerWidgets={null}
@@ -680,7 +729,8 @@ export default function HudGalleryScreen(): React.JSX.Element {
                 CANONICAL 8-BEAT BRIEFING TOUR ENGINE
               </Text>
               <Text variant="body" color={colors.text} style={{ marginBottom: 12 }}>
-                Runs completely offline, deterministically script-driven, with real HUD widgets and reduced motion support.
+                Runs completely offline, deterministically script-driven, with real HUD widgets and
+                reduced motion support.
               </Text>
               <Button
                 title="LAUNCH FULLSCREEN TOUR"
@@ -709,28 +759,51 @@ export default function HudGalleryScreen(): React.JSX.Element {
               <Text variant="label" color={colors.primary} style={styles.sectionLabel}>
                 MISSION OUTCOME CARD
               </Text>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
                 <Chip label="CLASSIC CHASE" variant="accent" size="sm" />
                 <Chip label="TARGET REACHED" variant="default" size="sm" />
               </View>
               <Text variant="headline" color={colors.success} style={{ marginTop: spacing.xs }}>
                 Runners Victory
               </Text>
-              <Text variant="body" color={colors.text} style={{ marginTop: spacing.xs, lineHeight: 20 }}>
-                A runner successfully infiltrated the secret extraction perimeter before tag engagement.
+              <Text
+                variant="body"
+                color={colors.text}
+                style={{ marginTop: spacing.xs, lineHeight: 20 }}
+              >
+                A runner successfully infiltrated the secret extraction perimeter before tag
+                engagement.
               </Text>
               <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
                 <View style={[styles.statBox, { flex: 1 }]}>
-                  <Text variant="caption" color={colors.textMuted}>DURATION</Text>
-                  <Text variant="headline" color={colors.textLight}>04m 12s</Text>
+                  <Text variant="caption" color={colors.textMuted}>
+                    DURATION
+                  </Text>
+                  <Text variant="headline" color={colors.textLight}>
+                    04m 12s
+                  </Text>
                 </View>
                 <View style={[styles.statBox, { flex: 1 }]}>
-                  <Text variant="caption" color={colors.textMuted}>TAGGED</Text>
-                  <Text variant="headline" color={colors.hunter}>1 of 4</Text>
+                  <Text variant="caption" color={colors.textMuted}>
+                    TAGGED
+                  </Text>
+                  <Text variant="headline" color={colors.hunter}>
+                    1 of 4
+                  </Text>
                 </View>
                 <View style={[styles.statBox, { flex: 1 }]}>
-                  <Text variant="caption" color={colors.textMuted}>SQUAD</Text>
-                  <Text variant="headline" color={colors.textLight}>5</Text>
+                  <Text variant="caption" color={colors.textMuted}>
+                    SQUAD
+                  </Text>
+                  <Text variant="headline" color={colors.textLight}>
+                    5
+                  </Text>
                 </View>
               </View>
             </Card>
@@ -740,19 +813,42 @@ export default function HudGalleryScreen(): React.JSX.Element {
               <Text variant="label" color={colors.primary} style={styles.sectionLabel}>
                 MATCH HIGHLIGHTS & TELEMETRY
               </Text>
-              <View style={[styles.statBox, { width: '100%', backgroundColor: colors.primaryLight, borderColor: colors.borderAccent }]}>
-                <Text variant="caption" color={colors.primary}>CLOSEST CALL</Text>
-                <Text variant="headline" color={colors.textLight}>14 m</Text>
-                <Text variant="caption" color={colors.textMuted}>Opponent nearest vector approach</Text>
+              <View
+                style={[
+                  styles.statBox,
+                  {
+                    width: '100%',
+                    backgroundColor: colors.primaryLight,
+                    borderColor: colors.borderAccent,
+                  },
+                ]}
+              >
+                <Text variant="caption" color={colors.primary}>
+                  CLOSEST CALL
+                </Text>
+                <Text variant="headline" color={colors.textLight}>
+                  14 m
+                </Text>
+                <Text variant="caption" color={colors.textMuted}>
+                  Opponent nearest vector approach
+                </Text>
               </View>
               <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs }}>
                 <View style={[styles.statBox, { flex: 1 }]}>
-                  <Text variant="caption" color={colors.textMuted}>LONGEST UNSEEN</Text>
-                  <Text variant="body" weight="bold" color={colors.textLight}>03m 45s</Text>
+                  <Text variant="caption" color={colors.textMuted}>
+                    LONGEST UNSEEN
+                  </Text>
+                  <Text variant="body" weight="bold" color={colors.textLight}>
+                    03m 45s
+                  </Text>
                 </View>
                 <View style={[styles.statBox, { flex: 1 }]}>
-                  <Text variant="caption" color={colors.textMuted}>PEAK NOISE</Text>
-                  <Text variant="body" weight="bold" color={colors.textLight}>78 / 100</Text>
+                  <Text variant="caption" color={colors.textMuted}>
+                    PEAK NOISE
+                  </Text>
+                  <Text variant="body" weight="bold" color={colors.textLight}>
+                    78 / 100
+                  </Text>
                 </View>
               </View>
             </Card>
@@ -776,26 +872,50 @@ export default function HudGalleryScreen(): React.JSX.Element {
                 SHAREABLE RECAP CARD (ADDENDUM C #4)
               </Text>
               <View style={styles.recapCardPreview}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text variant="headline" color={colors.primary}>GHOSTRUN</Text>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text variant="headline" color={colors.primary}>
+                    GHOSTRUN
+                  </Text>
                   <Chip label="VICTORIOUS" variant="accent" size="sm" />
                 </View>
                 <View style={{ marginVertical: spacing.md }}>
-                  <Text variant="body" weight="bold" color={colors.textLight}>OPERATIVE: CIPHER</Text>
-                  <Text variant="caption" color={colors.textMuted}>MODE: CLASSIC CHASE · CODE: #G7XK</Text>
+                  <Text variant="body" weight="bold" color={colors.textLight}>
+                    OPERATIVE: CIPHER
+                  </Text>
+                  <Text variant="caption" color={colors.textMuted}>
+                    MODE: CLASSIC CHASE · CODE: #G7XK
+                  </Text>
                 </View>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                   <View>
-                    <Text variant="caption" color={colors.textMuted}>TIME</Text>
-                    <Text variant="body" weight="bold" color={colors.textLight}>04m 12s</Text>
+                    <Text variant="caption" color={colors.textMuted}>
+                      TIME
+                    </Text>
+                    <Text variant="body" weight="bold" color={colors.textLight}>
+                      04m 12s
+                    </Text>
                   </View>
                   <View>
-                    <Text variant="caption" color={colors.textMuted}>SQUAD</Text>
-                    <Text variant="body" weight="bold" color={colors.textLight}>5 OPERATIVES</Text>
+                    <Text variant="caption" color={colors.textMuted}>
+                      SQUAD
+                    </Text>
+                    <Text variant="body" weight="bold" color={colors.textLight}>
+                      5 OPERATIVES
+                    </Text>
                   </View>
                   <View>
-                    <Text variant="caption" color={colors.textMuted}>STATUS</Text>
-                    <Text variant="body" weight="bold" color={colors.success}>INFILTRATED</Text>
+                    <Text variant="caption" color={colors.textMuted}>
+                      STATUS
+                    </Text>
+                    <Text variant="body" weight="bold" color={colors.success}>
+                      INFILTRATED
+                    </Text>
                   </View>
                 </View>
               </View>
@@ -816,21 +936,43 @@ export default function HudGalleryScreen(): React.JSX.Element {
                 <View style={styles.controlPill}>
                   <Ionicons color={colors.textLight} name="play-skip-back" size={14} />
                 </View>
-                <TouchableOpacity style={styles.controlPill} onPress={() => setToastMessage('Skipped -15s')}>
-                  <Text variant="caption" weight="bold" color={colors.textLight}>-15s</Text>
+                <TouchableOpacity
+                  style={styles.controlPill}
+                  onPress={() => setToastMessage('Skipped -15s')}
+                >
+                  <Text variant="caption" weight="bold" color={colors.textLight}>
+                    -15s
+                  </Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.playButtonPrimary} onPress={() => setToastMessage('Toggle Play/Pause')}>
+                <TouchableOpacity
+                  style={styles.playButtonPrimary}
+                  onPress={() => setToastMessage('Toggle Play/Pause')}
+                >
                   <Ionicons color={colors.backgroundDark} name="play" size={16} />
-                  <Text variant="caption" weight="bold" color={colors.backgroundDark} style={{ marginLeft: 4 }}>Play</Text>
+                  <Text
+                    variant="caption"
+                    weight="bold"
+                    color={colors.backgroundDark}
+                    style={{ marginLeft: 4 }}
+                  >
+                    Play
+                  </Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.controlPill} onPress={() => setToastMessage('Skipped +15s')}>
-                  <Text variant="caption" weight="bold" color={colors.textLight}>+15s</Text>
+                <TouchableOpacity
+                  style={styles.controlPill}
+                  onPress={() => setToastMessage('Skipped +15s')}
+                >
+                  <Text variant="caption" weight="bold" color={colors.textLight}>
+                    +15s
+                  </Text>
                 </TouchableOpacity>
                 <View style={styles.controlPill}>
                   <Ionicons color={colors.textLight} name="play-skip-forward" size={14} />
                 </View>
                 <View style={styles.controlPill}>
-                  <Text variant="caption" weight="bold" color={colors.primary}>10×</Text>
+                  <Text variant="caption" weight="bold" color={colors.primary}>
+                    10×
+                  </Text>
                 </View>
               </View>
             </Card>
@@ -846,7 +988,8 @@ export default function HudGalleryScreen(): React.JSX.Element {
         subtitle="Adjust tactical overlays and local parameters"
       >
         <Text variant="body" color={colors.text} style={{ marginBottom: 16 }}>
-          Modal bottom sheet rendered on a native backdrop with grab handle and accessible touch targets.
+          Modal bottom sheet rendered on a native backdrop with grab handle and accessible touch
+          targets.
         </Text>
         <Button
           title="CONFIRM & CLOSE"
@@ -868,11 +1011,7 @@ export default function HudGalleryScreen(): React.JSX.Element {
 
       {/* Heat Wash Effect Trigger */}
       {heatWashActive && (
-        <HeatWash
-          active
-          type={heatWashActive}
-          onComplete={() => setHeatWashActive(null)}
-        />
+        <HeatWash active type={heatWashActive} onComplete={() => setHeatWashActive(null)} />
       )}
 
       {/* Role Reveal Modal */}

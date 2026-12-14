@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getShippingRegistry } from '../src/modes/registry';
@@ -11,6 +11,9 @@ import { RulesCard } from '../src/ui/RulesCard';
 import { Text } from '../src/ui/Text';
 
 export default function DevPreviewScreen() {
+  if (!__DEV__) {
+    return <Redirect href="/(tabs)/play" />;
+  }
   return (
     <ThemeProvider>
       <DevPreviewContent />
@@ -24,11 +27,7 @@ function DevPreviewContent() {
   const { colors, spacing, radii } = useTheme();
   const registry = getShippingRegistry();
 
-  const allModules: ModeModule[] = [
-    ...registry.modes,
-    ...registry.modifiers,
-    ...registry.roles,
-  ];
+  const allModules: ModeModule[] = [...registry.modes, ...registry.modifiers, ...registry.roles];
 
   const [selectedId, setSelectedId] = useState<string>(registry.modes[0]?.id || 'classic_chase');
   const [paramValues, setParamValues] = useState<Record<string, unknown>>({});
@@ -80,11 +79,7 @@ function DevPreviewContent() {
       </Text>
 
       {/* Module Horizontal Selector Bar */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.pickerScroll}
-      >
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pickerScroll}>
         {allModules.map((m) => {
           const isSelected = m.id === selectedId;
           return (
