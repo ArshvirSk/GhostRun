@@ -40,26 +40,34 @@ jobs:
     name: Anti-Cheat & Game Simulation (Live Supabase)
     needs: quality
     runs-on: ubuntu-latest
-    if: "${{ env.EXPO_PUBLIC_SUPABASE_URL != '' || secrets.EXPO_PUBLIC_SUPABASE_URL != '' }}"
     env:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
       EXPO_PUBLIC_MAP_STYLE_URL: https://tiles.openfreemap.org/styles/liberty
     steps:
+      - name: Skip integration notice when Supabase secrets are unset
+        if: env.EXPO_PUBLIC_SUPABASE_URL == '' || env.EXPO_PUBLIC_SUPABASE_ANON_KEY == ''
+        run: echo "Skipping live Supabase integration checks because secrets are not configured."
+
       - name: Checkout repository
+        if: env.EXPO_PUBLIC_SUPABASE_URL != '' && env.EXPO_PUBLIC_SUPABASE_ANON_KEY != ''
         uses: actions/checkout@v4
 
       - name: Setup Node.js
+        if: env.EXPO_PUBLIC_SUPABASE_URL != '' && env.EXPO_PUBLIC_SUPABASE_ANON_KEY != ''
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: 'npm'
 
       - name: Install dependencies
+        if: env.EXPO_PUBLIC_SUPABASE_URL != '' && env.EXPO_PUBLIC_SUPABASE_ANON_KEY != ''
         run: npm ci
 
       - name: Run anti-cheat RLS secrecy matrix
+        if: env.EXPO_PUBLIC_SUPABASE_URL != '' && env.EXPO_PUBLIC_SUPABASE_ANON_KEY != ''
         run: npm run rls
 
       - name: Run multi-agent game simulator
+        if: env.EXPO_PUBLIC_SUPABASE_URL != '' && env.EXPO_PUBLIC_SUPABASE_ANON_KEY != ''
         run: npm run sim

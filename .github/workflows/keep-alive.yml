@@ -10,12 +10,16 @@ jobs:
   ping:
     name: Keep-Alive Heartbeat
     runs-on: ubuntu-latest
-    if: "${{ secrets.SUPABASE_URL != '' && secrets.SUPABASE_ANON_KEY != '' }}"
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
     steps:
+      - name: Skip heartbeat notice when Supabase secrets are unset
+        if: env.SUPABASE_URL == '' || env.SUPABASE_ANON_KEY == ''
+        run: echo "Skipping Supabase keep-alive ping because secrets are not configured."
+
       - name: Send keep-alive ping to Supabase
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        if: env.SUPABASE_URL != '' && env.SUPABASE_ANON_KEY != ''
         run: |
           echo "Pinging Supabase database to prevent free-tier pause..."
           HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
