@@ -1,0 +1,367 @@
+(function () {
+  'use strict';
+
+  var APK_URL = 'https://github.com/ArshvirSk/GhostRun/releases/latest';
+  var BASE_URL = window.location.pathname.indexOf('/GhostRun') === 0
+    ? window.location.origin + '/GhostRun'
+    : window.location.origin;
+
+  function normalizeCode(raw) {
+    return String(raw || '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '')
+      .slice(0, 4);
+  }
+
+  function normalizeHandle(raw) {
+    return String(raw || '')
+      .trim()
+      .replace(/^@+/, '')
+      .replace(/[^A-Za-z0-9_]/g, '')
+      .slice(0, 20);
+  }
+
+  function isAndroidUA() {
+    return /Android/i.test(navigator.userAgent);
+  }
+
+  function isMobileUA() {
+    return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  }
+
+  function buildJoinUrls(code) {
+    var clean = normalizeCode(code) || 'WXYZ';
+    return {
+      code: clean,
+      deepLink: 'ghost-run://join?code=' + encodeURIComponent(clean),
+      intentUrl:
+        'intent://join?code=' +
+        encodeURIComponent(clean) +
+        '#Intent;scheme=ghost-run;package=com.ghostrun.app;end',
+      webUrl: BASE_URL + '/join/?code=' + encodeURIComponent(clean),
+    };
+  }
+
+  function buildFriendUrls(handle) {
+    var clean = normalizeHandle(handle) || 'VESPER';
+    return {
+      handle: clean,
+      deepLink: 'ghost-run://friends?add=' + encodeURIComponent(clean),
+      intentUrl:
+        'intent://friends?add=' +
+        encodeURIComponent(clean) +
+        '#Intent;scheme=ghost-run;package=com.ghostrun.app;end',
+      webUrl: BASE_URL + '/invite/?add=' + encodeURIComponent(clean),
+    };
+  }
+
+  function launchAppUrl(deepLink, intentUrl) {
+    var target = isAndroidUA() && intentUrl ? intentUrl : deepLink;
+    window.location.href = target;
+  }
+
+  function renderQR(el, value) {
+    if (!el || !window.GhostRunQR || !value) return;
+    window.GhostRunQR.toString(
+      value,
+      {
+        type: 'svg',
+        margin: 1,
+        color: { dark: '#101014', light: '#ffffff' },
+      },
+      function (err, svg) {
+        if (!err && svg) {
+          el.innerHTML = svg;
+        }
+      }
+    );
+  }
+
+  function copyWithFeedback(btn, text, label) {
+    if (!btn || !text) return;
+    var original = label || btn.textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        btn.textContent = 'Copied!';
+        setTimeout(function () {
+          btn.textContent = original;
+        }, 1600);
+      });
+    } else {
+      btn.textContent = text;
+    }
+  }
+
+  // Export shared helpers for /join/ and /invite/ pages
+  window.GhostRunWeb = {
+    APK_URL: APK_URL,
+    BASE_URL: BASE_URL,
+    normalizeCode: normalizeCode,
+    normalizeHandle: normalizeHandle,
+    isAndroidUA: isAndroidUA,
+    isMobileUA: isMobileUA,
+    buildJoinUrls: buildJoinUrls,
+    buildFriendUrls: buildFriendUrls,
+    launchAppUrl: launchAppUrl,
+    renderQR: renderQR,
+    copyWithFeedback: copyWithFeedback,
+  };
+
+  // Adaptive Navbar Theme Tracking
+  function initNav() {
+    var nav = document.querySelector('.nav');
+    if (!nav) return;
+
+    var toggle = document.getElementById('nav-toggle');
+    var drawer = document.getElementById('nav-drawer');
+    if (toggle && drawer) {
+      toggle.addEventListener('click', function () {
+        var open = drawer.classList.toggle('open');
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      drawer.querySelectorAll('a').forEach(function (link) {
+        link.addEventListener('click', function () {
+          drawer.classList.remove('open');
+          toggle.setAttribute('aria-expanded', 'false');
+        });
+      });
+    }
+
+    var themedBands = Array.prototype.slice.call(
+      document.querySelectorAll('[data-theme]')
+    );
+    if (!themedBands.length) return;
+
+    function updateNavTheme() {
+      var probeY = 45;
+      var active = 'dark';
+      for (var i = 0; i < themedBands.length; i++) {
+        var rect = themedBands[i].getBoundingClientRect();
+        if (rect.top <= probeY && rect.bottom >= probeY) {
+          active = themedBands[i].getAttribute('data-theme') || 'dark';
+          break;
+        }
+      }
+      nav.setAttribute('data-nav-theme', active);
+    }
+
+    updateNavTheme();
+    window.addEventListener('scroll', updateNavTheme, { passive: true });
+    window.addEventListener('resize', updateNavTheme);
+  }
+
+  // Scroll Reveal Observer
+  function initReveals() {
+    var items = document.querySelectorAll('.reveal');
+    if (!items.length) return;
+    if (!('IntersectionObserver' in window)) {
+      items.forEach(function (el) {
+        el.classList.add('in');
+      });
+      return;
+    }
+    var io = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12 }
+    );
+    items.forEach(function (el) {
+      io.observe(el);
+    });
+  }
+
+  // Homepage Interactive Elements
+  function initHome() {
+    // 0. If root page is hit with legacy query params (?add=... or ?code=...), forward seamlessly
+    var path = window.location.pathname;
+    var isHomePath = path === '/' || path === '/GhostRun' || path === '/GhostRun/' || /\/index\.html$/i.test(path);
+    var params = new URLSearchParams(window.location.search);
+    if (isHomePath && (params.get('add') || params.get('friend') || params.get('friend_invite'))) {
+      window.location.replace('./invite/' + window.location.search);
+      return;
+    }
+    if (isHomePath && params.get('code')) {
+      window.location.replace('./join/?code=' + encodeURIComponent(normalizeCode(params.get('code'))));
+      return;
+    }
+
+    // 1. Hero Quick Join Form
+    var heroForm = document.getElementById('hero-join-form');
+    var heroInput = document.getElementById('hero-code-input');
+    if (heroForm && heroInput) {
+      heroInput.addEventListener('input', function () {
+        heroInput.value = normalizeCode(heroInput.value);
+      });
+      heroForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var clean = normalizeCode(heroInput.value);
+        if (clean.length === 4) {
+          window.location.href = './join/?code=' + encodeURIComponent(clean);
+        } else {
+          window.location.href = './join/';
+        }
+      });
+    }
+
+    // 2. Hero Phone Afterimage Theme Toggle
+    var flipBtn = document.getElementById('hero-theme-flip');
+    var heroImg = document.getElementById('hero-phone-img');
+    var heroToastText = document.getElementById('hero-toast-text');
+    if (flipBtn && heroImg) {
+      var modeIndex = 0;
+      var presets = [
+        {
+          label: 'Radar HUD · Dark',
+          src: './assets/screens/hud-ping-dark.png',
+          toast: '3 Runners swept 12s ago. Sector shrinks in 02:00.',
+        },
+        {
+          label: 'Play Hub · Dark',
+          src: './assets/screens/play-hub-dark.png',
+          toast: 'Squad code WXYZ active — 3 operatives ready.',
+        },
+        {
+          label: 'Daylight · Light',
+          src: './assets/screens/play-hub-light.png',
+          toast: 'Daylight mode active for bright sun visibility.',
+        },
+      ];
+      flipBtn.addEventListener('click', function () {
+        modeIndex = (modeIndex + 1) % presets.length;
+        var next = presets[modeIndex];
+        heroImg.src = next.src;
+        flipBtn.textContent = next.label + ' ↻';
+        if (heroToastText) heroToastText.textContent = next.toast;
+      });
+    }
+
+    // 3. Website <-> App Connection Workbench
+    var wbMode = 'code';
+    var wbInput = document.getElementById('wb-input');
+    var wbQr = document.getElementById('wb-qr');
+    var wbUri = document.getElementById('wb-uri');
+    var wbOpen = document.getElementById('wb-open-btn');
+    var wbCopy = document.getElementById('wb-copy-btn');
+    var wbTitle = document.getElementById('wb-preview-title');
+    var tabBtns = document.querySelectorAll('[data-wb-mode]');
+
+    function syncWorkbench() {
+      if (!wbInput || !wbQr) return;
+      var urls;
+      if (wbMode === 'code') {
+        var cleanCode = normalizeCode(wbInput.value) || 'K7P2';
+        urls = buildJoinUrls(cleanCode);
+        if (wbTitle) wbTitle.textContent = 'Lobby ' + urls.code + ' · Match Invite';
+      } else {
+        var cleanHandle = normalizeHandle(wbInput.value) || 'VESPER';
+        urls = buildFriendUrls(cleanHandle);
+        if (wbTitle) wbTitle.textContent = '@' + urls.handle + ' · Operative Beacon';
+      }
+      renderQR(wbQr, urls.webUrl);
+      if (wbUri) wbUri.textContent = urls.deepLink + '  |  ' + urls.webUrl;
+      if (wbOpen) {
+        wbOpen.href = urls.deepLink;
+        wbOpen.setAttribute('data-intent', urls.intentUrl);
+        wbOpen.setAttribute('data-web', urls.webUrl);
+      }
+      if (wbCopy) {
+        wbCopy.setAttribute('data-copy', urls.webUrl);
+      }
+    }
+
+    if (tabBtns.length && wbInput) {
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          tabBtns.forEach(function (b) {
+            b.classList.remove('active');
+          });
+          btn.classList.add('active');
+          wbMode = btn.getAttribute('data-wb-mode') || 'code';
+          if (wbMode === 'code') {
+            wbInput.maxLength = 4;
+            wbInput.placeholder = 'Enter 4-char code (e.g. K7P2)';
+            wbInput.value = 'K7P2';
+          } else {
+            wbInput.maxLength = 20;
+            wbInput.placeholder = 'Enter operative handle (e.g. VESPER)';
+            wbInput.value = 'VESPER';
+          }
+          syncWorkbench();
+        });
+      });
+
+      wbInput.addEventListener('input', syncWorkbench);
+      syncWorkbench();
+    }
+
+    if (wbOpen) {
+      wbOpen.addEventListener('click', function (e) {
+        if (isAndroidUA()) {
+          e.preventDefault();
+          launchAppUrl(wbOpen.href, wbOpen.getAttribute('data-intent'));
+        }
+      });
+    }
+
+    if (wbCopy) {
+      wbCopy.addEventListener('click', function () {
+        copyWithFeedback(wbCopy, wbCopy.getAttribute('data-copy'), 'Copy Invite Link');
+      });
+    }
+
+    // 4. Filterable 9-Mode Showcase
+    var filterPills = document.querySelectorAll('[data-mode-filter]');
+    var modeCards = document.querySelectorAll('[data-mode-cat]');
+    if (filterPills.length && modeCards.length) {
+      filterPills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          filterPills.forEach(function (p) {
+            p.classList.remove('active');
+          });
+          pill.classList.add('active');
+          var cat = pill.getAttribute('data-mode-filter');
+          modeCards.forEach(function (card) {
+            if (cat === 'all' || card.getAttribute('data-mode-cat') === cat) {
+              card.removeAttribute('hidden');
+            } else {
+              card.setAttribute('hidden', '');
+            }
+          });
+        });
+      });
+    }
+
+    // 5. Bento Light/Dark Flip Demo
+    var bentoFlip = document.getElementById('bento-theme-flip');
+    var bentoImg = document.getElementById('bento-theme-img');
+    if (bentoFlip && bentoImg) {
+      var showingLight = false;
+      bentoFlip.addEventListener('click', function () {
+        showingLight = !showingLight;
+        bentoImg.src = showingLight
+          ? './assets/screens/play-hub-light.png'
+          : './assets/screens/play-hub-dark.png';
+        bentoFlip.textContent = showingLight ? 'Switch to Stealth Dark' : 'Switch to Daylight';
+      });
+    }
+
+    // 6. Smart OS CTA behavior on Nav Get App
+    var navDownload = document.getElementById('nav-download-cta');
+    if (navDownload && isAndroidUA()) {
+      navDownload.href = APK_URL;
+      navDownload.textContent = 'Download APK';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    initNav();
+    initReveals();
+    initHome();
+  });
+})();
