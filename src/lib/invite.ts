@@ -144,7 +144,8 @@ export function parseInviteUrl(input: string): ParsedInvite {
   }
 
   // 3. Custom scheme deep links (ghost-run:// or ghostrun://, path or query)
-  const schemePattern = /^(?:ghost-run|ghostrun):\/\/join(?:\/([A-Za-z0-9]{4}))?(?:\?.*code=([A-Za-z0-9]{4}))?/i;
+  const schemePattern =
+    /^(?:ghost-run|ghostrun):\/\/join(?:\/([A-Za-z0-9]{4}))?(?:\?.*code=([A-Za-z0-9]{4}))?/i;
   const schemeMatch = trimmed.match(schemePattern);
   if (schemeMatch) {
     const matchedCode = schemeMatch[1] || schemeMatch[2];
@@ -190,7 +191,7 @@ export function generateAssetLinksJson(options?: {
 }): string {
   const packageName = options?.packageName || 'com.ghostrun.app';
   const fingerprints = options?.sha256Fingerprints || [
-    '14:6D:E9:7F:C2:52:92:2E:39:69:89:12:F1:C7:E9:88:FE:84:48:FA:7E:6D:23:6C:C1:C6:1C:89:6E:FF:45:90',
+    '50:97:C0:21:20:50:69:14:EA:BB:F3:0C:4D:EF:06:D3:A1:4B:1F:05:5F:3B:55:1C:A4:2A:CF:DA:21:EE:25:A8',
   ];
 
   const payload = [
@@ -220,8 +221,7 @@ export function generateFallbackLandingHtml(options: {
   const modeName = options.modeName || 'Classic Chase';
   const deepLink = `${DEFAULT_CUSTOM_SCHEME}://join?code=${code}`;
   const playStoreUrl =
-    options.playStoreUrl ||
-    'https://play.google.com/store/apps/details?id=com.ghostrun.app';
+    options.playStoreUrl || 'https://play.google.com/store/apps/details?id=com.ghostrun.app';
 
   return `<!DOCTYPE html>
 <html lang="en">
