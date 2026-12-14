@@ -273,7 +273,7 @@ export function getLocale(): SupportedLocale {
 export function t(
   key: TranslationKey,
   params?: Record<string, string | number>,
-  overrideLocale?: SupportedLocale
+  overrideLocale?: SupportedLocale,
 ): string {
   const loc = overrideLocale || activeLocale;
   const dict = TRANSLATION_CATALOG[loc] || TRANSLATION_CATALOG.en;

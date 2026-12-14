@@ -1,11 +1,7 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {
-  STORAGE_KEY_SILENT_ALERTS,
-  TACTICAL_CHANNELS,
-  type ChannelSpec,
-} from './notificationChannels';
+import { STORAGE_KEY_SILENT_ALERTS, TACTICAL_CHANNELS } from './notificationChannels';
 
 export * from './notificationChannels';
 

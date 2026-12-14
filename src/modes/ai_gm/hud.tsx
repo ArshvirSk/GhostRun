@@ -4,9 +4,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text } from '../../ui/Text';
 import type { HudWidget, HudWidgetProps } from '../types';
 
-export const AiGmDispatchBanner = memo(function AiGmDispatchBanner({
-  state,
-}: HudWidgetProps) {
+export const AiGmDispatchBanner = memo(function AiGmDispatchBanner({ state }: HudWidgetProps) {
   const gm = state.ai_gm;
   if (!gm?.is_active || !gm.last_narration) return null;
 
@@ -33,9 +31,7 @@ export const AiGmDispatchBanner = memo(function AiGmDispatchBanner({
   );
 });
 
-export const AiGmFogOverlay = memo(function AiGmFogOverlay({
-  state,
-}: HudWidgetProps) {
+export const AiGmFogOverlay = memo(function AiGmFogOverlay({ state }: HudWidgetProps) {
   if (!state.ai_gm?.fog_active) return null;
 
   return (

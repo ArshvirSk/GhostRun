@@ -1,12 +1,5 @@
 import React, { memo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Linking,
-  Modal,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text } from '../ui/Text';
 import { useTheme } from '../theme/ThemeProvider';
@@ -19,11 +12,7 @@ interface SosSheetProps {
   actions: ShellActions;
 }
 
-export const SosSheet = memo(function SosSheet({
-  visible,
-  onClose,
-  actions,
-}: SosSheetProps) {
+export const SosSheet = memo(function SosSheet({ visible, onClose, actions }: SosSheetProps) {
   const { tokens } = useTheme();
   const [loading, setLoading] = useState(false);
 
@@ -47,12 +36,7 @@ export const SosSheet = memo(function SosSheet({
   };
 
   return (
-    <Modal
-      animationType="slide"
-      transparent
-      visible={visible}
-      onRequestClose={onClose}
-    >
+    <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View
           style={[

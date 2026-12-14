@@ -1,10 +1,7 @@
 import { supabase } from '../lib/supabase';
 import type { ShellActions } from './types';
 
-export function createShellActions(
-  gameId: string,
-  onRefresh: () => Promise<void>
-): ShellActions {
+export function createShellActions(gameId: string, onRefresh: () => Promise<void>): ShellActions {
   return {
     refreshState: async () => {
       await onRefresh();

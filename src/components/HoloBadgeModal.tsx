@@ -10,6 +10,8 @@ import {
   Pressable,
   StyleSheet,
   View,
+  useAnimatedValue,
+  useAnimatedValueXY,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -72,13 +74,13 @@ export function HoloBadgeModal({
   const [sharing, setSharing] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
-  const backdropAnim = useRef(new Animated.Value(0)).current;
-  const cardSlideAnim = useRef(new Animated.Value(0)).current;
+  const backdropAnim = useAnimatedValue(0);
+  const cardSlideAnim = useAnimatedValue(0);
   const closingRef = useRef(false);
-  const pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
-  const liftAnim = useRef(new Animated.Value(0)).current;
-  const flipAnim = useRef(new Animated.Value(0)).current;
-  const idleAnim = useRef(new Animated.Value(0)).current;
+  const pan = useAnimatedValueXY({ x: 0, y: 0 });
+  const liftAnim = useAnimatedValue(0);
+  const flipAnim = useAnimatedValue(0);
+  const idleAnim = useAnimatedValue(0);
 
   const handleClose = () => {
     if (closingRef.current) return;
@@ -109,8 +111,10 @@ export function HoloBadgeModal({
   useEffect(() => {
     if (visible) {
       closingRef.current = false;
-      setMounted(true);
-      setIsFlipped(false);
+      const rafId = requestAnimationFrame(() => {
+        setMounted(true);
+        setIsFlipped(false);
+      });
       pan.setValue({ x: 0, y: 0 });
       liftAnim.setValue(0);
       flipAnim.setValue(0);
@@ -148,10 +152,13 @@ export function HoloBadgeModal({
             easing: Easing.inOut(Easing.sin),
             useNativeDriver: true,
           }),
-        ])
+        ]),
       );
       hoverLoop.start();
-      return () => hoverLoop.stop();
+      return () => {
+        cancelAnimationFrame(rafId);
+        hoverLoop.stop();
+      };
     } else if (mounted && !closingRef.current) {
       Animated.parallel([
         Animated.timing(cardSlideAnim, {
@@ -228,7 +235,7 @@ export function HoloBadgeModal({
           ]).start();
         },
       }),
-    [pan, liftAnim]
+    [pan, liftAnim],
   );
 
   const handleFlip = () => {
@@ -368,7 +375,7 @@ export function HoloBadgeModal({
       outputRange: [26, -26],
       extrapolate: 'clamp',
     }),
-    idleAnim.interpolate({ inputRange: [-1, 1], outputRange: [3, -3] })
+    idleAnim.interpolate({ inputRange: [-1, 1], outputRange: [3, -3] }),
   );
   const deepSubjectY = pan.y.interpolate({
     inputRange: [-DRAG_RANGE, DRAG_RANGE],
@@ -382,7 +389,7 @@ export function HoloBadgeModal({
       outputRange: [17, -17],
       extrapolate: 'clamp',
     }),
-    idleAnim.interpolate({ inputRange: [-1, 1], outputRange: [2, -2] })
+    idleAnim.interpolate({ inputRange: [-1, 1], outputRange: [2, -2] }),
   );
   const midSubjectY = pan.y.interpolate({
     inputRange: [-DRAG_RANGE, DRAG_RANGE],
@@ -396,7 +403,7 @@ export function HoloBadgeModal({
       outputRange: [10, -10],
       extrapolate: 'clamp',
     }),
-    idleAnim.interpolate({ inputRange: [-1, 1], outputRange: [1, -1] })
+    idleAnim.interpolate({ inputRange: [-1, 1], outputRange: [1, -1] }),
   );
   const surfaceSubjectY = pan.y.interpolate({
     inputRange: [-DRAG_RANGE, DRAG_RANGE],
@@ -423,7 +430,7 @@ export function HoloBadgeModal({
       outputRange: [-110, 110],
       extrapolate: 'clamp',
     }),
-    idleAnim.interpolate({ inputRange: [-1, 1], outputRange: [-24, 24] })
+    idleAnim.interpolate({ inputRange: [-1, 1], outputRange: [-24, 24] }),
   );
   const surfaceSheenY = pan.y.interpolate({
     inputRange: [-DRAG_RANGE, DRAG_RANGE],
@@ -618,7 +625,12 @@ export function HoloBadgeModal({
                   ]}
                 >
                   <LinearGradient
-                    colors={['transparent', HOLO_AMBER_FLARE, 'rgba(205, 132, 24, 0.08)', 'transparent']}
+                    colors={[
+                      'transparent',
+                      HOLO_AMBER_FLARE,
+                      'rgba(205, 132, 24, 0.08)',
+                      'transparent',
+                    ]}
                     locations={[0, 0.35, 0.58, 1]}
                     start={{ x: 0.1, y: 0.1 }}
                     end={{ x: 0.9, y: 0.9 }}

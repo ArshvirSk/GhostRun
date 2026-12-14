@@ -31,7 +31,8 @@ export const outbreakHordeMode: ModeModule = {
       max: 600,
       step: 30,
       unit: 's',
-      description: 'Starting biological health pool for human survivors before infection takes hold.',
+      description:
+        'Starting biological health pool for human survivors before infection takes hold.',
     },
     {
       key: 'antidote_boost_hp',
@@ -60,7 +61,8 @@ export const outbreakHordeMode: ModeModule = {
       label: 'Ranged Health Strain',
       type: 'boolean',
       defaultValue: false,
-      description: 'Decay runs 1.5x faster beyond 120m from an antidote drop and 0.7x slower within 40m.',
+      description:
+        'Decay runs 1.5x faster beyond 120m from an antidote drop and 0.7x slower within 40m.',
     },
     {
       key: 'recharge_speed_s',
@@ -79,14 +81,16 @@ export const outbreakHordeMode: ModeModule = {
       label: 'Zombie Lottery',
       type: 'boolean',
       defaultValue: false,
-      description: 'Let lobby players volunteer to start as Patient Zero instead of assigning teams manually.',
+      description:
+        'Let lobby players volunteer to start as Patient Zero instead of assigning teams manually.',
     },
     {
       key: 'powerups_enabled',
       label: 'Coin Powerups',
       type: 'boolean',
       defaultValue: false,
-      description: 'Spawn field coin caches players collect to buy tactical powerups without draining bio-health.',
+      description:
+        'Spawn field coin caches players collect to buy tactical powerups without draining bio-health.',
     },
   ],
   presets: {

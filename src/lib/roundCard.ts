@@ -49,7 +49,7 @@ export interface PrivacyAuditSummary {
  */
 export function isTrailEligibleForSharing(
   path: LngLat[] | undefined | null,
-  shareTrailConsent: boolean
+  shareTrailConsent: boolean,
 ): TrailEligibility {
   if (!shareTrailConsent) {
     return { eligible: false, reason: 'consent_denied' };
@@ -96,7 +96,7 @@ export function calculateTrailGeoBounds(path: LngLat[]): GeoBounds | null {
  */
 export function trimTrailPrivacy(
   path: LngLat[],
-  trimMeters = PRIVACY_TRIM_METERS
+  trimMeters = PRIVACY_TRIM_METERS,
 ): { trimmedPath: LngLat[]; originalDistanceM: number; trimmedDistanceM: number } {
   if (!path || path.length < 2) {
     return { trimmedPath: [], originalDistanceM: 0, trimmedDistanceM: 0 };
@@ -146,7 +146,7 @@ export function trimTrailPrivacy(
 export function generatePrivacyAuditSummary(
   path: LngLat[],
   shareTrailConsent: boolean,
-  trimMeters: number = PRIVACY_TRIM_METERS
+  trimMeters: number = PRIVACY_TRIM_METERS,
 ): PrivacyAuditSummary {
   const eligibility = isTrailEligibleForSharing(path, shareTrailConsent);
   if (!eligibility.eligible) {

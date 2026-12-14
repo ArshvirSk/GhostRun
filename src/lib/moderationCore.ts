@@ -8,11 +8,7 @@
 export type ReportContext = 'lobby' | 'friends' | 'board' | 'radio' | 'other';
 
 export type ReportReason =
-  | 'harassment'
-  | 'inappropriate_name'
-  | 'cheating'
-  | 'unsafe_behaviour'
-  | 'other';
+  'harassment' | 'inappropriate_name' | 'cheating' | 'unsafe_behaviour' | 'other';
 
 export interface ReportItem {
   id: string;
@@ -112,8 +108,12 @@ export function generateModerationDigest(
 
   pending.forEach((r, idx) => {
     lines.push(`[Report #${idx + 1}] Context: ${r.context} | Reason: ${r.reason}`);
-    lines.push(`  Reported: ${r.reportedHandle ? '@' + r.reportedHandle : r.reportedName || r.reportedId}`);
-    lines.push(`  Reporter: ${r.reporterHandle ? '@' + r.reporterHandle : r.reporterName || r.reporterId}`);
+    lines.push(
+      `  Reported: ${r.reportedHandle ? '@' + r.reportedHandle : r.reportedName || r.reportedId}`,
+    );
+    lines.push(
+      `  Reporter: ${r.reporterHandle ? '@' + r.reporterHandle : r.reporterName || r.reporterId}`,
+    );
     if (r.details) {
       lines.push(`  Note: "${r.details}"`);
     }

@@ -79,8 +79,7 @@ export function parseOfflineStartUrl(raw: string): OfflineMatchBundle | null {
   if (!raw || typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   const isStartUri =
-    /^ghost-?run:\/\/start\?/i.test(trimmed) ||
-    /^https?:\/\/[^/]+\/start\?/i.test(trimmed);
+    /^ghost-?run:\/\/start\?/i.test(trimmed) || /^https?:\/\/[^/]+\/start\?/i.test(trimmed);
   if (!isStartUri) return null;
 
   const qIdx = trimmed.indexOf('?');
@@ -135,7 +134,7 @@ export function parseOfflineStartUrl(raw: string): OfflineMatchBundle | null {
  */
 export function computeOfflineMatchClock(
   bundle: OfflineMatchBundle,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): OfflineClockSnapshot {
   const elapsedS = Math.max(0, Math.floor((nowMs - bundle.startedAtMs) / 1000));
   const headStartEndS = bundle.headStartS;
@@ -189,7 +188,7 @@ export function computeOfflineMatchClock(
 export function encodePlayerTagQr(
   gameId: string,
   playerName: string,
-  team: string = 'runner'
+  team: string = 'runner',
 ): string {
   const params = new URLSearchParams();
   params.set('g', gameId.trim());

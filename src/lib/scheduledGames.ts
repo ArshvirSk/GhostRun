@@ -6,7 +6,6 @@ import { Share, Platform } from 'react-native';
 import { supabase } from './supabase';
 import {
   ScheduledGame,
-  ScheduledGameRsvp,
   RsvpStatus,
   CreateScheduledGameInput,
   validateScheduledGameInput,
@@ -20,7 +19,7 @@ export * from './icalendarCore';
  * Creates a scheduled game session in Supabase
  */
 export async function createScheduledGameOnServer(
-  input: CreateScheduledGameInput
+  input: CreateScheduledGameInput,
 ): Promise<{ success: boolean; gameId?: string; error?: string }> {
   const validation = validateScheduledGameInput(input);
   if (!validation.valid) {
@@ -55,7 +54,7 @@ export async function createScheduledGameOnServer(
  */
 export async function submitRsvpOnServer(
   gameId: string,
-  response: RsvpStatus
+  response: RsvpStatus,
 ): Promise<{ success: boolean; error?: string }> {
   if (!supabase) {
     return { success: false, error: 'Database service unconfigured' };
@@ -111,7 +110,7 @@ export async function fetchUpcomingScheduledGames(): Promise<{
  * Share or export calendar reminder for a scheduled game
  */
 export async function shareScheduledGameCalendar(
-  game: ScheduledGame
+  game: ScheduledGame,
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const icsContent = buildGameIcsContent(game);

@@ -6,10 +6,7 @@
  */
 
 export type PushNotificationCategory =
-  | 'lobby_invites'
-  | 'game_starting'
-  | 'scheduled_reminders'
-  | 'crew_invite';
+  'lobby_invites' | 'game_starting' | 'scheduled_reminders' | 'crew_invite';
 
 export interface PushNotificationPreferences {
   lobby_invites: boolean;
@@ -61,7 +58,7 @@ export function validatePushToken(token: string): boolean {
  */
 export function shouldDispatchPush(
   category: PushNotificationCategory,
-  preferences?: Partial<PushNotificationPreferences>
+  preferences?: Partial<PushNotificationPreferences>,
 ): boolean {
   if (!preferences) return true;
   return preferences[category] ?? DEFAULT_PUSH_PREFERENCES[category] ?? true;
@@ -82,7 +79,7 @@ export interface BuildPushParams {
 export function buildPushPayload(
   recipientToken: string,
   category: PushNotificationCategory,
-  params: BuildPushParams
+  params: BuildPushParams,
 ): PushPayload {
   let title = 'GhostRun Notification';
   let body = 'Operational message received.';
@@ -132,7 +129,7 @@ export function buildBatchPushPayloads(
   tokens: string[],
   category: PushNotificationCategory,
   params: BuildPushParams,
-  preferences?: Partial<PushNotificationPreferences>
+  preferences?: Partial<PushNotificationPreferences>,
 ): PushPayload[] {
   if (!shouldDispatchPush(category, preferences)) {
     return [];

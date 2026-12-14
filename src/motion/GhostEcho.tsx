@@ -39,7 +39,7 @@ export function GhostEcho({
           duration: motion.ambient,
           useNativeDriver: true,
         }),
-      ])
+      ]),
     );
     loop.start();
 
@@ -76,11 +76,7 @@ export function GhostEcho({
               {
                 borderColor: color,
                 opacity,
-                transform: [
-                  { translateX: offset },
-                  { translateY: offset },
-                  { scale },
-                ],
+                transform: [{ translateX: offset }, { translateY: offset }, { scale }],
               },
             ]}
           />

@@ -3,11 +3,9 @@
  * Pure TypeScript functions with zero React Native native module dependencies.
  */
 
-export const GOOGLE_WEB_CLIENT_ID =
-  process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '';
+export const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '';
 
-export const GOOGLE_IOS_CLIENT_ID =
-  process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || '';
+export const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || '';
 
 export interface GoogleAuthResult {
   success: boolean;
@@ -84,9 +82,10 @@ export function parseOAuthRedirectUrl(url: string): {
 
   let queryString = '';
   if (queryIndex !== -1) {
-    queryString = hashIndex !== -1 && hashIndex > queryIndex
-      ? url.substring(queryIndex + 1, hashIndex)
-      : url.substring(queryIndex + 1);
+    queryString =
+      hashIndex !== -1 && hashIndex > queryIndex
+        ? url.substring(queryIndex + 1, hashIndex)
+        : url.substring(queryIndex + 1);
   }
 
   // Check hash fragment parameters
@@ -116,6 +115,7 @@ export function parseOAuthRedirectUrl(url: string): {
     code: queryMap.code || hashMap.code,
     accessToken: hashMap.access_token || queryMap.access_token,
     refreshToken: hashMap.refresh_token || queryMap.refresh_token,
-    error: queryMap.error_description || queryMap.error || hashMap.error_description || hashMap.error,
+    error:
+      queryMap.error_description || queryMap.error || hashMap.error_description || hashMap.error,
   };
 }

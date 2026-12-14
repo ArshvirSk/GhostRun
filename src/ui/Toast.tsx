@@ -16,13 +16,7 @@ export interface ToastProps {
   onDismiss?: () => void;
 }
 
-export function Toast({
-  type = 'info',
-  title,
-  message,
-  durationMs = 4000,
-  onDismiss,
-}: ToastProps) {
+export function Toast({ type = 'info', title, message, durationMs = 4000, onDismiss }: ToastProps) {
   const { colors, radii } = useTheme();
   const [opacityAnim] = useState(() => new Animated.Value(0));
   const [slideAnim] = useState(() => new Animated.Value(-20));

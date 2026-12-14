@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -8,16 +8,16 @@ import {
   Animated,
   Easing,
   Pressable,
+  useAnimatedValue,
+  useAnimatedValueXY,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../ui/Text';
-import { Button } from '../ui/Button';
 import { triggerHaptic } from '../motion/haptics';
 import { useReducedMotion } from '../motion/reduced-motion';
-import { TourScript, TourBeat, TourMarker } from './TourScript';
+import { TourScript, TourMarker } from './TourScript';
 
 export interface TourPlayerProps {
   script: TourScript;
@@ -47,7 +47,7 @@ function AnimatedMarkerItem({
   isDark: boolean;
   colors: any;
 }) {
-  const posAnim = useRef(new Animated.ValueXY({ x: marker.x, y: marker.y })).current;
+  const posAnim = useAnimatedValueXY({ x: marker.x, y: marker.y });
 
   useEffect(() => {
     posAnim.setValue({ x: marker.x, y: marker.y });
@@ -119,22 +119,25 @@ function AnimatedMarkerItem({
             },
           ]}
         >
-          <Text
-            style={[
-              styles.markerLabelText,
-              { color: isDark ? '#FFFFFF' : '#101014' },
-            ]}
-          >
+          <Text style={[styles.markerLabelText, { color: isDark ? '#FFFFFF' : '#101014' }]}>
             {marker.label}
           </Text>
           {marker.sublabel && (
             <Text
               style={[
                 styles.markerSublabelText,
-                { color: marker.isOutsideZone || marker.isTagged ? '#FF5236' : isDark ? '#9E9DA8' : '#6A6773' },
+                {
+                  color:
+                    marker.isOutsideZone || marker.isTagged
+                      ? '#FF5236'
+                      : isDark
+                        ? '#9E9DA8'
+                        : '#6A6773',
+                },
               ]}
             >
-              {' '}{marker.sublabel}
+              {' '}
+              {marker.sublabel}
             </Text>
           )}
         </View>
@@ -167,16 +170,16 @@ export function TourPlayer({
   // Animated Camera States (Zoom & Pan)
   const initialRawZoom = script.beats[0]?.camera.zoom || 14;
   const initialZoom = initialRawZoom >= 10 ? (initialRawZoom - 10) * 0.08 + 1.0 : initialRawZoom;
-  const zoomAnim = useRef(new Animated.Value(initialZoom)).current;
-  const translateXAnim = useRef(new Animated.Value(0)).current;
-  const translateYAnim = useRef(new Animated.Value(0)).current;
+  const zoomAnim = useAnimatedValue(initialZoom);
+  const translateXAnim = useAnimatedValue(0);
+  const translateYAnim = useAnimatedValue(0);
 
   // Animated Zone Perimeter (Radius)
-  const zoneRadiusAnim = useRef(new Animated.Value(beat.zoneRadiusPct || 76)).current;
+  const zoneRadiusAnim = useAnimatedValue(beat.zoneRadiusPct || 76);
 
   // Animated Ping Ripple Wave
-  const pingScaleAnim = useRef(new Animated.Value(0.1)).current;
-  const pingOpacityAnim = useRef(new Animated.Value(0.8)).current;
+  const pingScaleAnim = useAnimatedValue(0.1);
+  const pingOpacityAnim = useAnimatedValue(0.8);
 
   // Camera and Zone transition on beat change
   useEffect(() => {
@@ -232,7 +235,16 @@ export function TourPlayer({
         }),
       ]).start();
     }
-  }, [currentBeatIndex, beat, zoomAnim, translateXAnim, translateYAnim, zoneRadiusAnim, pingScaleAnim, pingOpacityAnim]);
+  }, [
+    currentBeatIndex,
+    beat,
+    zoomAnim,
+    translateXAnim,
+    translateYAnim,
+    zoneRadiusAnim,
+    pingScaleAnim,
+    pingOpacityAnim,
+  ]);
 
   // Auto-advance logic
   useEffect(() => {
@@ -302,7 +314,6 @@ export function TourPlayer({
     setCurrentBeatIndex(0);
   };
 
-  const isHunterView = beat.viewMode === 'hunters';
   const hasRipple = beat.overlays.some((o) => o.type === 'pingRipple');
 
   return (
@@ -395,10 +406,16 @@ export function TourPlayer({
                 {
                   backgroundColor:
                     idx === currentBeatIndex
-                      ? isDark ? '#FFFFFF' : '#101014'
+                      ? isDark
+                        ? '#FFFFFF'
+                        : '#101014'
                       : idx < currentBeatIndex
-                      ? isDark ? 'rgba(255, 255, 255, 0.55)' : 'rgba(0, 0, 0, 0.45)'
-                      : isDark ? 'rgba(255, 255, 255, 0.20)' : 'rgba(0, 0, 0, 0.12)',
+                        ? isDark
+                          ? 'rgba(255, 255, 255, 0.55)'
+                          : 'rgba(0, 0, 0, 0.45)'
+                        : isDark
+                          ? 'rgba(255, 255, 255, 0.20)'
+                          : 'rgba(0, 0, 0, 0.12)',
                 },
               ]}
             />
@@ -413,12 +430,7 @@ export function TourPlayer({
             accessibilityLabel={isLastBeat ? 'Done' : 'Skip'}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           >
-            <Text
-              style={[
-                styles.skipText,
-                { color: isDark ? '#FFFFFF' : '#101014' },
-              ]}
-            >
+            <Text style={[styles.skipText, { color: isDark ? '#FFFFFF' : '#101014' }]}>
               {isLastBeat ? 'Done' : 'Skip'}
             </Text>
           </TouchableOpacity>
@@ -462,7 +474,8 @@ export function TourPlayer({
                 style={[
                   styles.hudPingValue,
                   {
-                    color: beat.hudRightValue === 'Now' ? '#FF5236' : isDark ? '#FFFFFF' : '#101014',
+                    color:
+                      beat.hudRightValue === 'Now' ? '#FF5236' : isDark ? '#FFFFFF' : '#101014',
                   },
                 ]}
               >
@@ -504,12 +517,7 @@ export function TourPlayer({
               },
             ]}
           >
-            <Text
-              style={[
-                styles.mapModeBadgeText,
-                { color: isDark ? '#101014' : '#FFFFFF' },
-              ]}
-            >
+            <Text style={[styles.mapModeBadgeText, { color: isDark ? '#101014' : '#FFFFFF' }]}>
               {beat.badgeText}
             </Text>
           </View>
@@ -544,9 +552,7 @@ export function TourPlayer({
         ]}
       >
         {/* Category Pill Tag */}
-        <Text style={[styles.categoryTag, { color: '#FF5236' }]}>
-          {beat.category}
-        </Text>
+        <Text style={[styles.categoryTag, { color: '#FF5236' }]}>{beat.category}</Text>
 
         {/* Title */}
         <Text style={[styles.cardTitle, { color: isDark ? '#FFFFFF' : '#101014' }]}>
@@ -603,9 +609,7 @@ export function TourPlayer({
               </TouchableOpacity>
               <Text style={[styles.dotSeparator, { color: colors.textMuted }]}>·</Text>
               <TouchableOpacity onPress={handleRestart}>
-                <Text style={[styles.subLinkText, { color: colors.textMuted }]}>
-                  Watch again
-                </Text>
+                <Text style={[styles.subLinkText, { color: colors.textMuted }]}>Watch again</Text>
               </TouchableOpacity>
             </View>
 

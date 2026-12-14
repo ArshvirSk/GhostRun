@@ -121,7 +121,11 @@ export function sanitizeTagline(raw?: string | null): string {
 /**
  * Validates a tagline: 3 to 5 uppercase alphanumeric chars
  */
-export function validateTagline(raw?: string | null): { valid: boolean; clean: string; error?: string } {
+export function validateTagline(raw?: string | null): {
+  valid: boolean;
+  clean: string;
+  error?: string;
+} {
   const clean = sanitizeTagline(raw);
   if (clean.length < 3) {
     return { valid: false, clean, error: 'Tagline must be at least 3 characters.' };
@@ -165,7 +169,7 @@ export function matchesSearchQuery(
   query: string,
   displayName?: string | null,
   handle?: string | null,
-  tagline?: string | null
+  tagline?: string | null,
 ): boolean {
   const cleanQuery = query.trim();
   if (!cleanQuery) return true;

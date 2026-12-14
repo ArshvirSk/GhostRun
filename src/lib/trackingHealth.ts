@@ -1,9 +1,6 @@
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
-import {
-  evaluateTrackingHealth,
-  type TrackingHealthReport,
-} from './trackingHealthEvaluator';
+import { evaluateTrackingHealth, type TrackingHealthReport } from './trackingHealthEvaluator';
 
 export * from './trackingHealthEvaluator';
 

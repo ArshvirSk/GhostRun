@@ -6,14 +6,7 @@
  */
 
 export type UpdateStatus =
-  | 'idle'
-  | 'checking'
-  | 'available'
-  | 'downloading'
-  | 'ready'
-  | 'upToDate'
-  | 'disabled'
-  | 'error';
+  'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'upToDate' | 'disabled' | 'error';
 
 export interface UpdateState {
   status: UpdateStatus;
@@ -59,7 +52,8 @@ export async function checkForTacticalUpdate(options?: {
     const result = await module.checkForUpdateAsync();
     if (result && result.isAvailable) {
       const manifest = result.manifest;
-      const manifestVersion = manifest?.extra?.expoClient?.version || manifest?.runtimeVersion || 'latest';
+      const manifestVersion =
+        manifest?.extra?.expoClient?.version || manifest?.runtimeVersion || 'latest';
       return {
         available: true,
         manifestVersion: typeof manifestVersion === 'string' ? manifestVersion : 'latest',
@@ -109,6 +103,7 @@ export async function fetchAndApplyUpdate(updatesModule?: any): Promise<{
 function getSafeUpdatesModule(): any {
   try {
     // Dynamic require prevents bundling failures in environments without native updates
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     return require('expo-updates');
   } catch {
     return null;

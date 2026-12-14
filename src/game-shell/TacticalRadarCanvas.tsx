@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Animated,
   Easing,
   Pressable,
   StyleSheet,
+  useAnimatedValue,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -28,7 +29,14 @@ interface TacticalRadarCanvasProps {
   jail?: { latitude: number; longitude: number; radius_m: number } | null;
   extraction?: { latitude: number; longitude: number; radius_m: number } | null;
   safeZones?: { latitude: number; longitude: number; radius_m: number }[];
-  dynamicZones?: { id: string; type: 'antidote' | 'drop_pod' | 'safe_zone' | 'coin_cache'; latitude: number; longitude: number; radius_m: number; remaining_charges?: number }[];
+  dynamicZones?: {
+    id: string;
+    type: 'antidote' | 'drop_pod' | 'safe_zone' | 'coin_cache';
+    latitude: number;
+    longitude: number;
+    radius_m: number;
+    remaining_charges?: number;
+  }[];
   myRole?: Role;
   tagRadiusM?: number;
 }
@@ -64,7 +72,7 @@ export function TacticalRadarCanvas({
   const radarRadius = Math.min(screenWidth, screenHeight) * 0.44;
 
   // Sweep rotation animation
-  const sweepAnim = useRef(new Animated.Value(0)).current;
+  const sweepAnim = useAnimatedValue(0);
   useEffect(() => {
     const loop = Animated.loop(
       Animated.timing(sweepAnim, {
@@ -96,33 +104,36 @@ export function TacticalRadarCanvas({
   }, [ownFix, area]);
 
   // Project an arbitrary GPS coordinate to radar (px, py)
-  const projectToRadar = (dest: LngLat) => {
-    if (!ownFix) return null;
-    const distM = distanceM(ownFix, dest);
-    const absBearing = bearingDeg(ownFix, dest);
-    const relBearing = (absBearing - heading + 360) % 360;
-    const thetaRad = (relBearing * Math.PI) / 180;
+  const projectToRadar = useCallback(
+    (dest: LngLat) => {
+      if (!ownFix) return null;
+      const distM = distanceM(ownFix, dest);
+      const absBearing = bearingDeg(ownFix, dest);
+      const relBearing = (absBearing - heading + 360) % 360;
+      const thetaRad = (relBearing * Math.PI) / 180;
 
-    const isClamped = distM > maxRangeM;
-    const r = isClamped
-      ? radarRadius - 18
-      : (distM / Math.max(1, maxRangeM)) * (radarRadius - 18);
+      const isClamped = distM > maxRangeM;
+      const r = isClamped
+        ? radarRadius - 18
+        : (distM / Math.max(1, maxRangeM)) * (radarRadius - 18);
 
-    const px = cx + r * Math.sin(thetaRad);
-    const py = cy - r * Math.cos(thetaRad);
+      const px = cx + r * Math.sin(thetaRad);
+      const py = cy - r * Math.cos(thetaRad);
 
-    return { px, py, r, distM, relBearing, isClamped };
-  };
+      return { px, py, r, distM, relBearing, isClamped };
+    },
+    [cx, cy, heading, maxRangeM, ownFix, radarRadius],
+  );
 
   // Compile list of inner zones (Target, Jail, Extraction, Safe Zones)
   const innerZones = useMemo(() => {
-    const list: Array<{
+    const list: {
       id: string;
       label: string;
       icon: keyof typeof Ionicons.glyphMap;
       color: string;
       coords: LngLat;
-    }> = [];
+    }[] = [];
 
     if (target) {
       list.push({
@@ -169,7 +180,10 @@ export function TacticalRadarCanvas({
         if (dz.type === 'antidote') {
           list.push({
             id: dz.id || `antidote-${idx}`,
-            label: dz.remaining_charges !== undefined ? `ANTIDOTE (${dz.remaining_charges})` : 'ANTIDOTE',
+            label:
+              dz.remaining_charges !== undefined
+                ? `ANTIDOTE (${dz.remaining_charges})`
+                : 'ANTIDOTE',
             icon: 'medkit',
             color: '#10B981',
             coords: { latitude: dz.latitude, longitude: dz.longitude },
@@ -209,7 +223,7 @@ export function TacticalRadarCanvas({
   const projectedContacts = useMemo(() => {
     if (!ownFix) return [];
 
-    const contacts: Array<{
+    const contacts: {
       id: string;
       px: number;
       py: number;
@@ -219,7 +233,7 @@ export function TacticalRadarCanvas({
       isHunter: boolean;
       label: string;
       ageS?: number;
-    }> = [];
+    }[] = [];
 
     pings.forEach((p) => {
       if (p.latitude === null || p.longitude === null) return;
@@ -255,7 +269,7 @@ export function TacticalRadarCanvas({
     });
 
     return contacts;
-  }, [ownFix, pings, teammates, players, myRole, heading, maxRangeM]);
+  }, [ownFix, pings, teammates, players, myRole, projectToRadar]);
 
   // Concentric radar range rings fractions: 25%, 50%, 75%, 100%
   const rangeRingFractions = [0.25, 0.5, 0.75, 1];
@@ -272,16 +286,26 @@ export function TacticalRadarCanvas({
         ]}
       >
         <View style={styles.telemetryBadgeRow}>
-          <View style={[styles.modeTag, { borderColor: colors.danger, backgroundColor: '#1A0B12' }]}>
+          <View
+            style={[styles.modeTag, { borderColor: colors.danger, backgroundColor: '#1A0B12' }]}
+          >
             <Ionicons name="radio" size={12} color={colors.danger} />
-            <Text variant="caption" style={{ color: colors.danger, fontWeight: '800', marginLeft: 4, fontSize: 10 }}>
+            <Text
+              variant="caption"
+              style={{ color: colors.danger, fontWeight: '800', marginLeft: 4, fontSize: 10 }}
+            >
               BLACKOUT RADAR
             </Text>
           </View>
 
-          <View style={[styles.modeTag, { borderColor: colors.borderDark, backgroundColor: '#0D131F' }]}>
+          <View
+            style={[styles.modeTag, { borderColor: colors.borderDark, backgroundColor: '#0D131F' }]}
+          >
             <Ionicons name="compass-outline" size={12} color={colors.primary} />
-            <Text variant="caption" style={{ color: colors.primary, fontWeight: '700', marginLeft: 4, fontSize: 10 }}>
+            <Text
+              variant="caption"
+              style={{ color: colors.primary, fontWeight: '700', marginLeft: 4, fontSize: 10 }}
+            >
               {Math.round(heading)}°
             </Text>
           </View>
@@ -292,7 +316,9 @@ export function TacticalRadarCanvas({
           style={[
             styles.boundaryBanner,
             {
-              backgroundColor: zoneStats.isOob ? 'rgba(255, 42, 85, 0.2)' : 'rgba(0, 240, 255, 0.08)',
+              backgroundColor: zoneStats.isOob
+                ? 'rgba(255, 42, 85, 0.2)'
+                : 'rgba(0, 240, 255, 0.08)',
               borderColor: zoneStats.isOob ? colors.danger : colors.borderDark,
             },
           ]}
@@ -359,8 +385,12 @@ export function TacticalRadarCanvas({
         })}
 
         {/* Axis Crosshairs */}
-        <View style={[styles.crosshairH, { left: cx - radarRadius, top: cy, width: radarRadius * 2 }]} />
-        <View style={[styles.crosshairV, { left: cx, top: cy - radarRadius, height: radarRadius * 2 }]} />
+        <View
+          style={[styles.crosshairH, { left: cx - radarRadius, top: cy, width: radarRadius * 2 }]}
+        />
+        <View
+          style={[styles.crosshairV, { left: cx, top: cy - radarRadius, height: radarRadius * 2 }]}
+        />
 
         {/* Rotating Sonar Sweep Beam */}
         <Animated.View
@@ -392,7 +422,7 @@ export function TacticalRadarCanvas({
         {innerZones.map((z) => {
           const proj = projectToRadar(z.coords);
           if (!proj) return null;
-          const { px, py, distM } = proj;
+          const { px, py } = proj;
 
           // Render straight dotted line from center (cx, cy) to inner zone (px, py)
           const deltaX = px - cx;
@@ -507,7 +537,12 @@ export function TacticalRadarCanvas({
           <View style={styles.purpleOperativeDot}>
             <View style={styles.purpleOperativeCore} />
           </View>
-          <View style={[styles.operativeZeroBadge, { backgroundColor: '#180B1E', borderColor: '#A855F7' }]}>
+          <View
+            style={[
+              styles.operativeZeroBadge,
+              { backgroundColor: '#180B1E', borderColor: '#A855F7' },
+            ]}
+          >
             <Text style={[styles.operativeZeroBadgeText, { color: '#C084FC' }]}>0m · YOU</Text>
           </View>
         </View>
@@ -522,7 +557,10 @@ export function TacticalRadarCanvas({
           },
         ]}
       >
-        <Text variant="caption" style={{ color: colors.textMuted, fontSize: 10, marginBottom: 4, letterSpacing: 1 }}>
+        <Text
+          variant="caption"
+          style={{ color: colors.textMuted, fontSize: 10, marginBottom: 4, letterSpacing: 1 }}
+        >
           RADAR SCALE RANGE
         </Text>
         <View style={styles.rangeChipsRow}>

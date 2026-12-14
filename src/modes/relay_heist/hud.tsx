@@ -7,9 +7,7 @@ import { circleRing, type PointCollection } from '../../lib/geo';
 import { HunterTagButton } from '../../game-shell/HunterTagButton';
 import type { HudWidget, HudWidgetProps } from '../types';
 
-export const RelayMapLayer = memo(function RelayMapLayer({
-  state,
-}: HudWidgetProps) {
+export const RelayMapLayer = memo(function RelayMapLayer({ state }: HudWidgetProps) {
   const relay = state.relay_heist;
   const extraction = relay?.extraction;
   const pkg = relay?.package;
@@ -18,7 +16,7 @@ export const RelayMapLayer = memo(function RelayMapLayer({
     if (!extraction) return null;
     return circleRing(
       { longitude: extraction.longitude, latitude: extraction.latitude },
-      extraction.radius_m || 25
+      extraction.radius_m || 25,
     );
   }, [extraction]);
 
@@ -76,9 +74,7 @@ export const RelayMapLayer = memo(function RelayMapLayer({
   );
 });
 
-export const RelayPackageBanner = memo(function RelayPackageBanner({
-  state,
-}: HudWidgetProps) {
+export const RelayPackageBanner = memo(function RelayPackageBanner({ state }: HudWidgetProps) {
   const relay = state.relay_heist;
   if (!relay?.package) return null;
 
@@ -115,11 +111,7 @@ export const RelayPackageBanner = memo(function RelayPackageBanner({
   );
 });
 
-export const RelayActions = memo(function RelayActions({
-  state,
-  myRole,
-  actions,
-}: HudWidgetProps) {
+export const RelayActions = memo(function RelayActions({ state, myRole, actions }: HudWidgetProps) {
   const [busy, setBusy] = useState(false);
   const relay = state.relay_heist;
   if (!relay?.package) return null;

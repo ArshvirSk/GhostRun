@@ -73,7 +73,10 @@ export interface HostState {
   reset: () => void;
 }
 
-export const PRESET_VALUES: Record<'casual' | 'standard' | 'hardcore' | 'blackout', HostRulesState> = {
+export const PRESET_VALUES: Record<
+  'casual' | 'standard' | 'hardcore' | 'blackout',
+  HostRulesState
+> = {
   casual: {
     headStartS: 240,
     durationS: 3600,
@@ -116,7 +119,7 @@ export const PRESET_VALUES: Record<'casual' | 'standard' | 'hardcore' | 'blackou
   },
 };
 
-const DEFAULT_CENTER: [number, number] = [77.2090, 28.6139];
+const DEFAULT_CENTER: [number, number] = [77.209, 28.6139];
 
 export const useHostStore = create<HostState>((set, get) => ({
   mode: 'outbreak_horde',
@@ -213,7 +216,8 @@ export const useHostStore = create<HostState>((set, get) => ({
       preset: presetKey,
       rules: {
         ...template,
-        headStartS: currentMode === 'ghost_duel' || currentMode === 'pinpoint' ? 0 : template.headStartS,
+        headStartS:
+          currentMode === 'ghost_duel' || currentMode === 'pinpoint' ? 0 : template.headStartS,
       },
     });
   },
@@ -416,4 +420,3 @@ AsyncStorage.getItem(LAST_LOCATION_KEY)
     }
   })
   .catch(() => {});
-

@@ -9,9 +9,7 @@ export const doubleAgentRole: ModeModule = {
   idealPlayers: '6–20 players',
   difficulty: 3,
   complexity: 'high',
-  safetyNotes: [
-    'Social deduction element: accusations occur via in-game Tribunal voting only.',
-  ],
+  safetyNotes: ['Social deduction element: accusations occur via in-game Tribunal voting only.'],
   featureFlag: 'feature.role.double_agent',
   params: [
     {

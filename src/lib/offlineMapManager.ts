@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { distanceM, projectPoint, LngLat } from './geo';
+import { projectPoint, LngLat } from './geo';
 
 export const STORAGE_KEY_OFFLINE_PACKS = 'ghostrun.offline_map_packs';
 export const DEFAULT_MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
@@ -43,7 +43,7 @@ export interface OfflinePackSummary {
 export function calculateArenaBoundingBox(
   center: LngLat,
   radiusM: number,
-  paddingMultiplier: number = DEFAULT_PADDING_MULTIPLIER
+  paddingMultiplier: number = DEFAULT_PADDING_MULTIPLIER,
 ): { boundsArray: [[number, number], [number, number]]; boundsObj: OfflinePackBounds } {
   const effectiveRadiusM = radiusM * paddingMultiplier;
 
@@ -77,7 +77,7 @@ export function estimateTileCount(
   radiusM: number,
   minZoom: number = DEFAULT_MIN_ZOOM,
   maxZoom: number = DEFAULT_MAX_ZOOM,
-  paddingMultiplier: number = DEFAULT_PADDING_MULTIPLIER
+  paddingMultiplier: number = DEFAULT_PADDING_MULTIPLIER,
 ): { totalTiles: number; estimatedSizeBytes: number } {
   let totalTiles = 0;
   const effectiveRadiusM = radiusM * paddingMultiplier;
@@ -116,7 +116,7 @@ export async function createOfflineMapPack(
     styleUrl?: string;
     ttlMs?: number;
   },
-  onProgress?: (progress: OfflinePackProgress) => void
+  onProgress?: (progress: OfflinePackProgress) => void,
 ): Promise<OfflinePackSummary> {
   const minZoom = params.minZoom ?? DEFAULT_MIN_ZOOM;
   const maxZoom = params.maxZoom ?? DEFAULT_MAX_ZOOM;

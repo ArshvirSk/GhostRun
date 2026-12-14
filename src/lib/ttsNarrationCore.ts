@@ -18,10 +18,12 @@ export interface NarrationCue {
 }
 
 export const TACTICAL_CUE_TEMPLATES: Record<string, (detail?: string) => string> = {
-  head_start_begin: (detail) => `Head start active. Runners, disperse into the zone. ${detail || ''}`,
+  head_start_begin: (detail) =>
+    `Head start active. Runners, disperse into the zone. ${detail || ''}`,
   hunters_released: () => 'Hunters released. Radar sweep online. Stay alert.',
   radar_ping: (detail) => `Radar ping: ${detail || 'Opponent detected nearby.'}`,
-  hunter_proximity: (detail) => `Warning: Hunter closing in. Distance ${detail || 'under twenty meters'}.`,
+  hunter_proximity: (detail) =>
+    `Warning: Hunter closing in. Distance ${detail || 'under twenty meters'}.`,
   zone_shrinking: (detail) => `Attention operatives: Tactical zone is contracting. ${detail || ''}`,
   extraction_ready: () => 'Extraction portal is now online. Runners, proceed to extract.',
   player_tagged: (detail) => `Target neutralized. ${detail || 'Runner tagged.'}`,
@@ -73,7 +75,7 @@ export class TacticalVoiceQueue {
  */
 export function formatTacticalVoiceCue(
   event: keyof typeof TACTICAL_CUE_TEMPLATES,
-  detail?: string
+  detail?: string,
 ): string {
   const template = TACTICAL_CUE_TEMPLATES[event];
   if (template) {

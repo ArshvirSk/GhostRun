@@ -89,13 +89,13 @@ export interface OperativeProfileDossier {
     timesGhostedThem: number;
     timesTheyCashedMe: number;
   } | null;
-  recentMatches?: Array<{
+  recentMatches?: {
     game_id: string;
     mode_id: string;
     team: string;
     won: boolean;
     created_at: string;
-  }>;
+  }[];
 }
 
 export interface FriendSettings {
@@ -128,10 +128,7 @@ export function isDeclineCooldownActive(
 /**
  * Verifies whether an ephemeral presence entry has expired.
  */
-export function isPresenceExpired(
-  expiresAt: string,
-  nowMs: number = Date.now(),
-): boolean {
+export function isPresenceExpired(expiresAt: string, nowMs: number = Date.now()): boolean {
   return new Date(expiresAt).getTime() <= nowMs;
 }
 

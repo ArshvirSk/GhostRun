@@ -56,11 +56,12 @@ export function evaluatePinpointScore(params: {
   if (distanceErrorM <= PINPOINT_BULLSEYE_THRESHOLD_M) {
     scoreProximity = 4000;
   } else if (distanceErrorM <= PINPOINT_ZERO_SCORE_DISTANCE_M) {
-    scoreProximity = Math.round(4000.0 * Math.exp(-1.0 * distanceErrorM / PINPOINT_K_FACTOR));
+    scoreProximity = Math.round(4000.0 * Math.exp((-1.0 * distanceErrorM) / PINPOINT_K_FACTOR));
   }
 
   // 2. Heading Error & Alignment Score (0 - 500 pts)
-  const headingErrorDeg = Math.round(calculateHeadingDelta(params.submissionHeading, params.target.heading) * 10) / 10;
+  const headingErrorDeg =
+    Math.round(calculateHeadingDelta(params.submissionHeading, params.target.heading) * 10) / 10;
   let scoreHeading = 0;
   if (headingErrorDeg < 90.0) {
     const rad = (headingErrorDeg * Math.PI) / 180.0;
@@ -115,7 +116,7 @@ export function evaluatePinpointClues(params: {
   if (elapsed >= duration * 0.75) {
     level = 3;
     scoreMultiplier = 0.7;
-  } else if (elapsed >= duration * 0.50) {
+  } else if (elapsed >= duration * 0.5) {
     level = 2;
     scoreMultiplier = 0.8;
   } else if (elapsed >= duration * 0.25) {

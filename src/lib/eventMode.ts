@@ -3,13 +3,7 @@
  */
 
 import { supabase } from './supabase';
-import {
-  EventMatchConfig,
-  EventChannelType,
-  getEventChannelTopic,
-  validateEventConfig,
-  SpectatorStreamBuffer,
-} from './eventModeCore';
+import { EventChannelType, getEventChannelTopic } from './eventModeCore';
 
 export * from './eventModeCore';
 
@@ -19,7 +13,7 @@ export * from './eventModeCore';
 export function subscribeToEventChannel(
   gameId: string,
   channelType: EventChannelType,
-  onPayload: (payload: any) => void
+  onPayload: (payload: any) => void,
 ): { unsubscribe: () => void } {
   if (!supabase) {
     return { unsubscribe: () => {} };
@@ -53,7 +47,7 @@ export function subscribeToEventChannel(
 export async function broadcastEventUpdate(
   gameId: string,
   channelType: EventChannelType,
-  payload: any
+  payload: any,
 ): Promise<{ success: boolean; error?: string }> {
   if (!supabase) {
     return { success: false, error: 'Database unconfigured' };

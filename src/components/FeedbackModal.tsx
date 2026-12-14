@@ -57,10 +57,7 @@ export function FeedbackModal({ visible, onClose }: FeedbackModalProps) {
         triggerHaptic('error');
       } else {
         triggerHaptic('tagConfirmed');
-        Alert.alert(
-          'Feedback Sent',
-          'Thank you for helping us improve GhostRun.'
-        );
+        Alert.alert('Feedback Sent', 'Thank you for helping us improve GhostRun.');
         setMessage('');
         onClose();
       }
@@ -84,7 +81,14 @@ export function FeedbackModal({ visible, onClose }: FeedbackModalProps) {
           ]}
         />
         <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
-        <Animated.View style={{ width: '100%', maxWidth: 400, opacity: fadeAnim, transform: [{ scale: scaleAnim }] }}>
+        <Animated.View
+          style={{
+            width: '100%',
+            maxWidth: 400,
+            opacity: fadeAnim,
+            transform: [{ scale: scaleAnim }],
+          }}
+        >
           <Card
             variant="elevated"
             style={[
@@ -112,109 +116,128 @@ export function FeedbackModal({ visible, onClose }: FeedbackModalProps) {
               </Pressable>
             </View>
 
-          {/* Category Chips */}
-          <Text variant="label" style={{ color: colors.textMuted, marginTop: spacing.md, marginBottom: 6, fontSize: 11 }}>
-            CATEGORY
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {[
-              { id: 'bug', label: 'Bug Report' },
-              { id: 'suggestion', label: 'Suggestion' },
-              { id: 'safety', label: 'Safety Issue' },
-              { id: 'other', label: 'Other' },
-            ].map((cat) => {
-              const isSelected = category === cat.id;
-              return (
-                <Pressable
-                  key={cat.id}
-                  onPress={() => setCategory(cat.id as FeedbackCategory)}
-                  style={[
-                    styles.catChip,
-                    {
-                      backgroundColor: isSelected ? colors.primary : colors.surfaceElevated,
-                      borderColor: isSelected ? colors.primary : colors.borderDark,
-                    },
-                  ]}
-                >
-                  <Text
-                    variant="label"
-                    style={{
-                      color: isSelected ? '#000' : colors.text,
-                      fontSize: 11,
-                      fontWeight: isSelected ? '700' : '500',
-                    }}
-                  >
-                    {cat.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {/* Text Input */}
-          <Text variant="label" style={{ color: colors.textMuted, marginTop: spacing.md, marginBottom: 6, fontSize: 11 }}>
-            DETAILS
-          </Text>
-          <TextInput
-            style={[
-              styles.textInput,
-              {
-                color: colors.text,
-                backgroundColor: colors.surfaceElevated,
-                borderColor: colors.borderDark,
-              },
-            ]}
-            placeholder="Describe what occurred, unexpected behaviour, or your suggestion…"
-            placeholderTextColor={colors.textMuted}
-            value={message}
-            onChangeText={setMessage}
-            multiline
-            numberOfLines={4}
-            maxLength={2000}
-          />
-
-          {/* Diagnostics Toggle */}
-          <View style={[styles.diagRow, { borderColor: colors.borderDark, marginTop: spacing.md }]}>
-            <View style={{ flex: 1, paddingRight: spacing.sm }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 13 }}>
-                Include App Version Info
-              </Text>
-              <Text variant="caption" style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>
-                Crash logs only (no location).
-              </Text>
-            </View>
-            <Switch
-              value={includeDiagnostics}
-              onValueChange={setIncludeDiagnostics}
-              trackColor={{ false: colors.borderDark, true: colors.primary }}
-              thumbColor={colors.textLight}
-            />
-          </View>
-
-          {errorMsg !== '' && (
-            <Text variant="caption" style={{ color: colors.danger, textAlign: 'center', marginTop: 8 }}>
-              {errorMsg}
+            {/* Category Chips */}
+            <Text
+              variant="label"
+              style={{
+                color: colors.textMuted,
+                marginTop: spacing.md,
+                marginBottom: 6,
+                fontSize: 11,
+              }}
+            >
+              CATEGORY
             </Text>
-          )}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {[
+                { id: 'bug', label: 'Bug Report' },
+                { id: 'suggestion', label: 'Suggestion' },
+                { id: 'safety', label: 'Safety Issue' },
+                { id: 'other', label: 'Other' },
+              ].map((cat) => {
+                const isSelected = category === cat.id;
+                return (
+                  <Pressable
+                    key={cat.id}
+                    onPress={() => setCategory(cat.id as FeedbackCategory)}
+                    style={[
+                      styles.catChip,
+                      {
+                        backgroundColor: isSelected ? colors.primary : colors.surfaceElevated,
+                        borderColor: isSelected ? colors.primary : colors.borderDark,
+                      },
+                    ]}
+                  >
+                    <Text
+                      variant="label"
+                      style={{
+                        color: isSelected ? '#000' : colors.text,
+                        fontSize: 11,
+                        fontWeight: isSelected ? '700' : '500',
+                      }}
+                    >
+                      {cat.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
 
-          {/* Action Buttons */}
-          <View style={{ gap: spacing.sm, marginTop: spacing.lg }}>
-            <Button
-              title="Submit"
-              variant="primary"
-              size="lg"
-              disabled={!message.trim() || submitting}
-              loading={submitting}
-              onPress={() => void handleSubmit()}
+            {/* Text Input */}
+            <Text
+              variant="label"
+              style={{
+                color: colors.textMuted,
+                marginTop: spacing.md,
+                marginBottom: 6,
+                fontSize: 11,
+              }}
+            >
+              DETAILS
+            </Text>
+            <TextInput
+              style={[
+                styles.textInput,
+                {
+                  color: colors.text,
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.borderDark,
+                },
+              ]}
+              placeholder="Describe what occurred, unexpected behaviour, or your suggestion…"
+              placeholderTextColor={colors.textMuted}
+              value={message}
+              onChangeText={setMessage}
+              multiline
+              numberOfLines={4}
+              maxLength={2000}
             />
-            <Button
-              title="Cancel"
-              variant="secondary"
-              size="md"
-              onPress={handleClose}
-            />
-          </View>
-        </Card>
+
+            {/* Diagnostics Toggle */}
+            <View
+              style={[styles.diagRow, { borderColor: colors.borderDark, marginTop: spacing.md }]}
+            >
+              <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                <Text variant="title" style={{ color: colors.text, fontSize: 13 }}>
+                  Include App Version Info
+                </Text>
+                <Text
+                  variant="caption"
+                  style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}
+                >
+                  Crash logs only (no location).
+                </Text>
+              </View>
+              <Switch
+                value={includeDiagnostics}
+                onValueChange={setIncludeDiagnostics}
+                trackColor={{ false: colors.borderDark, true: colors.primary }}
+                thumbColor={colors.textLight}
+              />
+            </View>
+
+            {errorMsg !== '' && (
+              <Text
+                variant="caption"
+                style={{ color: colors.danger, textAlign: 'center', marginTop: 8 }}
+              >
+                {errorMsg}
+              </Text>
+            )}
+
+            {/* Action Buttons */}
+            <View style={{ gap: spacing.sm, marginTop: spacing.lg }}>
+              <Button
+                title="Submit"
+                variant="primary"
+                size="lg"
+                disabled={!message.trim() || submitting}
+                loading={submitting}
+                onPress={() => void handleSubmit()}
+              />
+              <Button title="Cancel" variant="secondary" size="md" onPress={handleClose} />
+            </View>
+          </Card>
         </Animated.View>
       </KeyboardAvoidingView>
     </Modal>

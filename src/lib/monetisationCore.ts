@@ -53,14 +53,16 @@ export function getMonetisationStatus(enabled: boolean = FEATURE_MONETISATION_DE
     return {
       isMonetisationActive: false,
       canHostFreely: true,
-      policy: 'All hosting tiers including Event Mode (up to 150 players) are 100% free and unblocked.',
+      policy:
+        'All hosting tiers including Event Mode (up to 150 players) are 100% free and unblocked.',
     };
   }
 
   return {
     isMonetisationActive: true,
     canHostFreely: false,
-    policy: 'Community matches up to 8 players are free; large events (> 8 players) require an Event Host Pass.',
+    policy:
+      'Community matches up to 8 players are free; large events (> 8 players) require an Event Host Pass.',
   };
 }
 
@@ -95,6 +97,7 @@ export function evaluateHostingEntitlement(params: EntitlementCheckParams): Enti
   return {
     canHost: false,
     tier: 'community_free',
-    reason: 'Matches with more than 8 players require an Event Host Pass when monetisation is active.',
+    reason:
+      'Matches with more than 8 players require an Event Host Pass when monetisation is active.',
   };
 }

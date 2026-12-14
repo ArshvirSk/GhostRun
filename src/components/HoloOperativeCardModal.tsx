@@ -155,12 +155,7 @@ export function HoloOperativeCardModal({
   };
 
   return (
-    <Modal
-      visible={mounted}
-      transparent
-      animationType="none"
-      onRequestClose={handleClose}
-    >
+    <Modal visible={mounted} transparent animationType="none" onRequestClose={handleClose}>
       <View style={styles.modalOverlay}>
         {/* Smooth Fading Backdrop */}
         <Animated.View
@@ -258,12 +253,8 @@ export function HoloOperativeCardModal({
                     <Text numberOfLines={1} style={styles.nameText}>
                       @{cleanName}
                     </Text>
-                    <Text style={styles.tagText}>
-                      #{cleanTag}
-                    </Text>
-                    <Text style={styles.brandWordmark}>
-                      ghostrun
-                    </Text>
+                    <Text style={styles.tagText}>#{cleanTag}</Text>
+                    <Text style={styles.brandWordmark}>ghostrun</Text>
                   </View>
 
                   {/* QR Code */}
@@ -288,9 +279,7 @@ export function HoloOperativeCardModal({
 
           {/* Clean Share Tray (Circular Action Buttons) */}
           <View style={styles.shareTrayContainer}>
-            <Text style={[styles.shareSectionLabel, { color: colors.textMuted }]}>
-              SHARE
-            </Text>
+            <Text style={[styles.shareSectionLabel, { color: colors.textMuted }]}>SHARE</Text>
 
             <View style={styles.appsRow}>
               {/* WhatsApp */}

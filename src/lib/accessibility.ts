@@ -3,12 +3,7 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {
-  ColorblindMode,
-  HudScale,
-  getRadarPalette,
-  formatA11yHudAnnouncement,
-} from './accessibilityCore';
+import { ColorblindMode, HudScale } from './accessibilityCore';
 
 export * from './accessibilityCore';
 

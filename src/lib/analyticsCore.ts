@@ -47,7 +47,7 @@ export const FORBIDDEN_KEYS: ReadonlySet<string> = new Set([
  * Pure sanitizer filtering out any sensitive, identifying, or location keys.
  */
 export function sanitizeAnalyticsPayload(
-  rawPayload: Record<string, any>
+  rawPayload: Record<string, any>,
 ): Record<string, string | number | boolean> {
   const sanitized: Record<string, string | number | boolean> = {};
 
@@ -56,11 +56,7 @@ export function sanitizeAnalyticsPayload(
     if (FORBIDDEN_KEYS.has(lowerKey)) {
       continue;
     }
-    if (
-      typeof value === 'string' ||
-      typeof value === 'number' ||
-      typeof value === 'boolean'
-    ) {
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
       sanitized[key] = value;
     }
   }
@@ -90,7 +86,7 @@ export function buildAnalyticsEnvelope(
   eventType: AnalyticsEventType,
   rawPayload: Record<string, any>,
   isOptedIn: boolean,
-  timestamp: string = new Date().toISOString()
+  timestamp: string = new Date().toISOString(),
 ): AnalyticsEnvelope | null {
   if (!isOptedIn) return null;
 

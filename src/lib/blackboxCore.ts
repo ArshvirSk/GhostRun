@@ -124,7 +124,7 @@ export function serializeBlackboxToJsonl(session: BlackboxSession): string {
       startedAt: session.startedAt,
       endedAt: session.endedAt || null,
       initialBatteryLevel: session.initialBatteryLevel ?? null,
-    })
+    }),
   );
 
   // Fixes records
@@ -139,7 +139,7 @@ export function serializeBlackboxToJsonl(session: BlackboxSession): string {
         spd: fix.speed,
         hdg: fix.heading,
         bat: fix.batteryLevel ?? null,
-      })
+      }),
     );
   }
 
@@ -151,7 +151,7 @@ export function serializeBlackboxToJsonl(session: BlackboxSession): string {
         t: ev.timestamp,
         type: ev.type,
         data: ev.payload || null,
-      })
+      }),
     );
   }
 
@@ -166,7 +166,10 @@ export function parseBlackboxFromJsonl(content: string): BlackboxSession {
     throw new Error('Blackbox content must be a non-empty string');
   }
 
-  const rawLines = content.split('\n').map((l) => l.trim()).filter((l) => l.length > 0);
+  const rawLines = content
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
   if (rawLines.length === 0) {
     throw new Error('Blackbox content is empty');
   }
@@ -230,7 +233,13 @@ export function validateBlackboxSession(session: BlackboxSession): {
   error?: string;
 } {
   if (!session || !session.gameId) {
-    return { valid: false, fixCount: 0, eventCount: 0, durationSeconds: 0, error: 'Missing session header' };
+    return {
+      valid: false,
+      fixCount: 0,
+      eventCount: 0,
+      durationSeconds: 0,
+      error: 'Missing session header',
+    };
   }
 
   const fixCount = session.fixes?.length || 0;

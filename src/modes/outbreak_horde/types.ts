@@ -53,21 +53,24 @@ export const OUTBREAK_ABILITIES: Record<AbilityType, AbilityDef> = {
     name: 'Cloak+',
     costHp: 65,
     durationS: 30,
-    description: 'Full radar invisibility for 30s + suppresses zombie proximity audio warnings and infection alerts.',
+    description:
+      'Full radar invisibility for 30s + suppresses zombie proximity audio warnings and infection alerts.',
   },
   haste: {
     type: 'haste',
     name: 'Haste',
     costHp: 25,
     durationS: 15,
-    description: 'Grants tactical sprint indicator and reduces tag capture distance by 50% for 15s.',
+    description:
+      'Grants tactical sprint indicator and reduces tag capture distance by 50% for 15s.',
   },
   decoy: {
     type: 'decoy',
     name: 'Decoy Ping',
     costHp: 20,
     durationS: 0,
-    description: 'Emits a false radar ping 80m away in a chosen quadrant to divert nearby Zombie pursuit.',
+    description:
+      'Emits a false radar ping 80m away in a chosen quadrant to divert nearby Zombie pursuit.',
   },
 };
 

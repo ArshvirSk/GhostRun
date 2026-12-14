@@ -30,7 +30,7 @@ export function RadarSweep({
         toValue: 1,
         duration,
         useNativeDriver: true,
-      })
+      }),
     );
     sweep.start();
 
@@ -46,20 +46,11 @@ export function RadarSweep({
 
   return (
     <View
-      style={[
-        styles.container,
-        { width: size, height: size, borderRadius: size / 2 },
-        style,
-      ]}
+      style={[styles.container, { width: size, height: size, borderRadius: size / 2 }, style]}
       pointerEvents="none"
     >
       {/* Outer subtle boundary */}
-      <View
-        style={[
-          styles.outerRing,
-          { width: size, height: size, borderRadius: size / 2 },
-        ]}
-      />
+      <View style={[styles.outerRing, { width: size, height: size, borderRadius: size / 2 }]} />
       {/* Inner crosshairs */}
       <View style={styles.crosshairH} />
       <View style={styles.crosshairV} />

@@ -217,7 +217,7 @@ export function ScheduleGameModal({ visible, onClose, onGameCreated }: ScheduleG
                     marginTop: spacing.xs,
                   }}
                 >
-                  "{createdGame.title}" set for{' '}
+                  &ldquo;{createdGame.title}&rdquo; set for{' '}
                   {new Date(createdGame.scheduled_at).toLocaleTimeString([], {
                     hour: '2-digit',
                     minute: '2-digit',
@@ -302,9 +302,7 @@ export function ScheduleGameModal({ visible, onClose, onGameCreated }: ScheduleG
                         styles.presetChip,
                         {
                           borderColor:
-                            selectedPresetIndex === idx
-                              ? colors.primary
-                              : colors.borderLight,
+                            selectedPresetIndex === idx ? colors.primary : colors.borderLight,
                           backgroundColor:
                             selectedPresetIndex === idx
                               ? colors.surfaceElevated
@@ -317,9 +315,7 @@ export function ScheduleGameModal({ visible, onClose, onGameCreated }: ScheduleG
                         style={{
                           fontWeight: selectedPresetIndex === idx ? '700' : '400',
                           color:
-                            selectedPresetIndex === idx
-                              ? colors.primary
-                              : colors.textSecondary,
+                            selectedPresetIndex === idx ? colors.primary : colors.textSecondary,
                         }}
                       >
                         {preset.label}
@@ -383,10 +379,7 @@ export function ScheduleGameModal({ visible, onClose, onGameCreated }: ScheduleG
                 />
 
                 {errorMessage ? (
-                  <Text
-                    variant="caption"
-                    style={{ color: colors.hunter, marginTop: spacing.sm }}
-                  >
+                  <Text variant="caption" style={{ color: colors.hunter, marginTop: spacing.sm }}>
                     {errorMessage}
                   </Text>
                 ) : null}

@@ -3,12 +3,7 @@
  */
 
 import { Platform, AccessibilityInfo } from 'react-native';
-import {
-  NarrationCue,
-  TacticalVoiceQueue,
-  formatTacticalVoiceCue,
-  TACTICAL_CUE_TEMPLATES,
-} from './ttsNarrationCore';
+import { NarrationCue, TacticalVoiceQueue } from './ttsNarrationCore';
 
 export * from './ttsNarrationCore';
 
@@ -21,7 +16,7 @@ let speaking = false;
 export async function speakVoiceCue(
   text: string,
   priority: 'high' | 'normal' = 'normal',
-  options?: { rate?: number; pitch?: number; locale?: string }
+  options?: { rate?: number; pitch?: number; locale?: string },
 ): Promise<void> {
   const cue: NarrationCue = {
     id: `cue-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,

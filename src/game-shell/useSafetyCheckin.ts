@@ -102,11 +102,15 @@ export function useSafetyCheckin({
   useEffect(() => {
     if (isLive && intervalMinutes > 0) {
       scheduleNextCheckin();
+      return () => clearAllTimers();
     } else {
       clearAllTimers();
-      setModalVisible(false);
+      const rafId = requestAnimationFrame(() => setModalVisible(false));
+      return () => {
+        cancelAnimationFrame(rafId);
+        clearAllTimers();
+      };
     }
-    return () => clearAllTimers();
   }, [isLive, intervalMinutes, scheduleNextCheckin, clearAllTimers]);
 
   return {

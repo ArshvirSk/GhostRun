@@ -22,7 +22,7 @@ export { buildPinpointPhotoFilename, isValidUploadThingUrl, type PinpointUploadR
  */
 export async function uploadPinpointPhoto(
   localUri: string,
-  meta?: { gameId?: string; roundId?: string; kind?: 'scout' | 'submission' }
+  meta?: { gameId?: string; roundId?: string; kind?: 'scout' | 'submission' },
 ): Promise<PinpointUploadResult> {
   if (!localUri || !supabase) {
     return { ok: false, error: 'Missing local URI or Supabase client' };
@@ -30,7 +30,8 @@ export async function uploadPinpointPhoto(
 
   try {
     const info = await FileSystem.getInfoAsync(localUri);
-    const fileSize = info.exists && typeof info.size === 'number' && info.size > 0 ? info.size : 1024;
+    const fileSize =
+      info.exists && typeof info.size === 'number' && info.size > 0 ? info.size : 1024;
     const fileName = buildPinpointPhotoFilename(meta);
 
     const { data, error } = await supabase.functions.invoke('upload-pinpoint-photo', {

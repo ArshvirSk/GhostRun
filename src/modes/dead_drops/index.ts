@@ -48,7 +48,14 @@ export const deadDropsModifier: ModeModule = {
       description: 'Distance drops remain inside the outer play area boundary.',
     },
   ],
-  compatibleWith: ['classic_chase', 'tag_hunt', 'jailbreak', 'assassin_ring', 'relay_heist', 'territory_pulse'],
+  compatibleWith: [
+    'classic_chase',
+    'tag_hunt',
+    'jailbreak',
+    'assassin_ring',
+    'relay_heist',
+    'territory_pulse',
+  ],
   rules: {
     summary:
       'Hidden tactical drops spawn throughout the play area. Players within 40m reveal the beacon and can hold position for 4s to claim an item.',

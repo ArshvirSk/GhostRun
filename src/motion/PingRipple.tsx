@@ -53,7 +53,7 @@ export function PingRipple({
             duration: 0,
             useNativeDriver: true,
           }),
-        ])
+        ]),
       );
     };
 
@@ -73,13 +73,7 @@ export function PingRipple({
 
   if (reducedMotion) {
     return (
-      <View
-        style={[
-          styles.container,
-          { width: size, height: size },
-          style,
-        ]}
-      >
+      <View style={[styles.container, { width: size, height: size }, style]}>
         <View
           style={[
             styles.staticRing,
@@ -114,14 +108,7 @@ export function PingRipple({
   });
 
   return (
-    <View
-      style={[
-        styles.container,
-        { width: size, height: size },
-        style,
-      ]}
-      pointerEvents="none"
-    >
+    <View style={[styles.container, { width: size, height: size }, style]} pointerEvents="none">
       <Animated.View
         style={[
           styles.ring,

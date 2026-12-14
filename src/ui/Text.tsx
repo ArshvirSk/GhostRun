@@ -1,10 +1,5 @@
 import React from 'react';
-import {
-  Platform,
-  Text as RNText,
-  TextProps as RNTextProps,
-  TextStyle,
-} from 'react-native';
+import { Platform, Text as RNText, TextProps as RNTextProps, TextStyle } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 
 export type TextVariant =
@@ -44,14 +39,9 @@ export function Text({
       return Platform.OS === 'ios' ? 'Menlo' : 'monospace';
     }
 
-    const isDisplay = [
-      'hero',
-      'display',
-      'headline',
-      'title',
-      'label',
-      'numeric',
-    ].includes(variant);
+    const isDisplay = ['hero', 'display', 'headline', 'title', 'label', 'numeric'].includes(
+      variant,
+    );
 
     if (weight) {
       if (isDisplay) {

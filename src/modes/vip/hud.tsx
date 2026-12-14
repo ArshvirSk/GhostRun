@@ -4,9 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text } from '../../ui/Text';
 import type { HudWidget, HudWidgetProps } from '../types';
 
-export const VipStatusBanner = memo(function VipStatusBanner({
-  state,
-}: HudWidgetProps) {
+export const VipStatusBanner = memo(function VipStatusBanner({ state }: HudWidgetProps) {
   const self = state.players.find((p) => p.id === state.my_player_id);
   const isVip = self?.secret_role === 'vip';
   const isFrozen = !!self?.frozen_until && Date.parse(self.frozen_until) > Date.now();
@@ -36,10 +34,7 @@ export const VipStatusBanner = memo(function VipStatusBanner({
   return null;
 });
 
-export const VipSwapButton = memo(function VipSwapButton({
-  state,
-  actions,
-}: HudWidgetProps) {
+export const VipSwapButton = memo(function VipSwapButton({ state, actions }: HudWidgetProps) {
   const [swapping, setSwapping] = useState(false);
   const self = state.players.find((p) => p.id === state.my_player_id);
   const isBodyguard = self?.secret_role === 'bodyguard';

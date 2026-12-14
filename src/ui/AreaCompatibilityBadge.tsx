@@ -53,7 +53,11 @@ export function AreaCompatibilityBadge({
           size={13}
           color={badgeColor}
         />
-        <Text variant="caption" weight="bold" style={{ color: badgeColor, fontSize: 11, letterSpacing: 0.5 }}>
+        <Text
+          variant="caption"
+          weight="bold"
+          style={{ color: badgeColor, fontSize: 11, letterSpacing: 0.5 }}
+        >
           {evaluation.badgeLabel}
         </Text>
       </View>

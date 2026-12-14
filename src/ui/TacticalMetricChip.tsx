@@ -6,13 +6,7 @@ import { Text } from './Text';
 import { triggerHaptic } from '../motion/haptics';
 
 export type MetricChipVariant =
-  | 'default'
-  | 'accent'
-  | 'runner'
-  | 'hunter'
-  | 'warning'
-  | 'muted'
-  | 'success';
+  'default' | 'accent' | 'runner' | 'hunter' | 'warning' | 'muted' | 'success';
 
 export type MetricChipSize = 'sm' | 'md' | 'lg';
 
@@ -109,8 +103,8 @@ export function TacticalMetricChip({
   const containerPadding = isSmall
     ? { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 10 }
     : isLarge
-    ? { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16 }
-    : { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12 };
+      ? { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16 }
+      : { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12 };
 
   const content = (
     <View

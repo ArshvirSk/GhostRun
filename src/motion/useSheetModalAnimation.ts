@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Animated, Easing } from 'react-native';
+import { Animated, Easing, useAnimatedValue } from 'react-native';
 
 export interface UseSheetModalAnimationOptions {
   slideDistance?: number;
@@ -11,7 +11,7 @@ export interface UseSheetModalAnimationOptions {
 export function useSheetModalAnimation(
   visible: boolean,
   onClose: () => void,
-  options?: UseSheetModalAnimationOptions
+  options?: UseSheetModalAnimationOptions,
 ) {
   const slideDistance = options?.slideDistance ?? 500;
   const fadeInDuration = options?.fadeInDuration ?? 130;
@@ -19,11 +19,14 @@ export function useSheetModalAnimation(
   const slideOutDuration = options?.slideOutDuration ?? 120;
 
   const [mounted, setMounted] = useState(visible);
-  const fadeAnim = useRef(new Animated.Value(visible ? 1 : 0)).current;
-  const slideAnim = useRef(new Animated.Value(visible ? 0 : slideDistance)).current;
+  const fadeAnim = useAnimatedValue(visible ? 1 : 0);
+  const slideAnim = useAnimatedValue(visible ? 0 : slideDistance);
   const isFirstRender = useRef(true);
   const visibleRef = useRef(visible);
-  visibleRef.current = visible;
+
+  useEffect(() => {
+    visibleRef.current = visible;
+  }, [visible]);
 
   useEffect(() => {
     if (isFirstRender.current) {
@@ -34,7 +37,7 @@ export function useSheetModalAnimation(
     }
 
     if (visible) {
-      setMounted(true);
+      const rafId = requestAnimationFrame(() => setMounted(true));
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
@@ -48,6 +51,7 @@ export function useSheetModalAnimation(
           useNativeDriver: true,
         }),
       ]).start();
+      return () => cancelAnimationFrame(rafId);
     } else {
       Animated.parallel([
         Animated.timing(fadeAnim, {
@@ -66,7 +70,15 @@ export function useSheetModalAnimation(
         }
       });
     }
-  }, [visible, slideDistance, fadeInDuration, fadeOutDuration, slideOutDuration, fadeAnim, slideAnim]);
+  }, [
+    visible,
+    slideDistance,
+    fadeInDuration,
+    fadeOutDuration,
+    slideOutDuration,
+    fadeAnim,
+    slideAnim,
+  ]);
 
   const handleClose = useCallback(() => {
     Animated.parallel([
@@ -88,7 +100,7 @@ export function useSheetModalAnimation(
     });
   }, [fadeOutDuration, slideOutDuration, slideDistance, onClose, fadeAnim, slideAnim]);
 
-  return { mounted, fadeAnim, slideAnim, handleClose };
+  return { mounted: visible || mounted, fadeAnim, slideAnim, handleClose };
 }
 
 export interface UseDialogModalAnimationOptions {
@@ -99,17 +111,20 @@ export interface UseDialogModalAnimationOptions {
 export function useDialogModalAnimation(
   visible: boolean,
   onClose: () => void,
-  options?: UseDialogModalAnimationOptions
+  options?: UseDialogModalAnimationOptions,
 ) {
   const fadeInDuration = options?.fadeInDuration ?? 130;
   const fadeOutDuration = options?.fadeOutDuration ?? 100;
 
   const [mounted, setMounted] = useState(visible);
-  const fadeAnim = useRef(new Animated.Value(visible ? 1 : 0)).current;
-  const scaleAnim = useRef(new Animated.Value(visible ? 1 : 0.92)).current;
+  const fadeAnim = useAnimatedValue(visible ? 1 : 0);
+  const scaleAnim = useAnimatedValue(visible ? 1 : 0.92);
   const isFirstRender = useRef(true);
   const visibleRef = useRef(visible);
-  visibleRef.current = visible;
+
+  useEffect(() => {
+    visibleRef.current = visible;
+  }, [visible]);
 
   useEffect(() => {
     if (isFirstRender.current) {
@@ -120,7 +135,7 @@ export function useDialogModalAnimation(
     }
 
     if (visible) {
-      setMounted(true);
+      const rafId = requestAnimationFrame(() => setMounted(true));
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
@@ -134,6 +149,7 @@ export function useDialogModalAnimation(
           useNativeDriver: true,
         }),
       ]).start();
+      return () => cancelAnimationFrame(rafId);
     } else {
       Animated.parallel([
         Animated.timing(fadeAnim, {
@@ -174,5 +190,5 @@ export function useDialogModalAnimation(
     });
   }, [fadeOutDuration, onClose, fadeAnim, scaleAnim]);
 
-  return { mounted, fadeAnim, scaleAnim, handleClose };
+  return { mounted: visible || mounted, fadeAnim, scaleAnim, handleClose };
 }

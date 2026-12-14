@@ -43,10 +43,10 @@ export interface PinpointScoreBreakdown {
   distanceErrorM: number;
   headingErrorDeg: number;
   scoreProximity: number; // 0 - 4,000 pts (exponential decay)
-  scoreHeading: number;   // 0 - 500 pts (cosine orientation curve)
-  scoreSpeed: number;     // 0 - 500 pts (linear time bonus)
+  scoreHeading: number; // 0 - 500 pts (cosine orientation curve)
+  scoreSpeed: number; // 0 - 500 pts (linear time bonus)
   clueMultiplier: number; // 1.0x -> 0.9x -> 0.8x -> 0.7x
-  totalScore: number;     // 0 - 5,000 pts
+  totalScore: number; // 0 - 5,000 pts
 }
 
 export interface PinpointClueState {
@@ -54,9 +54,9 @@ export interface PinpointClueState {
   elapsedSec: number;
   roundDurationSec: number;
   sonarPingIntervalMs: number | null; // null if level < 1
-  sonarAuraColor: string | null;       // null if level < 1
+  sonarAuraColor: string | null; // null if level < 1
   sectorQuadrant: 'NW' | 'NE' | 'SW' | 'SE' | null; // null if level < 2
-  bearingToTargetDeg: number | null;   // null if level < 3
+  bearingToTargetDeg: number | null; // null if level < 3
   scoreMultiplier: number;
 }
 

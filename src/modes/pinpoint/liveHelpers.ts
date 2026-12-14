@@ -58,7 +58,13 @@ export function buildPinpointRoundsFromParams(params: {
   // Fallback radial distribution inside 55% of arena radius (honest sector labels, no fake stock photos)
   const safeOffsetM = Math.min(params.radiusM * 0.55, 220);
   const cosLat = Math.max(0.2, Math.cos((params.centerLat * Math.PI) / 180));
-  const sectorLabels = ['NE Sector Pin', 'SE Sector Pin', 'SW Sector Pin', 'NW Sector Pin', 'Center Sector Pin'];
+  const sectorLabels = [
+    'NE Sector Pin',
+    'SE Sector Pin',
+    'SW Sector Pin',
+    'NW Sector Pin',
+    'Center Sector Pin',
+  ];
 
   const rounds: LivePinpointRound[] = [];
   for (let i = 0; i < totalRounds; i++) {
@@ -88,7 +94,7 @@ export function buildSectorQuadrantPolygon(
   centerLat: number,
   centerLng: number,
   radiusM: number,
-  quadrant: 'NW' | 'NE' | 'SW' | 'SE'
+  quadrant: 'NW' | 'NE' | 'SW' | 'SE',
 ) {
   const cosLat = Math.max(0.2, Math.cos((centerLat * Math.PI) / 180));
   const dLat = radiusM / 111111;
@@ -130,7 +136,7 @@ export function buildAzimuthVectorLine(
   fromLat: number,
   fromLng: number,
   toLat: number,
-  toLng: number
+  toLng: number,
 ) {
   return {
     type: 'FeatureCollection' as const,

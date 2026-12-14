@@ -25,7 +25,6 @@ import {
   checkRadioRateLimit,
   filterBlockedMessages,
   TeamMessage,
-  RadioQuickChip,
   MAX_RADIO_MESSAGE_LENGTH,
 } from '../lib/teamRadio';
 
@@ -47,7 +46,9 @@ export function TeamRadioSheet({
   onUnreadChange,
 }: TeamRadioSheetProps) {
   const { colors, spacing, radii } = useTheme();
-  const { mounted, fadeAnim, slideAnim, handleClose } = useSheetModalAnimation(visible, onClose, { slideDistance: 500 });
+  const { mounted, fadeAnim, slideAnim, handleClose } = useSheetModalAnimation(visible, onClose, {
+    slideDistance: 500,
+  });
   const [messages, setMessages] = useState<TeamMessage[]>([]);
   const [blockedUsers, setBlockedUsers] = useState<Set<string>>(new Set());
   const [inputText, setInputText] = useState('');
@@ -108,7 +109,7 @@ export function TeamRadioSheet({
               onUnreadChange(1);
             }
           }
-        }
+        },
       )
       .subscribe();
 
@@ -151,7 +152,8 @@ export function TeamRadioSheet({
         setStatusError(rpcErr.message);
         triggerHaptic('error');
       } else {
-        sendHistoryRef.current.push(Date.now());
+        const sentAt = new Date().getTime();
+        sendHistoryRef.current.push(sentAt);
         if (kind === 'text') setInputText('');
         if (data) {
           setMessages((prev) => {
@@ -194,7 +196,10 @@ export function TeamRadioSheet({
       setReportModalVisible(false);
       setSelectedMessage(null);
       setReportDetails('');
-      Alert.alert('Report Submitted', 'Thank you for reporting. Our moderation system will review this promptly.');
+      Alert.alert(
+        'Report Submitted',
+        'Thank you for reporting. Our moderation system will review this promptly.',
+      );
     } catch (e: any) {
       Alert.alert('Error', e.message);
     }
@@ -252,139 +257,155 @@ export function TeamRadioSheet({
                   handleClose();
                 }}
                 style={[styles.closeBtn, { backgroundColor: colors.surfaceElevated }]}
+              >
+                <Ionicons name="close" size={20} color={colors.textMuted} />
+              </Pressable>
+            </View>
+
+            {/* Messages Scroll View */}
+            <ScrollView
+              ref={scrollViewRef}
+              style={styles.messageList}
+              contentContainerStyle={{ padding: spacing.md, gap: spacing.sm }}
+              onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
             >
-              <Ionicons name="close" size={20} color={colors.textMuted} />
-            </Pressable>
-          </View>
+              {visibleMessages.length === 0 ? (
+                <View style={styles.emptyContainer}>
+                  <Ionicons name="radio-outline" size={36} color={colors.textMuted} />
+                  <Text variant="body" style={{ color: colors.textMuted, marginTop: 8 }}>
+                    No messages yet. Tap a quick callout below to start.
+                  </Text>
+                </View>
+              ) : (
+                visibleMessages.map((msg) => {
+                  const isMe = msg.sender_user_id === myUserId;
+                  const isChip = msg.kind === 'chip';
 
-          {/* Messages Scroll View */}
-          <ScrollView
-            ref={scrollViewRef}
-            style={styles.messageList}
-            contentContainerStyle={{ padding: spacing.md, gap: spacing.sm }}
-            onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
-          >
-            {visibleMessages.length === 0 ? (
-              <View style={styles.emptyContainer}>
-                <Ionicons name="radio-outline" size={36} color={colors.textMuted} />
-                <Text variant="body" style={{ color: colors.textMuted, marginTop: 8 }}>
-                  No messages yet. Tap a quick callout below to start.
-                </Text>
-              </View>
-            ) : (
-              visibleMessages.map((msg) => {
-                const isMe = msg.sender_user_id === myUserId;
-                const isChip = msg.kind === 'chip';
+                  return (
+                    <Pressable
+                      key={msg.id}
+                      onLongPress={() => {
+                        if (!isMe) setSelectedMessage(msg);
+                      }}
+                      style={[
+                        styles.msgBubble,
+                        isMe ? styles.myMsgBubble : styles.theirMsgBubble,
+                        {
+                          backgroundColor: isChip
+                            ? colors.surfaceElevated
+                            : isMe
+                              ? colors.surfaceElevated
+                              : colors.surfaceElevated,
+                          borderColor: isChip ? teamColor : colors.borderDark,
+                        },
+                      ]}
+                    >
+                      {!isMe && (
+                        <Text
+                          variant="label"
+                          style={{ color: teamColor, fontSize: 10, marginBottom: 2 }}
+                        >
+                          {msg.sender_name}
+                        </Text>
+                      )}
+                      <Text
+                        variant="body"
+                        style={{
+                          color: colors.text,
+                          fontWeight: isChip ? '700' : '400',
+                        }}
+                      >
+                        {msg.body}
+                      </Text>
+                    </Pressable>
+                  );
+                })
+              )}
+            </ScrollView>
 
-                return (
+            {/* Quick Chips Row */}
+            <View style={styles.chipsRow}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 6, paddingHorizontal: spacing.md }}
+              >
+                {RADIO_QUICK_CHIPS.map((chip) => (
                   <Pressable
-                    key={msg.id}
-                    onLongPress={() => {
-                      if (!isMe) setSelectedMessage(msg);
-                    }}
+                    key={chip.id}
+                    disabled={sending}
+                    onPress={() => void handleSend('chip', chip.label)}
                     style={[
-                      styles.msgBubble,
-                      isMe ? styles.myMsgBubble : styles.theirMsgBubble,
+                      styles.chipBtn,
                       {
-                        backgroundColor: isChip
-                          ? colors.surfaceElevated
-                          : isMe
-                          ? colors.surfaceElevated
-                          : colors.surfaceElevated,
-                        borderColor: isChip ? teamColor : colors.borderDark,
+                        backgroundColor: colors.surfaceElevated,
+                        borderColor: chip.intent === 'danger' ? colors.danger : colors.borderDark,
                       },
                     ]}
                   >
-                    {!isMe && (
-                      <Text variant="label" style={{ color: teamColor, fontSize: 10, marginBottom: 2 }}>
-                        {msg.sender_name}
-                      </Text>
-                    )}
                     <Text
-                      variant="body"
+                      variant="label"
                       style={{
-                        color: colors.text,
-                        fontWeight: isChip ? '700' : '400',
+                        color: chip.intent === 'danger' ? colors.danger : colors.text,
+                        fontSize: 11,
                       }}
                     >
-                      {msg.body}
+                      {chip.label}
                     </Text>
                   </Pressable>
-                );
-              })
+                ))}
+              </ScrollView>
+            </View>
+
+            {/* Status / Error */}
+            {statusError !== '' && (
+              <Text
+                variant="caption"
+                style={{ color: colors.danger, textAlign: 'center', marginVertical: 4 }}
+              >
+                {statusError}
+              </Text>
             )}
-          </ScrollView>
 
-          {/* Quick Chips Row */}
-          <View style={styles.chipsRow}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: spacing.md }}>
-              {RADIO_QUICK_CHIPS.map((chip) => (
-                <Pressable
-                  key={chip.id}
-                  disabled={sending}
-                  onPress={() => void handleSend('chip', chip.label)}
-                  style={[
-                    styles.chipBtn,
-                    {
-                      backgroundColor: colors.surfaceElevated,
-                      borderColor: chip.intent === 'danger' ? colors.danger : colors.borderDark,
-                    },
-                  ]}
-                >
-                  <Text
-                    variant="label"
-                    style={{
-                      color: chip.intent === 'danger' ? colors.danger : colors.text,
-                      fontSize: 11,
-                    }}
-                  >
-                    {chip.label}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-
-          {/* Status / Error */}
-          {statusError !== '' && (
-            <Text variant="caption" style={{ color: colors.danger, textAlign: 'center', marginVertical: 4 }}>
-              {statusError}
-            </Text>
-          )}
-
-          {/* Text Input Row */}
-          <View style={[styles.inputRow, { borderColor: colors.borderDark }]}>
-            <TextInput
-              style={[styles.input, { color: colors.text, backgroundColor: colors.surfaceElevated }]}
-              placeholder="Type transmission…"
-              placeholderTextColor={colors.textMuted}
-              value={inputText}
-              onChangeText={setInputText}
-              maxLength={MAX_RADIO_MESSAGE_LENGTH}
-              returnKeyType="send"
-              onSubmitEditing={() => {
-                if (inputText.trim()) void handleSend('text', inputText);
-              }}
-            />
-            <Button
-              title="Send"
-              size="sm"
-              variant="primary"
-              disabled={!inputText.trim() || sending}
-              loading={sending}
-              onPress={() => void handleSend('text', inputText)}
-            />
-          </View>
-        </Card>
-      </Animated.View>
-    </KeyboardAvoidingView>
+            {/* Text Input Row */}
+            <View style={[styles.inputRow, { borderColor: colors.borderDark }]}>
+              <TextInput
+                style={[
+                  styles.input,
+                  { color: colors.text, backgroundColor: colors.surfaceElevated },
+                ]}
+                placeholder="Type transmission…"
+                placeholderTextColor={colors.textMuted}
+                value={inputText}
+                onChangeText={setInputText}
+                maxLength={MAX_RADIO_MESSAGE_LENGTH}
+                returnKeyType="send"
+                onSubmitEditing={() => {
+                  if (inputText.trim()) void handleSend('text', inputText);
+                }}
+              />
+              <Button
+                title="Send"
+                size="sm"
+                variant="primary"
+                disabled={!inputText.trim() || sending}
+                loading={sending}
+                onPress={() => void handleSend('text', inputText)}
+              />
+            </View>
+          </Card>
+        </Animated.View>
+      </KeyboardAvoidingView>
 
       {/* Message Moderation Action Sheet (Inline Overlay to avoid nested Modal issues) */}
       {selectedMessage && !reportModalVisible && (
         <View style={[StyleSheet.absoluteFill, styles.modOverlay]}>
           <Card
             variant="elevated"
-            style={[styles.modCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}
+            style={[
+              styles.modCard,
+              { backgroundColor: colors.surface, borderColor: colors.borderDark },
+            ]}
           >
             <Text variant="title" style={{ color: colors.text, marginBottom: spacing.xs }}>
               Message Actions
@@ -404,11 +425,7 @@ export function TeamRadioSheet({
                 variant="danger"
                 onPress={() => void handleBlockUser(selectedMessage.sender_user_id)}
               />
-              <Button
-                title="Cancel"
-                variant="secondary"
-                onPress={() => setSelectedMessage(null)}
-              />
+              <Button title="Cancel" variant="secondary" onPress={() => setSelectedMessage(null)} />
             </View>
           </Card>
         </View>
@@ -419,7 +436,10 @@ export function TeamRadioSheet({
         <View style={[StyleSheet.absoluteFill, styles.modOverlay]}>
           <Card
             variant="elevated"
-            style={[styles.modCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}
+            style={[
+              styles.modCard,
+              { backgroundColor: colors.surface, borderColor: colors.borderDark },
+            ]}
           >
             <Text variant="title" style={{ color: colors.text, marginBottom: spacing.xs }}>
               Report Player
@@ -441,7 +461,8 @@ export function TeamRadioSheet({
                   style={[
                     styles.reasonChip,
                     {
-                      backgroundColor: reportReason === item.key ? colors.primary : colors.surfaceElevated,
+                      backgroundColor:
+                        reportReason === item.key ? colors.primary : colors.surfaceElevated,
                     },
                   ]}
                 >
@@ -461,7 +482,11 @@ export function TeamRadioSheet({
             <TextInput
               style={[
                 styles.detailsInput,
-                { color: colors.text, backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
+                {
+                  color: colors.text,
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.borderDark,
+                },
               ]}
               placeholder="Optional details…"
               placeholderTextColor={colors.textMuted}

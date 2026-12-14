@@ -15,10 +15,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Text } from '../ui/Text';
 import { useSheetModalAnimation } from '../motion';
-import {
-  READY_CHECK_STRINGS,
-  type TrackingHealthReport,
-} from '../lib/trackingHealth';
+import { READY_CHECK_STRINGS, type TrackingHealthReport } from '../lib/trackingHealth';
 
 interface ReadyCheckModalProps {
   visible: boolean;
@@ -46,19 +43,8 @@ export function ReadyCheckModal({
   const isDegraded = overall === 'degraded';
   const canProceed = isHealthy || isWarning;
 
-  const statusColor = isHealthy
-    ? colors.primary
-    : isWarning
-      ? '#FFB800'
-      : '#FF3B30';
-
   return (
-    <Modal
-      animationType="none"
-      onRequestClose={handleClose}
-      transparent
-      visible={mounted}
-    >
+    <Modal animationType="none" onRequestClose={handleClose} transparent visible={mounted}>
       <View style={styles.backdrop}>
         <Animated.View
           style={[
@@ -86,10 +72,7 @@ export function ReadyCheckModal({
                     {report?.summary ?? READY_CHECK_STRINGS.sheetTitle}
                   </Text>
                 </View>
-                <Text
-                  style={{ color: colors.textSubtle, marginTop: 2 }}
-                  variant="caption"
-                >
+                <Text style={{ color: colors.textSubtle, marginTop: 2 }} variant="caption">
                   {READY_CHECK_STRINGS.sheetSubtitle}
                 </Text>
               </View>
@@ -111,10 +94,7 @@ export function ReadyCheckModal({
               {isProbing && (
                 <View style={[styles.probingBanner, { borderColor: colors.primary }]}>
                   <ActivityIndicator color={colors.primary} size="small" />
-                  <Text
-                    style={{ color: colors.primary, marginLeft: spacing.sm }}
-                    variant="label"
-                  >
+                  <Text style={{ color: colors.primary, marginLeft: spacing.sm }} variant="label">
                     Checking GPS location...
                   </Text>
                 </View>
@@ -123,11 +103,7 @@ export function ReadyCheckModal({
               {report?.checks.map((check) => {
                 const isPass = check.status === 'pass';
                 const isWarn = check.status === 'warn';
-                const iconColor = isPass
-                  ? colors.primary
-                  : isWarn
-                    ? '#FFB800'
-                    : '#FF3B30';
+                const iconColor = isPass ? colors.primary : isWarn ? '#FFB800' : '#FF3B30';
                 const iconName = isPass
                   ? 'checkmark-circle'
                   : isWarn
@@ -153,16 +129,10 @@ export function ReadyCheckModal({
                     />
 
                     <View style={styles.checkContent}>
-                      <Text
-                        style={{ color: colors.textPrimary, fontWeight: '700' }}
-                        variant="body"
-                      >
+                      <Text style={{ color: colors.textPrimary, fontWeight: '700' }} variant="body">
                         {check.label}
                       </Text>
-                      <Text
-                        style={{ color: colors.textSecondary }}
-                        variant="caption"
-                      >
+                      <Text style={{ color: colors.textSecondary }} variant="caption">
                         {check.detail}
                       </Text>
                     </View>
@@ -179,10 +149,7 @@ export function ReadyCheckModal({
                           },
                         ]}
                       >
-                        <Text
-                          style={[styles.fixText, { color: colors.primary }]}
-                          variant="label"
-                        >
+                        <Text style={[styles.fixText, { color: colors.primary }]} variant="label">
                           SETTINGS
                         </Text>
                       </Pressable>
@@ -206,17 +173,11 @@ export function ReadyCheckModal({
               >
                 <View style={styles.batteryHeader}>
                   <Ionicons color="#FFB800" name="shield-outline" size={18} />
-                  <Text
-                    style={[styles.batteryTitle, { color: '#FFB800' }]}
-                    variant="label"
-                  >
+                  <Text style={[styles.batteryTitle, { color: '#FFB800' }]} variant="label">
                     {READY_CHECK_STRINGS.batteryWarningTitle}
                   </Text>
                 </View>
-                <Text
-                  style={{ color: colors.textSecondary, marginTop: 4 }}
-                  variant="caption"
-                >
+                <Text style={{ color: colors.textSecondary, marginTop: 4 }} variant="caption">
                   {READY_CHECK_STRINGS.batteryWarningBody}
                 </Text>
               </View>

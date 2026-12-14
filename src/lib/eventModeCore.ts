@@ -56,7 +56,10 @@ export function validateEventConfig(config: Partial<EventMatchConfig>): {
   }
   const delay = config.spectatorDelaySeconds ?? 60;
   if (delay < 30) {
-    return { valid: false, error: 'Spectator feed delay must be at least 30 seconds to prevent ghosting.' };
+    return {
+      valid: false,
+      error: 'Spectator feed delay must be at least 30 seconds to prevent ghosting.',
+    };
   }
   return { valid: true };
 }
@@ -74,7 +77,7 @@ export function isReferee(userId: string, refereeUserIds: string[] = []): boolea
  */
 export function canRefereePerformAction(
   action: 'pause' | 'resume' | 'confirm_tag' | 'emergency_stop',
-  isUserReferee: boolean
+  isUserReferee: boolean,
 ): boolean {
   return Boolean(isUserReferee);
 }
@@ -83,7 +86,7 @@ export function canRefereePerformAction(
  * Builds a sorted tactical leaderboard for large-scale operations.
  */
 export function buildEventLeaderboard(
-  players: Array<{ id: string; name: string; team: string; score: number; status: string }>
+  players: { id: string; name: string; team: string; score: number; status: string }[],
 ): EventLeaderboardEntry[] {
   const sorted = [...players].sort((a, b) => b.score - a.score);
   return sorted.map((p, index) => ({
@@ -101,7 +104,7 @@ export function buildEventLeaderboard(
  */
 export function calculateEventCapacityMetrics(
   registeredCount: number,
-  maxPlayers: number
+  maxPlayers: number,
 ): { availableSlots: number; isFull: boolean; utilizationPercent: number } {
   const safeMax = Math.max(1, maxPlayers);
   const count = Math.max(0, registeredCount);

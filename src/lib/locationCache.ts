@@ -1,10 +1,10 @@
 // Safe polyfill for Node / test environments
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Location from 'expo-location';
+
 if (typeof (globalThis as any).__DEV__ === 'undefined') {
   (globalThis as any).__DEV__ = false;
 }
-
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Location from 'expo-location';
 
 export const LAST_LOCATION_KEY = '@ghostrun:last_location_coords';
 
@@ -134,7 +134,7 @@ export async function startLocationPrewarm(): Promise<void> {
         if (loc?.coords?.longitude && loc?.coords?.latitude) {
           updateCachedLocation([loc.coords.longitude, loc.coords.latitude]);
         }
-      }
+      },
     );
   } catch {
     // Non-fatal, pre-warming is best-effort

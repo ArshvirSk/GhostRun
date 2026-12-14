@@ -5,8 +5,6 @@
 import {
   DiscordWebhookPayload,
   validateDiscordWebhookUrl,
-  buildMatchCreationDiscordPayload,
-  buildMatchRecapDiscordPayload,
   buildTestTransmissionDiscordPayload,
 } from './discordCore';
 
@@ -17,7 +15,7 @@ export * from './discordCore';
  */
 export async function sendDiscordWebhook(
   webhookUrl: string,
-  payload: DiscordWebhookPayload
+  payload: DiscordWebhookPayload,
 ): Promise<{ success: boolean; error?: string }> {
   if (!validateDiscordWebhookUrl(webhookUrl)) {
     return { success: false, error: 'Invalid Discord webhook URL format' };
@@ -48,7 +46,7 @@ export async function sendDiscordWebhook(
  */
 export async function testDiscordWebhookTransmission(
   webhookUrl: string,
-  hostName: string
+  hostName: string,
 ): Promise<{ success: boolean; error?: string }> {
   const payload = buildTestTransmissionDiscordPayload({ hostName });
   return sendDiscordWebhook(webhookUrl, payload);

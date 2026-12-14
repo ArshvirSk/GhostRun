@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -6,6 +6,8 @@ import {
   Pressable,
   StyleSheet,
   View,
+  useAnimatedValue,
+  useAnimatedValueXY,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -91,15 +93,15 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
   const [isPlaying, setIsPlaying] = useState(true);
 
   // Position animated values in pixels (all useNativeDriver: true via transform)
-  const runnerPos = useRef(new Animated.ValueXY({ x: 75, y: 155 })).current;
-  const hunterPos = useRef(new Animated.ValueXY({ x: 215, y: 75 })).current;
-  const ghostPos = useRef(new Animated.ValueXY({ x: 75, y: 155 })).current;
+  const runnerPos = useAnimatedValueXY({ x: 75, y: 155 });
+  const hunterPos = useAnimatedValueXY({ x: 215, y: 75 });
+  const ghostPos = useAnimatedValueXY({ x: 75, y: 155 });
 
   // Effects animated values
-  const radarScale = useRef(new Animated.Value(0.2)).current;
-  const radarOpacity = useRef(new Animated.Value(0.85)).current;
-  const zoneScale = useRef(new Animated.Value(1)).current;
-  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const radarScale = useAnimatedValue(0.2);
+  const radarOpacity = useAnimatedValue(0.85);
+  const zoneScale = useAnimatedValue(1);
+  const pulseAnim = useAnimatedValue(1);
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -128,7 +130,7 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
         }),
-      ])
+      ]),
     );
     targetPulse.start();
 
@@ -147,7 +149,7 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
           easing: Easing.out(Easing.ease),
           useNativeDriver: true,
         }),
-      ])
+      ]),
     );
     radarPing.start();
 
@@ -169,7 +171,7 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
             easing: Easing.out(Easing.quad),
             useNativeDriver: true,
           }),
-        ])
+        ]),
       );
       zoneAnim.start();
     }
@@ -205,7 +207,7 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
             easing: Easing.out(Easing.quad),
             useNativeDriver: true,
           }),
-        ])
+        ]),
       );
     } else if (config.hasJail) {
       // Moves toward center jail zone (x: 145, y: 105)
@@ -237,7 +239,7 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
             easing: Easing.out(Easing.quad),
             useNativeDriver: true,
           }),
-        ])
+        ]),
       );
     } else {
       // Circuit patrol / evasion
@@ -267,7 +269,7 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
             easing: Easing.linear,
             useNativeDriver: true,
           }),
-        ])
+        ]),
       );
     }
     runnerAnim.start();
@@ -299,7 +301,7 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
           easing: Easing.linear,
           useNativeDriver: true,
         }),
-      ])
+      ]),
     );
     hunterAnim.start();
 
@@ -333,7 +335,7 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
             easing: Easing.linear,
             useNativeDriver: true,
           }),
-        ])
+        ]),
       );
       ghostAnim.start();
     }
@@ -346,15 +348,31 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
       if (zoneAnim) zoneAnim.stop();
       if (ghostAnim) ghostAnim.stop();
     };
-  }, [isPlaying, config, runnerPos, hunterPos, ghostPos, radarScale, radarOpacity, zoneScale, pulseAnim]);
+  }, [
+    isPlaying,
+    config,
+    runnerPos,
+    hunterPos,
+    ghostPos,
+    radarScale,
+    radarOpacity,
+    zoneScale,
+    pulseAnim,
+  ]);
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
+    <View
+      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}
+    >
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTitleRow}>
           <View style={[styles.liveDot, { backgroundColor: colors.primary }]} />
-          <Text variant="label" numberOfLines={1} style={{ color: colors.primary, fontSize: 11, flexShrink: 1 }}>
+          <Text
+            variant="label"
+            numberOfLines={1}
+            style={{ color: colors.primary, fontSize: 11, flexShrink: 1 }}
+          >
             MODE IN ACTION
           </Text>
         </View>
@@ -368,7 +386,10 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
       <Text variant="title" style={{ color: colors.text, fontSize: 15, marginTop: 4 }}>
         {config.title}
       </Text>
-      <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2, marginBottom: spacing.sm }}>
+      <Text
+        variant="caption"
+        style={{ color: colors.textMuted, marginTop: 2, marginBottom: spacing.sm }}
+      >
         {config.subtitle}
       </Text>
 
@@ -387,7 +408,12 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
           resizeMode="cover"
           style={StyleSheet.absoluteFill}
         />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? 'rgba(10,12,18,0.55)' : 'rgba(240,244,248,0.40)' }]} />
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: isDark ? 'rgba(10,12,18,0.55)' : 'rgba(240,244,248,0.40)' },
+          ]}
+        />
 
         {/* Floating Map Play/Pause Control (securely positioned inside map box) */}
         <Pressable
@@ -397,13 +423,12 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
             triggerHaptic('buttonTap');
             setIsPlaying(!isPlaying);
           }}
-          style={[styles.mapPlayToggle, { backgroundColor: 'rgba(16, 16, 20, 0.78)', borderColor: 'rgba(255,255,255,0.22)' }]}
+          style={[
+            styles.mapPlayToggle,
+            { backgroundColor: 'rgba(16, 16, 20, 0.78)', borderColor: 'rgba(255,255,255,0.22)' },
+          ]}
         >
-          <Ionicons
-            name={isPlaying ? 'pause' : 'play'}
-            size={14}
-            color="#FFFFFF"
-          />
+          <Ionicons name={isPlaying ? 'pause' : 'play'} size={14} color="#FFFFFF" />
         </Pressable>
 
         {/* Tactical Perimeter Boundary Circle */}
@@ -445,7 +470,10 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
           <View style={[styles.jailZone, { left: 135, top: 95 }]}>
             <View style={styles.jailBorder}>
               <MaterialCommunityIcons name="lock-outline" size={14} color="#EF4444" />
-              <Text variant="mono" style={{ color: '#EF4444', fontSize: 9, fontWeight: '700', marginTop: 1 }}>
+              <Text
+                variant="mono"
+                style={{ color: '#EF4444', fontSize: 9, fontWeight: '700', marginTop: 1 }}
+              >
                 JAIL
               </Text>
             </View>
@@ -456,10 +484,14 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
         {config.hasTerritories && (
           <>
             <View style={[styles.sectorRing, { left: 75, top: 80, borderColor: colors.primary }]}>
-              <Text variant="mono" style={{ color: colors.primary, fontSize: 8 }}>SEC A</Text>
+              <Text variant="mono" style={{ color: colors.primary, fontSize: 8 }}>
+                SEC A
+              </Text>
             </View>
             <View style={[styles.sectorRing, { left: 215, top: 140, borderColor: '#EF4444' }]}>
-              <Text variant="mono" style={{ color: '#EF4444', fontSize: 8 }}>SEC B</Text>
+              <Text variant="mono" style={{ color: '#EF4444', fontSize: 8 }}>
+                SEC B
+              </Text>
             </View>
           </>
         )}
@@ -470,17 +502,18 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
             style={[
               styles.blipContainer,
               {
-                transform: [
-                  { translateX: ghostPos.x },
-                  { translateY: ghostPos.y },
-                ],
+                transform: [{ translateX: ghostPos.x }, { translateY: ghostPos.y }],
                 opacity: 0.65,
               },
             ]}
           >
-            <View style={[styles.blipCore, { backgroundColor: '#A855F7', borderColor: '#FFFFFF' }]} />
+            <View
+              style={[styles.blipCore, { backgroundColor: '#A855F7', borderColor: '#FFFFFF' }]}
+            />
             <View style={[styles.blipPill, { backgroundColor: 'rgba(168, 85, 247, 0.9)' }]}>
-              <Text variant="mono" style={{ color: '#FFFFFF', fontSize: 9 }}>Ghost</Text>
+              <Text variant="mono" style={{ color: '#FFFFFF', fontSize: 9 }}>
+                Ghost
+              </Text>
             </View>
           </Animated.View>
         )}
@@ -491,10 +524,7 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
             style={[
               styles.blipContainer,
               {
-                transform: [
-                  { translateX: hunterPos.x },
-                  { translateY: hunterPos.y },
-                ],
+                transform: [{ translateX: hunterPos.x }, { translateY: hunterPos.y }],
               },
             ]}
           >
@@ -508,7 +538,9 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
                 },
               ]}
             />
-            <View style={[styles.blipCore, { backgroundColor: '#EF4444', borderColor: '#FFFFFF' }]} />
+            <View
+              style={[styles.blipCore, { backgroundColor: '#EF4444', borderColor: '#FFFFFF' }]}
+            />
             <View style={[styles.blipPill, { backgroundColor: 'rgba(239, 68, 68, 0.9)' }]}>
               <Text variant="mono" style={{ color: '#FFFFFF', fontSize: 9 }}>
                 {config.hunterLabel}
@@ -522,15 +554,19 @@ export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
           style={[
             styles.blipContainer,
             {
-              transform: [
-                { translateX: runnerPos.x },
-                { translateY: runnerPos.y },
-              ],
+              transform: [{ translateX: runnerPos.x }, { translateY: runnerPos.y }],
             },
           ]}
         >
-          <View style={[styles.blipCore, { backgroundColor: colors.primary, borderColor: '#000000' }]} />
-          <View style={[styles.blipPill, { backgroundColor: isDark ? 'rgba(0,0,0,0.85)' : 'rgba(255,255,255,0.92)' }]}>
+          <View
+            style={[styles.blipCore, { backgroundColor: colors.primary, borderColor: '#000000' }]}
+          />
+          <View
+            style={[
+              styles.blipPill,
+              { backgroundColor: isDark ? 'rgba(0,0,0,0.85)' : 'rgba(255,255,255,0.92)' },
+            ]}
+          >
             <Text variant="mono" style={{ color: colors.text, fontSize: 9, fontWeight: '700' }}>
               {config.runnerLabel}
             </Text>

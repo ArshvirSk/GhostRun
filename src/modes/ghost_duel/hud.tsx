@@ -6,9 +6,7 @@ import { GeoJSONSource, Layer } from '../../lib/map';
 import { distanceM, type PointCollection } from '../../lib/geo';
 import type { HudWidget, HudWidgetProps } from '../types';
 
-export const GhostDuelMapLayer = memo(function GhostDuelMapLayer({
-  state,
-}: HudWidgetProps) {
+export const GhostDuelMapLayer = memo(function GhostDuelMapLayer({ state }: HudWidgetProps) {
   const gd = state.ghost_duel;
   const ghost = gd?.ghost;
 
@@ -67,9 +65,13 @@ export const GhostDuelTopWidget = memo(function GhostDuelTopWidget({
   const target = gd.target;
 
   const distToGhost =
-    ownFix && ghost ? distanceM(ownFix, { longitude: ghost.longitude, latitude: ghost.latitude }) : null;
+    ownFix && ghost
+      ? distanceM(ownFix, { longitude: ghost.longitude, latitude: ghost.latitude })
+      : null;
   const distToTarget =
-    ownFix && target ? distanceM(ownFix, { longitude: target.longitude, latitude: target.latitude }) : null;
+    ownFix && target
+      ? distanceM(ownFix, { longitude: target.longitude, latitude: target.latitude })
+      : null;
 
   return (
     <View style={styles.chipsContainer}>

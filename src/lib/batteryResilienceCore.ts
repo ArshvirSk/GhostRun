@@ -86,7 +86,10 @@ export function calculateAdaptiveGpsConfig(inputs: AdaptiveGpsInputs): AdaptiveG
   }
 
   // 1. Critical Battery Override (<= 15%)
-  if (inputs.batteryLevelPct !== undefined && inputs.batteryLevelPct <= CRITICAL_BATTERY_THRESHOLD_PCT) {
+  if (
+    inputs.batteryLevelPct !== undefined &&
+    inputs.batteryLevelPct <= CRITICAL_BATTERY_THRESHOLD_PCT
+  ) {
     return {
       timeIntervalMs: 6000,
       distanceIntervalM: 10,
@@ -110,7 +113,10 @@ export function calculateAdaptiveGpsConfig(inputs: AdaptiveGpsInputs): AdaptiveG
   }
 
   // 3. Stationary Ambush Hold Tier (< 0.5 m/s for >= 15 seconds) -> Power-saving 6s sleep cycles
-  if (speed < STATIONARY_SPEED_THRESHOLD_MPS && inputs.stationaryDurationSec >= STATIONARY_DURATION_SEC_THRESHOLD) {
+  if (
+    speed < STATIONARY_SPEED_THRESHOLD_MPS &&
+    inputs.stationaryDurationSec >= STATIONARY_DURATION_SEC_THRESHOLD
+  ) {
     return {
       timeIntervalMs: 6000,
       distanceIntervalM: 8,
@@ -133,10 +139,13 @@ export function calculateAdaptiveGpsConfig(inputs: AdaptiveGpsInputs): AdaptiveG
 /**
  * Evaluates device battery level and provides actionable status.
  */
-export function evaluateBatteryHealth(batteryLevelPct: number | null | undefined): BatteryHealthStatus {
-  const level = batteryLevelPct != null && Number.isFinite(batteryLevelPct)
-    ? Math.max(0, Math.min(100, Math.round(batteryLevelPct)))
-    : 100;
+export function evaluateBatteryHealth(
+  batteryLevelPct: number | null | undefined,
+): BatteryHealthStatus {
+  const level =
+    batteryLevelPct != null && Number.isFinite(batteryLevelPct)
+      ? Math.max(0, Math.min(100, Math.round(batteryLevelPct)))
+      : 100;
 
   if (level <= CRITICAL_BATTERY_THRESHOLD_PCT) {
     return {
@@ -176,11 +185,14 @@ export function evaluateBatteryHealth(batteryLevelPct: number | null | undefined
 export function enqueueTelemetryItem(
   queue: DeadZoneTelemetryItem[],
   item: DeadZoneTelemetryItem,
-  maxCapacity: number = MAX_DEADZONE_QUEUE_CAPACITY
+  maxCapacity: number = MAX_DEADZONE_QUEUE_CAPACITY,
 ): { queue: DeadZoneTelemetryItem[]; evictedCount: number } {
   // Prevent duplicate insertion of identical timestamped fixes
   const isDuplicate = queue.some(
-    (q) => q.timestamp === item.timestamp && q.latitude === item.latitude && q.longitude === item.longitude
+    (q) =>
+      q.timestamp === item.timestamp &&
+      q.latitude === item.latitude &&
+      q.longitude === item.longitude,
   );
 
   if (isDuplicate) {
@@ -203,7 +215,7 @@ export function enqueueTelemetryItem(
  */
 export function drainTelemetryQueue(
   queue: DeadZoneTelemetryItem[],
-  batchSize: number = 25
+  batchSize: number = 25,
 ): { batch: DeadZoneTelemetryItem[]; remaining: DeadZoneTelemetryItem[] } {
   if (queue.length === 0) {
     return { batch: [], remaining: [] };
@@ -255,7 +267,7 @@ export function calculateDeadZoneSummary(queue: DeadZoneTelemetryItem[]): {
 export function formatNetworkStatusBadge(
   isOnline: boolean,
   queueCount: number,
-  powerTier: PowerTier = 'stalking'
+  powerTier: PowerTier = 'stalking',
 ): NetworkStatusBadge {
   if (!isOnline || queueCount > 0) {
     return {

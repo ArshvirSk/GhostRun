@@ -1,7 +1,6 @@
 import React, { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '../../theme/ThemeProvider';
 import type { HudWidgetProps } from '../types';
 
 interface RunnerLayoutProps extends HudWidgetProps {
@@ -19,7 +18,6 @@ export const RunnerLayout = memo(function RunnerLayout({
   overlayWidgets,
   sheetWidgets,
 }: RunnerLayoutProps) {
-  const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
 
   // The shell enforces max 3 action buttons

@@ -9,12 +9,17 @@ export const noiseMeterModifier: ModeModule = {
   idealPlayers: 'All player counts',
   difficulty: 1,
   complexity: 'low',
-  safetyNotes: [
-    'Encourages stealth and deliberate movement over continuous all-out sprinting.',
-  ],
+  safetyNotes: ['Encourages stealth and deliberate movement over continuous all-out sprinting.'],
   featureFlag: 'feature.modifier.noise_meter',
   params: [],
-  compatibleWith: ['classic_chase', 'tag_hunt', 'jailbreak', 'assassin_ring', 'relay_heist', 'ghost_duel'],
+  compatibleWith: [
+    'classic_chase',
+    'tag_hunt',
+    'jailbreak',
+    'assassin_ring',
+    'relay_heist',
+    'ghost_duel',
+  ],
   rules: {
     summary:
       'Runner movement speed drives a noise meter bar. Walking generates light noise; sprinting spikes the bar to 100, immediately releasing a noise-spark ping to hunters.',

@@ -1,7 +1,14 @@
 import React, { memo, useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Camera, GeoJSONSource, Layer, Map as MapLibreMap, Marker, type CameraRef } from '../lib/map';
-import { circleRing, distanceM, type LngLat, type PointCollection } from '../lib/geo';
+import {
+  Camera,
+  GeoJSONSource,
+  Layer,
+  Map as MapLibreMap,
+  Marker,
+  type CameraRef,
+} from '../lib/map';
+import { circleRing, distanceM, type LngLat } from '../lib/geo';
 import { useTheme } from '../theme/ThemeProvider';
 import {
   AnimatedExtractionTarget,
@@ -87,7 +94,10 @@ export const MapView = memo(function MapView({
     // Check position displacement from last camera center
     let distMoved = 0;
     if (lastCameraCenterRef.current) {
-      const prevLngLat = { longitude: lastCameraCenterRef.current[0], latitude: lastCameraCenterRef.current[1] };
+      const prevLngLat = {
+        longitude: lastCameraCenterRef.current[0],
+        latitude: lastCameraCenterRef.current[1],
+      };
       distMoved = distanceM(prevLngLat, ownFix);
     } else {
       distMoved = 999;
@@ -105,7 +115,11 @@ export const MapView = memo(function MapView({
     }
 
     // Rate-limit camera easeTo calls unless user tapped +/- zoom
-    if (!zoomChanged && now - lastUpdateTimeRef.current < 75 && lastCameraCenterRef.current !== null) {
+    if (
+      !zoomChanged &&
+      now - lastUpdateTimeRef.current < 75 &&
+      lastCameraCenterRef.current !== null
+    ) {
       return;
     }
 
@@ -119,7 +133,7 @@ export const MapView = memo(function MapView({
 
     const nextCenter: [number, number] = shouldPan
       ? [ownFix.longitude, ownFix.latitude]
-      : (lastCameraCenterRef.current || [ownFix.longitude, ownFix.latitude]);
+      : lastCameraCenterRef.current || [ownFix.longitude, ownFix.latitude];
     lastCameraCenterRef.current = nextCenter;
 
     cameraRef.current.easeTo({
@@ -140,77 +154,6 @@ export const MapView = memo(function MapView({
     if (!target) return null;
     return circleRing(target, targetRadiusM);
   }, [target, targetRadiusM]);
-
-  const targetPoint = useMemo(() => {
-    if (!target) return null;
-    return {
-      type: 'FeatureCollection' as const,
-      features: [
-        {
-          type: 'Feature' as const,
-          geometry: {
-            type: 'Point' as const,
-            coordinates: [target.longitude, target.latitude],
-          },
-          properties: {},
-        },
-      ],
-    };
-  }, [target]);
-
-  const teammatesData = useMemo<PointCollection>(() => {
-    return {
-      type: 'FeatureCollection',
-      features: teammates.map((mate) => ({
-        type: 'Feature',
-        geometry: {
-          type: 'Point',
-          coordinates: [mate.longitude, mate.latitude],
-        },
-        properties: {
-          id: mate.player_id,
-          name: mate.display_name,
-          color: mate.color || colors.heatCold,
-        },
-      })),
-    };
-  }, [teammates, colors.heatCold]);
-
-  const pingsData = useMemo<PointCollection>(() => {
-    return {
-      type: 'FeatureCollection',
-      features: pings
-        .filter((p) => p.longitude !== null && p.latitude !== null)
-        .map((p) => ({
-          type: 'Feature',
-          geometry: {
-            type: 'Point',
-            coordinates: [p.longitude!, p.latitude!],
-          },
-          properties: {
-            id: p.id,
-            reason: p.reason,
-          },
-        })),
-    };
-  }, [pings]);
-
-  const ownData = useMemo<PointCollection | null>(() => {
-    if (!ownFix) return null;
-    return {
-      type: 'FeatureCollection',
-      features: [
-        {
-          type: 'Feature',
-          geometry: {
-            type: 'Point',
-            coordinates: [ownFix.longitude, ownFix.latitude],
-          },
-          properties: {},
-        },
-      ],
-    };
-  }, [ownFix]);
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -262,7 +205,11 @@ export const MapView = memo(function MapView({
             <Layer
               id="target-radius-line"
               type="line"
-              paint={{ 'line-color': colors.ghostTrail, 'line-width': 1.5, 'line-dasharray': [2, 2] }}
+              paint={{
+                'line-color': colors.ghostTrail,
+                'line-width': 1.5,
+                'line-dasharray': [2, 2],
+              }}
             />
           </GeoJSONSource>
         )}
@@ -340,7 +287,7 @@ export const MapView = memo(function MapView({
             <Marker key={`ping-${p.id}`} id={`ping-${p.id}`} lngLat={[p.longitude, p.latitude]}>
               <AnimatedRadarPing size={44} />
             </Marker>
-          ) : null
+          ) : null,
         )}
 
         {/* Animated Own Player Heading Pointer */}

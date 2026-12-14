@@ -1,5 +1,13 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Image, StyleSheet, View, ViewStyle } from 'react-native';
+import React, { useEffect } from 'react';
+import {
+  Animated,
+  Easing,
+  Image,
+  StyleSheet,
+  View,
+  ViewStyle,
+  useAnimatedValue,
+} from 'react-native';
 import { useReducedMotion } from '../../motion/reduced-motion';
 
 export interface AnimatedPlayerPointerProps {
@@ -20,7 +28,7 @@ export function AnimatedPlayerPointer({
   style,
 }: AnimatedPlayerPointerProps): React.JSX.Element {
   const reducedMotion = useReducedMotion();
-  const animatedHeading = useRef(new Animated.Value(heading)).current;
+  const animatedHeading = useAnimatedValue(heading);
 
   // Smooth rotation when heading updates
   useEffect(() => {

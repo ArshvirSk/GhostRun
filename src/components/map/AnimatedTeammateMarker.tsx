@@ -1,5 +1,13 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Image, StyleSheet, View, ViewStyle } from 'react-native';
+import React, { useEffect } from 'react';
+import {
+  Animated,
+  Easing,
+  Image,
+  StyleSheet,
+  View,
+  ViewStyle,
+  useAnimatedValue,
+} from 'react-native';
 import { colors } from '../../theme/tokens';
 import { Text } from '../../ui/Text';
 import { useReducedMotion } from '../../motion/reduced-motion';
@@ -23,7 +31,7 @@ export function AnimatedTeammateMarker({
   style,
 }: AnimatedTeammateMarkerProps): React.JSX.Element {
   const reducedMotion = useReducedMotion();
-  const auraAnim = useRef(new Animated.Value(0)).current;
+  const auraAnim = useAnimatedValue(0);
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -42,7 +50,7 @@ export function AnimatedTeammateMarker({
           easing: Easing.inOut(Easing.quad),
           useNativeDriver: true,
         }),
-      ])
+      ]),
     );
 
     loop.start();
@@ -87,8 +95,18 @@ export function AnimatedTeammateMarker({
 
       {/* Callsign Label */}
       {name ? (
-        <View style={[styles.labelPill, { backgroundColor: colors.surfaceDark, borderColor: colors.borderDark }]}>
-          <Text variant="caption" weight="bold" numberOfLines={1} style={{ color: colors.text, fontSize: 10 }}>
+        <View
+          style={[
+            styles.labelPill,
+            { backgroundColor: colors.surfaceDark, borderColor: colors.borderDark },
+          ]}
+        >
+          <Text
+            variant="caption"
+            weight="bold"
+            numberOfLines={1}
+            style={{ color: colors.text, fontSize: 10 }}
+          >
             {name}
           </Text>
         </View>

@@ -18,7 +18,7 @@ export * from './seasonRecapCore';
  * Fetches user's round history and badges to generate a season recap
  */
 export async function fetchSeasonRecap(
-  periodName = 'Current Season'
+  periodName = 'Current Season',
 ): Promise<{ success: boolean; recap?: SeasonRecapData; error?: string }> {
   if (!supabase) {
     return { success: false, error: 'Database unconfigured' };
@@ -35,7 +35,9 @@ export async function fetchSeasonRecap(
     // 1. Fetch player rounds
     const { data: playersData, error: pError } = await supabase
       .from('players')
-      .select('id, game_id, team, status, joined_at, games(id, mode_id, winner, status, duration_s, live_at, ended_at)')
+      .select(
+        'id, game_id, team, status, joined_at, games(id, mode_id, winner, status, duration_s, live_at, ended_at)',
+      )
       .eq('user_id', userId)
       .order('joined_at', { ascending: false })
       .limit(100);
@@ -65,7 +67,10 @@ export async function fetchSeasonRecap(
           .order('recorded_at', { ascending: true });
 
         if (tpRows && tpRows.length > 0) {
-          const ptsByPlayer = new Map<string, Array<{ latitude: number; longitude: number; time: number }>>();
+          const ptsByPlayer = new Map<
+            string,
+            { latitude: number; longitude: number; time: number }[]
+          >();
           for (const tp of tpRows) {
             let lat: number | undefined;
             let lng: number | undefined;
@@ -75,7 +80,11 @@ export async function fetchSeasonRecap(
             }
             if (lat !== undefined && lng !== undefined) {
               const list = ptsByPlayer.get(tp.player_id) || [];
-              list.push({ latitude: lat, longitude: lng, time: new Date(tp.recorded_at).getTime() });
+              list.push({
+                latitude: lat,
+                longitude: lng,
+                time: new Date(tp.recorded_at).getTime(),
+              });
               ptsByPlayer.set(tp.player_id, list);
             }
           }
@@ -115,7 +124,12 @@ export async function fetchSeasonRecap(
 
       let durationSeconds = 0;
       if (p.games?.live_at && p.games?.ended_at) {
-        durationSeconds = Math.max(0, Math.round((new Date(p.games.ended_at).getTime() - new Date(p.games.live_at).getTime()) / 1000));
+        durationSeconds = Math.max(
+          0,
+          Math.round(
+            (new Date(p.games.ended_at).getTime() - new Date(p.games.live_at).getTime()) / 1000,
+          ),
+        );
       } else if (p.games?.duration_s) {
         durationSeconds = p.games.duration_s;
       }

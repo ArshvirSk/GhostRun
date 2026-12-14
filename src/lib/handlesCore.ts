@@ -40,7 +40,8 @@ export const RESERVED_HANDLES: ReadonlySet<string> = new Set([
 export interface HandleValidationResult {
   valid: boolean;
   normalized?: string;
-  error?: 'empty' | 'too_short' | 'too_long' | 'invalid_chars' | 'consecutive_underscores' | 'reserved';
+  error?:
+    'empty' | 'too_short' | 'too_long' | 'invalid_chars' | 'consecutive_underscores' | 'reserved';
 }
 
 /**

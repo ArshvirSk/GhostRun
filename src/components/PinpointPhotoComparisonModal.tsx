@@ -1,13 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Image,
-  ScrollView,
-} from 'react-native';
+import { Modal, View, Text, StyleSheet, TouchableOpacity, Image, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PinpointScoreBreakdown } from '../modes/pinpoint/types';
@@ -55,12 +47,7 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
   const isBullseye = distanceErrorM <= 3.0;
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent={false}
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
       <View style={[styles.container, { paddingTop: Math.max(insets.top, 16) }]}>
         {/* Top Tactical Header */}
         <View style={styles.header}>
@@ -85,20 +72,20 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
             </Text>
           </View>
 
-          <View style={[styles.gradePill, { backgroundColor: badge.accentColor, borderColor: badge.color }]}>
-            <Text style={[styles.gradePillText, { color: badge.color }]}>
-              {badge.title}
-            </Text>
+          <View
+            style={[
+              styles.gradePill,
+              { backgroundColor: badge.accentColor, borderColor: badge.color },
+            ]}
+          >
+            <Text style={[styles.gradePillText, { color: badge.color }]}>{badge.title}</Text>
           </View>
         </View>
 
         {/* View Mode Switcher */}
         <View style={styles.modeSwitcherContainer}>
           <TouchableOpacity
-            style={[
-              styles.modeTab,
-              viewMode === 'side_by_side' && styles.modeTabActive,
-            ]}
+            style={[styles.modeTab, viewMode === 'side_by_side' && styles.modeTabActive]}
             onPress={() => {
               triggerHaptic('buttonTap');
               setViewMode('side_by_side');
@@ -110,20 +97,14 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
               color={viewMode === 'side_by_side' ? '#000000' : '#94A3B8'}
             />
             <Text
-              style={[
-                styles.modeTabText,
-                viewMode === 'side_by_side' && styles.modeTabTextActive,
-              ]}
+              style={[styles.modeTabText, viewMode === 'side_by_side' && styles.modeTabTextActive]}
             >
               SIDE-BY-SIDE
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[
-              styles.modeTab,
-              viewMode === 'onion_skin' && styles.modeTabActive,
-            ]}
+            style={[styles.modeTab, viewMode === 'onion_skin' && styles.modeTabActive]}
             onPress={() => {
               triggerHaptic('buttonTap');
               setViewMode('onion_skin');
@@ -135,10 +116,7 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
               color={viewMode === 'onion_skin' ? '#000000' : '#94A3B8'}
             />
             <Text
-              style={[
-                styles.modeTabText,
-                viewMode === 'onion_skin' && styles.modeTabTextActive,
-              ]}
+              style={[styles.modeTabText, viewMode === 'onion_skin' && styles.modeTabTextActive]}
             >
               OVERLAY BLEND
             </Text>
@@ -147,7 +125,10 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
 
         <ScrollView
           style={styles.scrollArea}
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 20) + 16 }]}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom, 20) + 16 },
+          ]}
           showsVerticalScrollIndicator={false}
         >
           {/* Distance & Heading Ribbon */}
@@ -155,7 +136,9 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
             <View style={styles.telemetryCell}>
               <Text style={styles.telemetryLabel}>DISTANCE OFF</Text>
               <Text style={[styles.telemetryValue, isBullseye ? styles.textLime : styles.textCyan]}>
-                {isBullseye ? `${distanceErrorM.toFixed(1)}m (BULLSEYE)` : `${distanceErrorM.toFixed(1)}m`}
+                {isBullseye
+                  ? `${distanceErrorM.toFixed(1)}m (BULLSEYE)`
+                  : `${distanceErrorM.toFixed(1)}m`}
               </Text>
             </View>
 
@@ -163,7 +146,12 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
 
             <View style={styles.telemetryCell}>
               <Text style={styles.telemetryLabel}>ANGLE OFF</Text>
-              <Text style={[styles.telemetryValue, headingErrorDeg < 15 ? styles.textLime : styles.textAmber]}>
+              <Text
+                style={[
+                  styles.telemetryValue,
+                  headingErrorDeg < 15 ? styles.textLime : styles.textAmber,
+                ]}
+              >
                 {headingErrorDeg.toFixed(1)}°
               </Text>
             </View>
@@ -331,9 +319,7 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
 
             <View style={styles.metricRow}>
               <Text style={styles.metricName}>PROXIMITY (100M DECAY)</Text>
-              <Text style={styles.metricScore}>
-                +{scoreBreakdown.scoreProximity} / 4,000 PTS
-              </Text>
+              <Text style={styles.metricScore}>+{scoreBreakdown.scoreProximity} / 4,000 PTS</Text>
             </View>
             <View style={styles.metricTrack}>
               <View
@@ -346,9 +332,7 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
 
             <View style={[styles.metricRow, { marginTop: 12 }]}>
               <Text style={styles.metricName}>HEADING ALIGNMENT (COSINE)</Text>
-              <Text style={styles.metricScore}>
-                +{scoreBreakdown.scoreHeading} / 500 PTS
-              </Text>
+              <Text style={styles.metricScore}>+{scoreBreakdown.scoreHeading} / 500 PTS</Text>
             </View>
             <View style={styles.metricTrack}>
               <View
@@ -362,9 +346,7 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
 
             <View style={[styles.metricRow, { marginTop: 12 }]}>
               <Text style={styles.metricName}>TIME ELAPSED SPEED BONUS</Text>
-              <Text style={styles.metricScore}>
-                +{scoreBreakdown.scoreSpeed} / 500 PTS
-              </Text>
+              <Text style={styles.metricScore}>+{scoreBreakdown.scoreSpeed} / 500 PTS</Text>
             </View>
             <View style={styles.metricTrack}>
               <View
@@ -385,9 +367,7 @@ export const PinpointPhotoComparisonModal: React.FC<PinpointPhotoComparisonModal
 
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>TOTAL ROUND SCORE</Text>
-              <Text style={styles.totalScoreNumber}>
-                {scoreBreakdown.totalScore} PTS
-              </Text>
+              <Text style={styles.totalScoreNumber}>{scoreBreakdown.totalScore} PTS</Text>
             </View>
           </View>
         </ScrollView>

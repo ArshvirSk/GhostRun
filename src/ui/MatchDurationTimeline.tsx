@@ -42,10 +42,18 @@ export function MatchDurationTimeline({
           <Text variant="caption" weight="bold" style={{ color: colors.warning, fontSize: 10 }}>
             START
           </Text>
-          <Text variant="body" weight="heavy" style={{ color: colors.text, fontSize: 13, marginTop: 1 }}>
+          <Text
+            variant="body"
+            weight="heavy"
+            style={{ color: colors.text, fontSize: 13, marginTop: 1 }}
+          >
             {headStartS}s
           </Text>
-          <Text variant="caption" numberOfLines={1} style={{ color: colors.textMuted, fontSize: 9 }}>
+          <Text
+            variant="caption"
+            numberOfLines={1}
+            style={{ color: colors.textMuted, fontSize: 9 }}
+          >
             Head Start
           </Text>
         </View>
@@ -55,14 +63,28 @@ export function MatchDurationTimeline({
         </Text>
 
         {/* 2. MAIN ACTIVE PLAY */}
-        <View style={[styles.segment, styles.activeSegment, { borderColor: colors.primary, backgroundColor: 'rgba(199, 243, 107, 0.08)' }]}>
+        <View
+          style={[
+            styles.segment,
+            styles.activeSegment,
+            { borderColor: colors.primary, backgroundColor: 'rgba(199, 243, 107, 0.08)' },
+          ]}
+        >
           <Text variant="caption" weight="bold" style={{ color: colors.primary, fontSize: 10 }}>
             ACTIVE PLAY
           </Text>
-          <Text variant="body" weight="heavy" style={{ color: colors.primary, fontSize: 14, marginTop: 1 }}>
+          <Text
+            variant="body"
+            weight="heavy"
+            style={{ color: colors.primary, fontSize: 14, marginTop: 1 }}
+          >
             {durationMinutes}m
           </Text>
-          <Text variant="caption" numberOfLines={1} style={{ color: colors.textSecondary, fontSize: 9 }}>
+          <Text
+            variant="caption"
+            numberOfLines={1}
+            style={{ color: colors.textSecondary, fontSize: 9 }}
+          >
             Main Survival
           </Text>
         </View>
@@ -76,10 +98,18 @@ export function MatchDurationTimeline({
           <Text variant="caption" weight="bold" style={{ color: colors.accent, fontSize: 10 }}>
             REGROUP
           </Text>
-          <Text variant="body" weight="heavy" style={{ color: colors.text, fontSize: 13, marginTop: 1 }}>
+          <Text
+            variant="body"
+            weight="heavy"
+            style={{ color: colors.text, fontSize: 13, marginTop: 1 }}
+          >
             {regroupMinutes}m
           </Text>
-          <Text variant="caption" numberOfLines={1} style={{ color: colors.textMuted, fontSize: 9 }}>
+          <Text
+            variant="caption"
+            numberOfLines={1}
+            style={{ color: colors.textMuted, fontSize: 9 }}
+          >
             Rally & Debrief
           </Text>
         </View>

@@ -37,12 +37,20 @@ export const useUserStore = create<UserStoreState>((set, get) => ({
       updated.is_cipher !== undefined
         ? updated.is_cipher
         : updated.is_vanguard !== undefined
-        ? updated.is_vanguard
-        : current?.is_cipher ?? current?.is_vanguard;
+          ? updated.is_vanguard
+          : (current?.is_cipher ?? current?.is_vanguard);
 
-    const cleanName = sanitizeCodename(updated.display_name || current?.display_name || 'OPERATIVE');
-    const cleanTag = updated.tagline !== undefined ? (sanitizeTagline(updated.tagline) || null) : (current?.tagline || null);
-    const cleanHandle = updated.handle !== undefined ? updated.handle : (current?.handle || codenameToHandle(cleanName));
+    const cleanName = sanitizeCodename(
+      updated.display_name || current?.display_name || 'OPERATIVE',
+    );
+    const cleanTag =
+      updated.tagline !== undefined
+        ? sanitizeTagline(updated.tagline) || null
+        : current?.tagline || null;
+    const cleanHandle =
+      updated.handle !== undefined
+        ? updated.handle
+        : current?.handle || codenameToHandle(cleanName);
 
     const merged: UserProfile = {
       id: updated.id || current?.id || 'local_user',
@@ -53,7 +61,7 @@ export const useUserStore = create<UserStoreState>((set, get) => ({
       profile_visibility:
         updated.profile_visibility !== undefined
           ? updated.profile_visibility
-          : current?.profile_visibility ?? 'public',
+          : (current?.profile_visibility ?? 'public'),
       email: updated.email || current?.email,
       created_at: updated.created_at || current?.created_at,
       is_vanguard: isCipher,
@@ -90,7 +98,9 @@ export const useUserStore = create<UserStoreState>((set, get) => ({
 
       if (error || !data) return get().profile;
 
-      const cleanName = sanitizeCodename(data.display_name || get().profile?.display_name || 'OPERATIVE');
+      const cleanName = sanitizeCodename(
+        data.display_name || get().profile?.display_name || 'OPERATIVE',
+      );
       const synced: UserProfile = {
         id: data.id,
         display_name: cleanName,

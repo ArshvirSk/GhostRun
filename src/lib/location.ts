@@ -238,7 +238,7 @@ export async function stopLocationSharing(): Promise<void> {
 /** Smooth own-position marker for the map; the task remains the uploader. */
 export function watchLocation(
   onFix: (fix: GeoFix) => void,
-  options?: { timeInterval?: number; distanceInterval?: number; accuracy?: Location.Accuracy }
+  options?: { timeInterval?: number; distanceInterval?: number; accuracy?: Location.Accuracy },
 ): () => void {
   let subscription: Location.LocationSubscription | null = null;
   let cancelled = false;

@@ -1,4 +1,4 @@
-import { distanceM, type LngLat } from './geo';
+import { type LngLat } from './geo';
 import { trimTrailPrivacy, PRIVACY_TRIM_METERS, MIN_SHAREABLE_DISTANCE_METERS } from './roundCard';
 import { normalizePathToViewport, type RelativePoint } from './replayExportCore';
 
@@ -101,10 +101,13 @@ export function computeGloryHeadline(params: GloryHeadlineParams): GloryHeadline
   const distKm = (params.distanceMeters / 1000).toFixed(1);
   const opponents = Math.max(1, params.opponentCount ?? 1);
   const captures = params.capturesCount ?? 0;
-  const isOutbreak = params.mode.toLowerCase().includes('outbreak') || params.mode.toLowerCase().includes('horde');
+  const isOutbreak =
+    params.mode.toLowerCase().includes('outbreak') || params.mode.toLowerCase().includes('horde');
   const isPinpoint = params.mode.toLowerCase().includes('pinpoint');
   const isTerritory = params.mode.toLowerCase().includes('territory');
-  const isGhostDuel = params.mode.toLowerCase().includes('ghost_duel') || params.mode.toLowerCase().includes('ghost duel');
+  const isGhostDuel =
+    params.mode.toLowerCase().includes('ghost_duel') ||
+    params.mode.toLowerCase().includes('ghost duel');
   const roleLower = params.role.toLowerCase();
 
   // Pinpoint Mode (OpenGuessr Scavenger)
@@ -267,7 +270,7 @@ export function generateStorySvgPath(
   rawPath: LngLat[],
   width: number = 280,
   height: number = 280,
-  padding: number = 24
+  padding: number = 24,
 ): StorySvgResult {
   if (!rawPath || rawPath.length < 2) {
     return {
@@ -285,7 +288,7 @@ export function generateStorySvgPath(
   // 1. Strict 150m privacy start/finish buffer trim
   const { trimmedPath, originalDistanceM, trimmedDistanceM } = trimTrailPrivacy(
     rawPath,
-    PRIVACY_TRIM_METERS
+    PRIVACY_TRIM_METERS,
   );
 
   if (trimmedPath.length < 2 || originalDistanceM < MIN_SHAREABLE_DISTANCE_METERS) {
@@ -341,7 +344,7 @@ export function findNextTagTime(
   tags: { tagged_at: string }[],
   currentCursorS: number,
   liveAtMs: number,
-  totalDurationS?: number
+  totalDurationS?: number,
 ): number | null {
   if (!tags || tags.length === 0 || !Number.isFinite(liveAtMs)) return null;
 
@@ -363,7 +366,7 @@ export function findNextTagTime(
 export function findPrevTagTime(
   tags: { tagged_at: string }[],
   currentCursorS: number,
-  liveAtMs: number
+  liveAtMs: number,
 ): number {
   if (!tags || tags.length === 0 || !Number.isFinite(liveAtMs)) return 0;
 
@@ -382,7 +385,7 @@ export function findPrevTagTime(
 export function calculateStoryCardDimensions(
   availableWidth: number,
   availableHeight: number,
-  maxHeight: number = 640
+  maxHeight: number = 640,
 ): { width: number; height: number; scale: number } {
   const targetAspect = 9 / 16; // 0.5625
   const boundedHeight = Math.min(availableHeight * 0.85, maxHeight);
@@ -412,7 +415,9 @@ export function calculateStoryCardDimensions(
 export function generateStoryShareText(params: StoryShareTextParams): string {
   const distKm = (params.distanceMeters / 1000).toFixed(1);
   const time = formatClockMinutesSeconds(params.durationSeconds);
-  const invite = params.roomUrl || (params.code ? `https://ghostrun.app/join/${params.code}` : 'https://ghostrun.app');
+  const invite =
+    params.roomUrl ||
+    (params.code ? `https://ghostrun.app/join/${params.code}` : 'https://ghostrun.app');
 
   const lines = [
     `GHOSTRUN // ${params.headline}`,

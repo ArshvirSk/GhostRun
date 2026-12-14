@@ -1,17 +1,10 @@
 import React, { useRef, useState } from 'react';
-import {
-  StyleSheet,
-  View,
-  TouchableOpacity,
-  Image,
-  Dimensions,
-  Modal,
-} from 'react-native';
+import { StyleSheet, View, TouchableOpacity, Image, Dimensions, Modal } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../ui/Text';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface PinpointViewfinderProps {
   visible: boolean;
@@ -44,9 +37,9 @@ export function PinpointViewfinder({
 
   const hasRealGhostPhoto = Boolean(
     targetPhotoUrl &&
-      (targetPhotoUrl.startsWith('https://') ||
-        targetPhotoUrl.startsWith('http://') ||
-        targetPhotoUrl.startsWith('file://'))
+    (targetPhotoUrl.startsWith('https://') ||
+      targetPhotoUrl.startsWith('http://') ||
+      targetPhotoUrl.startsWith('file://')),
   );
 
   if (!visible) return null;
@@ -79,146 +72,151 @@ export function PinpointViewfinder({
           },
         ]}
       >
-      {/* 1. Header Bar */}
-      <View style={styles.headerBar}>
-        <View style={styles.roundBadge}>
-          <Text style={styles.roundBadgeText}>
-            {mode === 'scout'
-              ? `SCOUT PHASE • RD ${roundNumber}/${totalRounds}`
-              : `PINPOINT • RD ${roundNumber}/${totalRounds}`}
-          </Text>
-        </View>
-        <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-          <Text style={styles.closeButtonText}>CLOSE</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* 2. Camera Viewfinder Area with Ghost Overlay */}
-      <View style={styles.viewfinderFrame}>
-        {/* Live Camera View with Simulated Fallback */}
-        {permission?.granted ? (
-          <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" />
-        ) : (
-          <View style={styles.cameraBackground}>
-            <View style={styles.reticleCrosshair}>
-              <View style={styles.reticleLineH} />
-              <View style={styles.reticleLineV} />
-              <View style={styles.reticleCenterDot} />
-            </View>
-            <TouchableOpacity
-              style={styles.permissionPromptBtn}
-              onPress={() => void requestPermission()}
-            >
-              <Text style={styles.permissionPromptText}>ENABLE LIVE CAMERA</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* Semi-transparent onion skin ghost image (hunt mode with verified photo only) */}
-        {mode === 'hunt' && hasRealGhostPhoto && (
-          <Image
-            source={{ uri: targetPhotoUrl }}
-            style={[styles.ghostImage, { opacity: ghostOpacity }]}
-            resizeMode="cover"
-          />
-        )}
-
-        {/* Framing corner brackets */}
-        <View style={[styles.cornerBracket, styles.bracketTL]} />
-        <View style={[styles.cornerBracket, styles.bracketTR]} />
-        <View style={[styles.cornerBracket, styles.bracketBL]} />
-        <View style={[styles.cornerBracket, styles.bracketBR]} />
-      </View>
-
-      {/* 3. Compass & Blend Bar */}
-      <View style={styles.telemetryBar}>
-        <View style={styles.telemetryItem}>
-          <Text style={styles.telemetryLabel}>DIRECTION</Text>
-          <Text style={styles.telemetryValue}>
-            {Math.round(currentHeadingDeg)}° {cardinal}
-          </Text>
-        </View>
-        <View style={styles.telemetryDivider} />
-        <View style={styles.telemetryItem}>
-          <Text style={styles.telemetryLabel}>GPS ACCURACY</Text>
-          <Text style={[styles.telemetryValue, gpsAccuracyM > 5 ? styles.accuracyAmber : styles.accuracyMint]}>
-            ±{gpsAccuracyM.toFixed(1)}m
-          </Text>
-        </View>
-        <View style={styles.telemetryDivider} />
-        <View style={styles.telemetryItem}>
-          <Text style={styles.telemetryLabel}>OVERLAY</Text>
-          <Text style={styles.telemetryValue}>{Math.round(ghostOpacity * 100)}%</Text>
-        </View>
-      </View>
-
-      {/* 4. Opacity Controls (hunt mode with verified photo only) */}
-      {mode === 'hunt' && hasRealGhostPhoto && (
-        <View style={styles.opacitySelectorRow}>
-          <Text style={styles.opacityTitle}>GHOST OVERLAY</Text>
-          <View style={styles.opacityButtonGroup}>
-            {[
-              { value: 0, label: 'OFF' },
-              { value: 0.5, label: '50%' },
-              { value: 0.75, label: '75%' },
-            ].map((opt) => (
-              <TouchableOpacity
-                key={opt.label}
-                style={[
-                  styles.opacityBtn,
-                  Math.abs(ghostOpacity - opt.value) < 0.05 && styles.opacityBtnActive,
-                ]}
-                onPress={() => setGhostOpacity(opt.value)}
-              >
-                <Text
-                  style={[
-                    styles.opacityBtnText,
-                    Math.abs(ghostOpacity - opt.value) < 0.05 && styles.opacityBtnTextActive,
-                  ]}
-                >
-                  {opt.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-      )}
-
-      {/* 5. Shutter Action Button */}
-      <View style={styles.shutterActionContainer}>
-        <TouchableOpacity
-          style={[styles.shutterButton, capturing && { opacity: 0.6 }]}
-          activeOpacity={0.8}
-          disabled={capturing}
-          onPress={async () => {
-            if (capturing) return;
-            setCapturing(true);
-            let photoUri: string | undefined;
-            try {
-              if (permission?.granted && cameraRef.current) {
-                const pic = await cameraRef.current.takePictureAsync({ quality: 0.7 });
-                photoUri = pic?.uri;
-              }
-            } catch {
-              // Non-blocking fallback to coordinate/heading latch
-            } finally {
-              setCapturing(false);
-              onSubmitShot(ghostOpacity, photoUri);
-            }
-          }}
-        >
-          <View style={styles.shutterInnerRing}>
-            <Text style={styles.shutterButtonText}>
-              {capturing
-                ? 'LATCHING...'
-                : mode === 'scout'
-                  ? 'LATCH SCOUT TARGET'
-                  : 'PINPOINT SHOT'}
+        {/* 1. Header Bar */}
+        <View style={styles.headerBar}>
+          <View style={styles.roundBadge}>
+            <Text style={styles.roundBadgeText}>
+              {mode === 'scout'
+                ? `SCOUT PHASE • RD ${roundNumber}/${totalRounds}`
+                : `PINPOINT • RD ${roundNumber}/${totalRounds}`}
             </Text>
           </View>
-        </TouchableOpacity>
+          <TouchableOpacity style={styles.closeButton} onPress={onClose}>
+            <Text style={styles.closeButtonText}>CLOSE</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* 2. Camera Viewfinder Area with Ghost Overlay */}
+        <View style={styles.viewfinderFrame}>
+          {/* Live Camera View with Simulated Fallback */}
+          {permission?.granted ? (
+            <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" />
+          ) : (
+            <View style={styles.cameraBackground}>
+              <View style={styles.reticleCrosshair}>
+                <View style={styles.reticleLineH} />
+                <View style={styles.reticleLineV} />
+                <View style={styles.reticleCenterDot} />
+              </View>
+              <TouchableOpacity
+                style={styles.permissionPromptBtn}
+                onPress={() => void requestPermission()}
+              >
+                <Text style={styles.permissionPromptText}>ENABLE LIVE CAMERA</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {/* Semi-transparent onion skin ghost image (hunt mode with verified photo only) */}
+          {mode === 'hunt' && hasRealGhostPhoto && (
+            <Image
+              source={{ uri: targetPhotoUrl }}
+              style={[styles.ghostImage, { opacity: ghostOpacity }]}
+              resizeMode="cover"
+            />
+          )}
+
+          {/* Framing corner brackets */}
+          <View style={[styles.cornerBracket, styles.bracketTL]} />
+          <View style={[styles.cornerBracket, styles.bracketTR]} />
+          <View style={[styles.cornerBracket, styles.bracketBL]} />
+          <View style={[styles.cornerBracket, styles.bracketBR]} />
+        </View>
+
+        {/* 3. Compass & Blend Bar */}
+        <View style={styles.telemetryBar}>
+          <View style={styles.telemetryItem}>
+            <Text style={styles.telemetryLabel}>DIRECTION</Text>
+            <Text style={styles.telemetryValue}>
+              {Math.round(currentHeadingDeg)}° {cardinal}
+            </Text>
+          </View>
+          <View style={styles.telemetryDivider} />
+          <View style={styles.telemetryItem}>
+            <Text style={styles.telemetryLabel}>GPS ACCURACY</Text>
+            <Text
+              style={[
+                styles.telemetryValue,
+                gpsAccuracyM > 5 ? styles.accuracyAmber : styles.accuracyMint,
+              ]}
+            >
+              ±{gpsAccuracyM.toFixed(1)}m
+            </Text>
+          </View>
+          <View style={styles.telemetryDivider} />
+          <View style={styles.telemetryItem}>
+            <Text style={styles.telemetryLabel}>OVERLAY</Text>
+            <Text style={styles.telemetryValue}>{Math.round(ghostOpacity * 100)}%</Text>
+          </View>
+        </View>
+
+        {/* 4. Opacity Controls (hunt mode with verified photo only) */}
+        {mode === 'hunt' && hasRealGhostPhoto && (
+          <View style={styles.opacitySelectorRow}>
+            <Text style={styles.opacityTitle}>GHOST OVERLAY</Text>
+            <View style={styles.opacityButtonGroup}>
+              {[
+                { value: 0, label: 'OFF' },
+                { value: 0.5, label: '50%' },
+                { value: 0.75, label: '75%' },
+              ].map((opt) => (
+                <TouchableOpacity
+                  key={opt.label}
+                  style={[
+                    styles.opacityBtn,
+                    Math.abs(ghostOpacity - opt.value) < 0.05 && styles.opacityBtnActive,
+                  ]}
+                  onPress={() => setGhostOpacity(opt.value)}
+                >
+                  <Text
+                    style={[
+                      styles.opacityBtnText,
+                      Math.abs(ghostOpacity - opt.value) < 0.05 && styles.opacityBtnTextActive,
+                    ]}
+                  >
+                    {opt.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* 5. Shutter Action Button */}
+        <View style={styles.shutterActionContainer}>
+          <TouchableOpacity
+            style={[styles.shutterButton, capturing && { opacity: 0.6 }]}
+            activeOpacity={0.8}
+            disabled={capturing}
+            onPress={async () => {
+              if (capturing) return;
+              setCapturing(true);
+              let photoUri: string | undefined;
+              try {
+                if (permission?.granted && cameraRef.current) {
+                  const pic = await cameraRef.current.takePictureAsync({ quality: 0.7 });
+                  photoUri = pic?.uri;
+                }
+              } catch {
+                // Non-blocking fallback to coordinate/heading latch
+              } finally {
+                setCapturing(false);
+                onSubmitShot(ghostOpacity, photoUri);
+              }
+            }}
+          >
+            <View style={styles.shutterInnerRing}>
+              <Text style={styles.shutterButtonText}>
+                {capturing
+                  ? 'LATCHING...'
+                  : mode === 'scout'
+                    ? 'LATCH SCOUT TARGET'
+                    : 'PINPOINT SHOT'}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        </View>
       </View>
-    </View>
     </Modal>
   );
 }

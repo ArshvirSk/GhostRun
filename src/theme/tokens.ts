@@ -285,7 +285,10 @@ export type ThemeTokens = {
 
 export function getThemeTokens(mode: 'light' | 'dark'): ThemeTokens {
   return {
-    colors: mode === 'light' ? (lightColors as unknown as ColorTokens) : (darkColors as unknown as ColorTokens),
+    colors:
+      mode === 'light'
+        ? (lightColors as unknown as ColorTokens)
+        : (darkColors as unknown as ColorTokens),
     spacing,
     radii,
     motion,

@@ -1,23 +1,12 @@
 import React from 'react';
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  Animated,
-} from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../theme/ThemeProvider';
 import { triggerHaptic } from '../motion/haptics';
 import { useSheetModalAnimation } from '../motion';
-import {
-  PatchNotesPayload,
-  LOCAL_PATCH_NOTES,
-} from '../lib/patchNotesCore';
+import { PatchNotesPayload, LOCAL_PATCH_NOTES } from '../lib/patchNotesCore';
 
 export const PATCH_NOTES_LAST_SEEN_KEY = '@ghostrun:patch_notes_last_seen_version';
 
@@ -87,12 +76,7 @@ export function WhatsNewModal({ visible, onClose, patchNotes }: WhatsNewModalPro
   };
 
   return (
-    <Modal
-      visible={mounted}
-      animationType="none"
-      transparent
-      onRequestClose={handleAcknowledge}
-    >
+    <Modal visible={mounted} animationType="none" transparent onRequestClose={handleAcknowledge}>
       <View style={styles.backdrop}>
         {/* Animated Dim Backdrop */}
         <Animated.View
@@ -155,7 +139,9 @@ export function WhatsNewModal({ visible, onClose, patchNotes }: WhatsNewModalPro
                   styles.radarIconBox,
                   {
                     borderColor: colors.primary,
-                    backgroundColor: isDark ? 'rgba(199, 243, 107, 0.08)' : 'rgba(199, 243, 107, 0.15)',
+                    backgroundColor: isDark
+                      ? 'rgba(199, 243, 107, 0.08)'
+                      : 'rgba(199, 243, 107, 0.15)',
                   },
                 ]}
               >

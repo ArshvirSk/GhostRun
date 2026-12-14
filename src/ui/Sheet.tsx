@@ -1,12 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Animated,
-  Modal,
-  Pressable,
-  StyleSheet,
-  View,
-  ViewStyle,
-} from 'react-native';
+import { Animated, Modal, Pressable, StyleSheet, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { motion } from '../theme/tokens';
@@ -22,14 +15,7 @@ export interface SheetProps {
   contentStyle?: ViewStyle;
 }
 
-export function Sheet({
-  visible,
-  title,
-  subtitle,
-  onClose,
-  children,
-  contentStyle,
-}: SheetProps) {
+export function Sheet({ visible, title, subtitle, onClose, children, contentStyle }: SheetProps) {
   const { colors, radii, spacing } = useTheme();
   const [slideAnim] = useState(() => new Animated.Value(300));
   const [fadeAnim] = useState(() => new Animated.Value(0));
@@ -73,12 +59,7 @@ export function Sheet({
   };
 
   return (
-    <Modal
-      animationType="none"
-      onRequestClose={handleClose}
-      transparent
-      visible={visible}
-    >
+    <Modal animationType="none" onRequestClose={handleClose} transparent visible={visible}>
       <View style={styles.overlay}>
         {/* Backdrop */}
         <Animated.View

@@ -4,7 +4,8 @@ export const shrinkingZoneModifier: ModeModule = {
   id: 'shrinking_zone',
   layer: 'modifier',
   name: 'Shrinking Zone',
-  tagline: 'Play area contracts progressively in the final third of the round, squeezing squads closer.',
+  tagline:
+    'Play area contracts progressively in the final third of the round, squeezing squads closer.',
   minPlayers: 2,
   idealPlayers: 'All player counts',
   difficulty: 2,
@@ -28,7 +29,15 @@ export const shrinkingZoneModifier: ModeModule = {
       ],
     },
   ],
-  compatibleWith: ['classic_chase', 'tag_hunt', 'jailbreak', 'assassin_ring', 'relay_heist', 'territory_pulse', 'ghost_duel'],
+  compatibleWith: [
+    'classic_chase',
+    'tag_hunt',
+    'jailbreak',
+    'assassin_ring',
+    'relay_heist',
+    'territory_pulse',
+    'ghost_duel',
+  ],
   rules: {
     summary:
       'The boundary stays at 100% until the final third of the round, then contracts through stage radii [100%, 70%, 45%].',

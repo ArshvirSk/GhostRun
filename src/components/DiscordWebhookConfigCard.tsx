@@ -1,21 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  StyleSheet,
-  TextInput,
-  Pressable,
-  ActivityIndicator,
-} from 'react-native';
+import { View, StyleSheet, TextInput, Pressable, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../ui/Text';
 import { Card } from '../ui/Card';
 import { triggerHaptic } from '../motion/haptics';
-import {
-  validateDiscordWebhookUrl,
-  testDiscordWebhookTransmission,
-} from '../lib/discord';
+import { validateDiscordWebhookUrl, testDiscordWebhookTransmission } from '../lib/discord';
 
 export const DISCORD_WEBHOOK_STORAGE_KEY = '@ghostrun:discord_webhook_url';
 
@@ -31,7 +22,9 @@ export function DiscordWebhookConfigCard({
   const { colors, isDark } = useTheme();
   const [webhookUrl, setWebhookUrl] = useState('');
   const [testing, setTesting] = useState(false);
-  const [testResult, setTestResult] = useState<{ success?: boolean; message?: string } | null>(null);
+  const [testResult, setTestResult] = useState<{ success?: boolean; message?: string } | null>(
+    null,
+  );
 
   useEffect(() => {
     async function loadSavedWebhook() {
@@ -121,7 +114,8 @@ export function DiscordWebhookConfigCard({
           styles.inputContainer,
           {
             backgroundColor: isDark ? colors.surfaceElevated : colors.surface,
-            borderColor: webhookUrl.length > 0 ? (isValid ? colors.primary : colors.danger) : colors.border,
+            borderColor:
+              webhookUrl.length > 0 ? (isValid ? colors.primary : colors.danger) : colors.border,
           },
         ]}
       >

@@ -1,6 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   Animated,
   Dimensions,
   Image,
@@ -14,7 +13,6 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../ui/Text';
 import { Button } from '../ui/Button';
@@ -29,7 +27,7 @@ import {
   generateStoryShareText,
 } from '../lib/storyCardCore';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 // Strict 9:16 ratio dimensions
 const TARGET_ASPECT = 9 / 16; // 0.5625
@@ -73,7 +71,6 @@ export function StoryCardExportModal({
   displayName = 'OPERATIVE',
 }: StoryCardExportModalProps) {
   const { colors, radii, spacing } = useTheme();
-  const insets = useSafeAreaInsets();
   const cardRef = useRef<any>(null);
   const [sharing, setSharing] = useState(false);
   const { mounted, fadeAnim, scaleAnim, handleClose } = useDialogModalAnimation(visible, onClose);
@@ -90,7 +87,16 @@ export function StoryCardExportModal({
       capturesCount,
       isPatientZero,
     });
-  }, [modeName, role, outcome, durationSeconds, distanceMeters, opponentCount, capturesCount, isPatientZero]);
+  }, [
+    modeName,
+    role,
+    outcome,
+    durationSeconds,
+    distanceMeters,
+    opponentCount,
+    capturesCount,
+    isPatientZero,
+  ]);
 
   // Formatted metric triad
   const metrics = useMemo(() => {
@@ -222,7 +228,7 @@ export function StoryCardExportModal({
             backgroundColor: glory.badgeColor === '#EF4444' ? colors.danger : colors.accent,
             transform: [{ rotate: `${angleDeg}deg` }],
           }}
-        />
+        />,
       );
     }
 
@@ -424,7 +430,8 @@ export function StoryCardExportModal({
                           {
                             left: routeData.endPoint.x - 5,
                             top: routeData.endPoint.y - 5,
-                            backgroundColor: glory.badgeColor === '#EF4444' ? colors.danger : colors.accent,
+                            backgroundColor:
+                              glory.badgeColor === '#EF4444' ? colors.danger : colors.accent,
                             borderColor: '#FFFFFF',
                           },
                         ]}
@@ -436,7 +443,12 @@ export function StoryCardExportModal({
                       <Ionicons color={colors.primary} name="shield-checkmark" size={10} />
                       <Text
                         variant="caption"
-                        style={{ color: colors.primary, fontSize: 8, marginLeft: 4, fontWeight: '700' }}
+                        style={{
+                          color: colors.primary,
+                          fontSize: 8,
+                          marginLeft: 4,
+                          fontWeight: '700',
+                        }}
                       >
                         START & END TRIMMED (150M)
                       </Text>
@@ -460,7 +472,12 @@ export function StoryCardExportModal({
                     </Text>
                     <Text
                       variant="caption"
-                      style={{ color: colors.textMuted, fontSize: 8, marginTop: 2, textAlign: 'center' }}
+                      style={{
+                        color: colors.textMuted,
+                        fontSize: 8,
+                        marginTop: 2,
+                        textAlign: 'center',
+                      }}
                     >
                       Start & end points hidden for privacy
                     </Text>
@@ -476,7 +493,12 @@ export function StoryCardExportModal({
                   </Text>
                   <Text
                     variant="caption"
-                    style={{ color: colors.textLight, fontWeight: '800', fontSize: 13, marginTop: 1 }}
+                    style={{
+                      color: colors.textLight,
+                      fontWeight: '800',
+                      fontSize: 13,
+                      marginTop: 1,
+                    }}
                   >
                     {metrics.distanceFormatted}
                   </Text>
@@ -490,7 +512,12 @@ export function StoryCardExportModal({
                   </Text>
                   <Text
                     variant="caption"
-                    style={{ color: colors.textLight, fontWeight: '800', fontSize: 13, marginTop: 1 }}
+                    style={{
+                      color: colors.textLight,
+                      fontWeight: '800',
+                      fontSize: 13,
+                      marginTop: 1,
+                    }}
                   >
                     {metrics.durationFormatted}
                   </Text>

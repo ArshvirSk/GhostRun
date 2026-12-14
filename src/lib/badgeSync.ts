@@ -22,7 +22,7 @@ export interface MatchSummaryFlags {
  */
 export async function fetchEarnedBadgesForUser(
   userId: string,
-  flags: MatchSummaryFlags = {}
+  flags: MatchSummaryFlags = {},
 ): Promise<EarnedBadgesSnapshot> {
   const earned = new Set<string>();
   const records: Record<string, BadgeRecord> = {};
@@ -48,7 +48,7 @@ export async function fetchEarnedBadgesForUser(
       .select('badge_id, earned_at')
       .eq('user_id', userId);
     if (Array.isArray(data)) {
-      for (const row of data as Array<{ badge_id?: string; earned_at?: string }>) {
+      for (const row of data as { badge_id?: string; earned_at?: string }[]) {
         if (row?.badge_id) {
           earned.add(row.badge_id);
           records[row.badge_id] = { earnedAt: row.earned_at };
@@ -70,7 +70,7 @@ export function subscribeToUserBadgeUpdates(
   callbacks: {
     onOptimisticUpsert?: (badgeId: string, earnedAt?: string) => void;
     onSyncNeeded: () => void;
-  }
+  },
 ): () => void {
   if (!supabase || !userId) return () => {};
 
@@ -92,7 +92,7 @@ export function subscribeToUserBadgeUpdates(
           }
         }
         callbacks.onSyncNeeded();
-      }
+      },
     )
     .subscribe();
 

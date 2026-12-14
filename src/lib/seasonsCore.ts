@@ -33,7 +33,7 @@ export interface SeasonCountdown {
  */
 export function calculateSeasonCountdown(
   endsAt: Date | string,
-  now: Date = new Date()
+  now: Date = new Date(),
 ): SeasonCountdown {
   const endDate = typeof endsAt === 'string' ? new Date(endsAt) : endsAt;
   const diffMs = endDate.getTime() - now.getTime();
@@ -75,7 +75,7 @@ export function calculateSeasonCountdown(
  */
 export function filterActiveBanners(
   banners: AnnouncementBanner[],
-  now: Date = new Date()
+  now: Date = new Date(),
 ): AnnouncementBanner[] {
   const nowMs = now.getTime();
   return banners.filter((b) => {

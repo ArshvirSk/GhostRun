@@ -119,7 +119,11 @@ export function buildMatchRecapDiscordPayload(params: {
   const timeStr = `${durationMin}m ${durationSec}s`;
 
   const fields: DiscordEmbedField[] = [
-    { name: 'Outcome', value: isRunnerWin ? 'RUNNER EVASION VICTORY' : 'HUNTER INTERCEPTION VICTORY', inline: true },
+    {
+      name: 'Outcome',
+      value: isRunnerWin ? 'RUNNER EVASION VICTORY' : 'HUNTER INTERCEPTION VICTORY',
+      inline: true,
+    },
     { name: 'Duration', value: timeStr, inline: true },
   ];
 

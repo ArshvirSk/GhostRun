@@ -49,7 +49,7 @@ export async function shareCapturedCard(options: {
 
 export async function saveCapturedCardPng(
   cardRef: RefObject<any>,
-  filename: string
+  filename: string,
 ): Promise<boolean> {
   try {
     const imgUri = await captureCardPng(cardRef);

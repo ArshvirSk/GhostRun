@@ -28,7 +28,7 @@ export function createInitialOutbreakState(
   gameId: string,
   playerIds: string[],
   designatedPatientZeroId?: string,
-  presetConfig: OutbreakPresetConfig = OUTBREAK_PRESETS.standard
+  presetConfig: OutbreakPresetConfig = OUTBREAK_PRESETS.standard,
 ): OutbreakGameState {
   if (playerIds.length === 0) {
     throw new Error('Outbreak Horde requires at least 1 operative.');
@@ -80,9 +80,13 @@ export function createInitialOutbreakState(
  */
 export function computeBioDecayMultiplier(
   rangedHealth: boolean,
-  distanceToNearestSafeM?: number
+  distanceToNearestSafeM?: number,
 ): number {
-  if (!rangedHealth || distanceToNearestSafeM === undefined || !Number.isFinite(distanceToNearestSafeM)) {
+  if (
+    !rangedHealth ||
+    distanceToNearestSafeM === undefined ||
+    !Number.isFinite(distanceToNearestSafeM)
+  ) {
     return 1.0;
   }
   if (distanceToNearestSafeM > 120) return 1.5;
@@ -99,7 +103,7 @@ export function tickBioHealth(
   deltaS: number,
   nowMs: number = Date.now(),
   preset: OutbreakPresetConfig = OUTBREAK_PRESETS.standard,
-  options?: { rangedHealth?: boolean; distanceToNearestSafeM?: number }
+  options?: { rangedHealth?: boolean; distanceToNearestSafeM?: number },
 ): {
   updatedPlayer: OutbreakPlayerState;
   didConvert: boolean;
@@ -128,11 +132,11 @@ export function tickBioHealth(
   // Biological health decay (optionally scaled by proximity to nearest antidote)
   const decayMultiplier = computeBioDecayMultiplier(
     Boolean(options?.rangedHealth ?? preset.rangedHealth),
-    options?.distanceToNearestSafeM
+    options?.distanceToNearestSafeM,
   );
   const newHealth = Math.max(
     0,
-    player.bioHealthSeconds - preset.decayRateHpPerS * decayMultiplier * deltaS
+    player.bioHealthSeconds - preset.decayRateHpPerS * decayMultiplier * deltaS,
   );
 
   // Terminal infection trigger at 0 HP
@@ -175,7 +179,7 @@ export function tickBioHealth(
 export function activateAbility(
   player: OutbreakPlayerState,
   abilityType: AbilityType,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): {
   success: boolean;
   updatedPlayer: OutbreakPlayerState;
@@ -244,7 +248,7 @@ export function attemptInfectionTag(
   runner: OutbreakPlayerState,
   zombieCoord: LatLng,
   runnerCoord: LatLng,
-  baseTagRadiusM: number = 12
+  baseTagRadiusM: number = 12,
 ): {
   success: boolean;
   updatedZombie: OutbreakPlayerState;
@@ -313,9 +317,7 @@ export function attemptInfectionTag(
 /**
  * Checks match completion status.
  */
-export function evaluateMatchStatus(
-  gameState: OutbreakGameState
-): {
+export function evaluateMatchStatus(gameState: OutbreakGameState): {
   isGameOver: boolean;
   winner?: 'zombies' | 'survivors';
   survivorsRemaining: number;
@@ -352,7 +354,7 @@ export function evaluateMatchStatus(
 export function resolveZombieLotterySelection(
   eligiblePlayerIds: string[],
   volunteerPlayerIds: string[],
-  randomFn: () => number = Math.random
+  randomFn: () => number = Math.random,
 ): string | null {
   if (eligiblePlayerIds.length === 0) return null;
   const eligibleSet = new Set(eligiblePlayerIds);
@@ -367,7 +369,7 @@ export function resolveZombieLotterySelection(
  */
 export function awardCoinPickup(
   player: OutbreakPlayerState,
-  amount: number = 50
+  amount: number = 50,
 ): OutbreakPlayerState {
   const safeAdd = Math.max(0, Math.round(amount));
   return {
@@ -382,7 +384,7 @@ export function awardCoinPickup(
 export function activateCoinPowerup(
   player: OutbreakPlayerState,
   powerupId: CoinPowerupId,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): {
   success: boolean;
   updatedPlayer: OutbreakPlayerState;

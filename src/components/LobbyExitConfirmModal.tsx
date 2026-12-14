@@ -26,9 +26,7 @@ export function LobbyExitConfirmModal({
   });
 
   const title = isHost ? 'Cancel Game?' : 'Leave Game?';
-  const description = isHost
-    ? 'Ends lobby for all players.'
-    : 'Your spot opens for others.';
+  const description = isHost ? 'Ends lobby for all players.' : 'Your spot opens for others.';
   const confirmText = isHost ? 'Cancel Game' : 'Leave Game';
   const cancelText = isHost ? 'Keep Lobby' : 'Stay';
 
@@ -86,13 +84,14 @@ export function LobbyExitConfirmModal({
                 triggerHaptic('buttonTap');
                 onConfirm();
               }}
-              style={[
-                styles.confirmBtn,
-                { backgroundColor: '#EF4444' },
-                busy && { opacity: 0.6 },
-              ]}
+              style={[styles.confirmBtn, { backgroundColor: '#EF4444' }, busy && { opacity: 0.6 }]}
             >
-              <Ionicons name={isHost ? 'trash-outline' : 'log-out-outline'} size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
+              <Ionicons
+                name={isHost ? 'trash-outline' : 'log-out-outline'}
+                size={16}
+                color="#FFFFFF"
+                style={{ marginRight: 6 }}
+              />
               <Text style={styles.confirmBtnText}>{confirmText}</Text>
             </Pressable>
 

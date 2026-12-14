@@ -25,7 +25,11 @@ const EPHEMERAL_EVENT_TYPES = new Set([
   'player_ready',
 ]);
 
-function getEventIcon(type: string): { icon: string; library: 'ionic' | 'material'; color: string } {
+function getEventIcon(type: string): {
+  icon: string;
+  library: 'ionic' | 'material';
+  color: string;
+} {
   switch (type) {
     case 'tag':
     case 'attempt_tag':

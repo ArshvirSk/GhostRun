@@ -6,9 +6,7 @@ import { GeoJSONSource, Layer } from '../../lib/map';
 import type { PointCollection } from '../../lib/geo';
 import type { HudWidget, HudWidgetProps } from '../types';
 
-export const OperatorMarkersLayer = memo(function OperatorMarkersLayer({
-  state,
-}: HudWidgetProps) {
+export const OperatorMarkersLayer = memo(function OperatorMarkersLayer({ state }: HudWidgetProps) {
   const rawMarkers = state.operator?.markers;
 
   const markersData = useMemo<PointCollection | null>(() => {
@@ -65,7 +63,9 @@ export const OperatorScanButton = memo(function OperatorScanButton({
 
   const handleScan = async () => {
     setScanning(true);
-    const targetCenter = isRunner ? undefined : { lat: state.game.area.latitude, lng: state.game.area.longitude };
+    const targetCenter = isRunner
+      ? undefined
+      : { lat: state.game.area.latitude, lng: state.game.area.longitude };
     await actions.operatorScan(targetCenter);
     setScanning(false);
   };

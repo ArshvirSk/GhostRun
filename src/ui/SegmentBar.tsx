@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View, ViewStyle } from 'react-native';
+import { Animated, Pressable, StyleSheet, View, ViewStyle, useAnimatedValue } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
 import { triggerHaptic } from '../motion/haptics';
@@ -31,11 +31,11 @@ export function SegmentBar({
   const currentSelected = activeId ?? selectedId ?? items[0]?.id;
 
   const [containerWidth, setContainerWidth] = useState(0);
-  const slideAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useAnimatedValue(0);
 
   const selectedIndex = Math.max(
     0,
-    items.findIndex((item) => item.id === currentSelected)
+    items.findIndex((item) => item.id === currentSelected),
   );
 
   const paddingInset = 3;

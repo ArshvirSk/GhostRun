@@ -718,17 +718,13 @@ export function ModifierPanel({
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Shrinking zone</Text>
           <Text style={styles.cardHint}>
-            Stage {zone.zone_stage ?? 1}/{zone.zone_stage_count ?? 3} ·{' '}
-            {Math.round(zone.radius_m)}m radius
+            Stage {zone.zone_stage ?? 1}/{zone.zone_stage_count ?? 3} · {Math.round(zone.radius_m)}m
+            radius
           </Text>
         </View>
       )}
 
-      {burnMark && (
-        <Text style={styles.effectText}>
-          Ping marker active · 10 s window
-        </Text>
-      )}
+      {burnMark && <Text style={styles.effectText}>Ping marker active · 10 s window</Text>}
 
       {message !== '' && (
         <Text

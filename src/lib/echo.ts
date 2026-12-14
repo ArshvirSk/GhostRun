@@ -59,9 +59,7 @@ export async function refreshSeasonScoresOnServer(
   }
 }
 
-export async function getPlayerEchoProfile(
-  userId?: string,
-): Promise<PlayerEchoProfile | null> {
+export async function getPlayerEchoProfile(userId?: string): Promise<PlayerEchoProfile | null> {
   if (!supabase) {
     return {
       season: '2026-11',

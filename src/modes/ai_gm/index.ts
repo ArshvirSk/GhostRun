@@ -37,7 +37,15 @@ export const aiGmModifier: ModeModule = {
       description: 'Minimum duration between consecutive Game Master interventions.',
     },
   ],
-  compatibleWith: ['classic_chase', 'tag_hunt', 'jailbreak', 'assassin_ring', 'relay_heist', 'territory_pulse', 'ghost_duel'],
+  compatibleWith: [
+    'classic_chase',
+    'tag_hunt',
+    'jailbreak',
+    'assassin_ring',
+    'relay_heist',
+    'territory_pulse',
+    'ghost_duel',
+  ],
   rules: {
     summary:
       'The automated Game Master analyzes public game pace and triggers 5 event types: Supply Drop, Double Ping, Radar Fog, Directional Rumour, and Perimeter Contraction.',

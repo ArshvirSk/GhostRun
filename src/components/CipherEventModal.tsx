@@ -1,13 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  Animated,
-} from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
@@ -55,12 +47,7 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
   };
 
   return (
-    <Modal
-      visible={mounted}
-      animationType="none"
-      transparent
-      onRequestClose={handleClose}
-    >
+    <Modal visible={mounted} animationType="none" transparent onRequestClose={handleClose}>
       <View style={styles.backdrop}>
         {/* Smooth Fading Backdrop */}
         <Animated.View
@@ -122,9 +109,7 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
           >
             {/* Title & Event Briefing */}
             <View style={styles.heroSection}>
-              <Text style={[styles.heroTitle, { color: colors.text }]}>
-                Gold Radar Event
-              </Text>
+              <Text style={[styles.heroTitle, { color: colors.text }]}>Gold Radar Event</Text>
               <Text style={[styles.heroSubtitle, { color: colors.textMuted }]}>
                 Free Season 1 pass · 14-day window.
               </Text>
@@ -147,7 +132,10 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
 
                 <View style={styles.operativeDetails}>
                   <View style={styles.codenameRow}>
-                    <Text style={[styles.dossierCodename, { color: colors.text }]} numberOfLines={1}>
+                    <Text
+                      style={[styles.dossierCodename, { color: colors.text }]}
+                      numberOfLines={1}
+                    >
                       @{displayName.toUpperCase()}
                     </Text>
                     <View
@@ -185,7 +173,9 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                   <View style={styles.radarWavesContainer}>
                     <View style={[styles.radarCircleOuter, { borderColor: TACTICAL_GOLD.glow }]} />
                     <View style={[styles.radarCircleMid, { borderColor: TACTICAL_GOLD.primary }]} />
-                    <View style={[styles.radarCenterBlip, { backgroundColor: TACTICAL_GOLD.glow }]} />
+                    <View
+                      style={[styles.radarCenterBlip, { backgroundColor: TACTICAL_GOLD.glow }]}
+                    />
                   </View>
 
                   <View style={styles.radarDetailsCol}>
@@ -202,9 +192,7 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
 
             {/* Perks */}
             <View style={styles.perksContainer}>
-              <Text style={[styles.perksHeader, { color: colors.textMuted }]}>
-                INCLUDED PERKS
-              </Text>
+              <Text style={[styles.perksHeader, { color: colors.textMuted }]}>INCLUDED PERKS</Text>
 
               {/* Perk 1 */}
               <View style={styles.perkCard}>
@@ -220,9 +208,7 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                   <Ionicons name="radio-outline" size={18} color={TACTICAL_GOLD.primary} />
                 </View>
                 <View style={styles.perkTextCol}>
-                  <Text style={[styles.perkTitle, { color: colors.text }]}>
-                    Gold Ping Pulse
-                  </Text>
+                  <Text style={[styles.perkTitle, { color: colors.text }]}>Gold Ping Pulse</Text>
                   <Text style={[styles.perkDescription, { color: colors.textMuted }]}>
                     Custom map ring
                   </Text>
@@ -243,9 +229,7 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                   <Ionicons name="hardware-chip-outline" size={18} color={TACTICAL_GOLD.primary} />
                 </View>
                 <View style={styles.perkTextCol}>
-                  <Text style={[styles.perkTitle, { color: colors.text }]}>
-                    Bonus Modifiers
-                  </Text>
+                  <Text style={[styles.perkTitle, { color: colors.text }]}>Bonus Modifiers</Text>
                   <Text style={[styles.perkDescription, { color: colors.textMuted }]}>
                     Sprint, EMP &amp; Decoys
                   </Text>
@@ -266,9 +250,7 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                   <Ionicons name="globe-outline" size={18} color={TACTICAL_GOLD.primary} />
                 </View>
                 <View style={styles.perkTextCol}>
-                  <Text style={[styles.perkTitle, { color: colors.text }]}>
-                    20-Player Lobbies
-                  </Text>
+                  <Text style={[styles.perkTitle, { color: colors.text }]}>20-Player Lobbies</Text>
                   <Text style={[styles.perkDescription, { color: colors.textMuted }]}>
                     Custom play areas
                   </Text>
@@ -288,7 +270,12 @@ export function CipherEventModal({ visible, onClose }: CipherEventModalProps) {
                     },
                   ]}
                 >
-                  <Ionicons name="checkmark-circle" size={18} color={TACTICAL_GOLD.primary} style={{ marginRight: 6 }} />
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={18}
+                    color={TACTICAL_GOLD.primary}
+                    style={{ marginRight: 6 }}
+                  />
                   <Text style={[styles.activatedButtonText, { color: TACTICAL_GOLD.primary }]}>
                     FOUNDING PASS ACTIVE
                   </Text>

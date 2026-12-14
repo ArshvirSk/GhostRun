@@ -16,7 +16,7 @@ export { formatDistanceAway, formatLobbyAge } from './publicDiscoveryCore';
 export async function fetchNearbyPublicGames(
   lat: number,
   lng: number,
-  radiusM: number = 5000
+  radiusM: number = 5000,
 ): Promise<{ games: NearbyPublicGame[]; error: string | null }> {
   if (!supabase) {
     return { games: [], error: 'Supabase is not configured.' };
@@ -40,7 +40,7 @@ export async function fetchNearbyPublicGames(
  */
 export async function setGameVisibilityOnServer(
   gameId: string,
-  isPublic: boolean
+  isPublic: boolean,
 ): Promise<{ isPublic: boolean; error: string | null }> {
   if (!supabase) {
     return { isPublic: false, error: 'Supabase is not configured.' };
@@ -63,7 +63,7 @@ export async function setGameVisibilityOnServer(
  */
 export async function toggleCoHostOnServer(
   gameId: string,
-  targetUserId: string
+  targetUserId: string,
 ): Promise<{ coHostIds: string[] | null; error: string | null }> {
   if (!supabase) {
     return { coHostIds: null, error: 'Supabase is not configured.' };
@@ -108,7 +108,7 @@ export async function saveArenaToServer(
   name: string,
   lat: number,
   lng: number,
-  radiusM: number
+  radiusM: number,
 ): Promise<{ arena: SavedArena | null; error: string | null }> {
   if (!supabase) {
     return { arena: null, error: 'Supabase is not configured.' };
@@ -138,7 +138,7 @@ export async function saveArenaToServer(
  * Deletes one saved arena owned by the signed-in user.
  */
 export async function deleteSavedArenaFromServer(
-  arenaId: string
+  arenaId: string,
 ): Promise<{ ok: boolean; error: string | null }> {
   if (!supabase) {
     return { ok: false, error: 'Supabase is not configured.' };

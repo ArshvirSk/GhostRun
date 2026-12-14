@@ -66,7 +66,7 @@ export function getBoundaryPenaltySpec(penalty: BoundaryPenalty): BoundaryPenalt
 export function calculateExcursionDistanceM(
   distanceFromCenterM: number,
   areaRadiusM: number,
-  bufferM: number = DRIFT_BUFFER_METERS
+  bufferM: number = DRIFT_BUFFER_METERS,
 ): number {
   const allowedEnvelope = areaRadiusM + bufferM;
   return Math.max(0, Math.round(distanceFromCenterM - allowedEnvelope));
@@ -78,7 +78,7 @@ export function calculateExcursionDistanceM(
 export function isApproachingPerimeter(
   distanceFromCenterM: number,
   areaRadiusM: number,
-  marginM: number = 15
+  marginM: number = 15,
 ): boolean {
   return (
     distanceFromCenterM >= areaRadiusM - marginM &&

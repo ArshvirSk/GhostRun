@@ -44,7 +44,7 @@ export function normalizePathToViewport(
   path: (LngLat | { lng: number; lat: number })[],
   width: number = 400,
   height: number = 400,
-  padding: number = 30
+  padding: number = 30,
 ): RelativePoint[] {
   if (path.length === 0) return [];
 
@@ -88,7 +88,7 @@ export function buildReplayFrames(
   durationSeconds: number,
   shareTrailConsent: boolean,
   frameCount: number = 20,
-  viewport: { width: number; height: number } = { width: 400, height: 400 }
+  viewport: { width: number; height: number } = { width: 400, height: 400 },
 ): ReplayExportResult {
   // 1. Consent C3 check
   if (!shareTrailConsent) {

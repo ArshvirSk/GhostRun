@@ -1,7 +1,12 @@
 export type TrackingHealthState = 'healthy' | 'warning' | 'degraded' | 'unknown';
 
 export interface DiagnosticCheckItem {
-  id: 'foreground_location' | 'background_location' | 'location_services' | 'gps_accuracy' | 'notifications';
+  id:
+    | 'foreground_location'
+    | 'background_location'
+    | 'location_services'
+    | 'gps_accuracy'
+    | 'notifications';
   label: string;
   status: 'pass' | 'warn' | 'fail';
   detail: string;

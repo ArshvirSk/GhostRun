@@ -159,7 +159,10 @@ export function RoleBriefingCard({
             <Text variant="mono" style={{ color: colors.primary, marginRight: spacing.xs }}>
               0{idx + 1}.
             </Text>
-            <Text variant="body" style={{ color: colors.textMuted, flex: 1, fontSize: 13, lineHeight: 18 }}>
+            <Text
+              variant="body"
+              style={{ color: colors.textMuted, flex: 1, fontSize: 13, lineHeight: 18 }}
+            >
               {duty}
             </Text>
           </View>
@@ -167,7 +170,12 @@ export function RoleBriefingCard({
       </View>
 
       {isHighComplexity && (
-        <View style={[styles.ackContainer, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}>
+        <View
+          style={[
+            styles.ackContainer,
+            { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
+          ]}
+        >
           <View style={styles.ackTextWrap}>
             <Text variant="label" style={{ color: colors.warning }}>
               MANDATORY BRIEFING ACKNOWLEDGEMENT

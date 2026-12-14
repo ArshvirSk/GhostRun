@@ -1,7 +1,6 @@
 import React, { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '../../theme/ThemeProvider';
 import type { HudWidgetProps } from '../types';
 
 interface HunterLayoutProps extends HudWidgetProps {
@@ -19,7 +18,6 @@ export const HunterLayout = memo(function HunterLayout({
   overlayWidgets,
   sheetWidgets,
 }: HunterLayoutProps) {
-  const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
 
   // Enforce max 3 actions in hunter bar

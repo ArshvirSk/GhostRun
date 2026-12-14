@@ -45,10 +45,7 @@ export interface HeadToHeadStats {
  */
 export const PRIVACY_DELAY_MINUTES = 60;
 
-export function isRoundEligibleForBoard(
-  endedAt: string,
-  nowMs: number = Date.now(),
-): boolean {
+export function isRoundEligibleForBoard(endedAt: string, nowMs: number = Date.now()): boolean {
   const delayMs = PRIVACY_DELAY_MINUTES * 60 * 1000;
   const matchEndTime = new Date(endedAt).getTime();
   return nowMs - matchEndTime >= delayMs;
@@ -75,7 +72,8 @@ export function getBoardEmptyStateMessage(friendCount: number): {
   }
   return {
     title: 'No Counted Rounds Yet',
-    subtitle: 'Rounds appear here 60 minutes after match conclusion once at least 3 rounds are played.',
+    subtitle:
+      'Rounds appear here 60 minutes after match conclusion once at least 3 rounds are played.',
   };
 }
 

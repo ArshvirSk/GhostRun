@@ -17,9 +17,7 @@ function formatMiniClock(sec: number) {
 /**
  * Top HUD Dock displaying current Pinpoint Round, Clue Unlock Level, Next Clue Countdown, and Score Multiplier.
  */
-export const PinpointTopWidget = memo(function PinpointTopWidget({
-  state,
-}: HudWidgetProps) {
+export const PinpointTopWidget = memo(function PinpointTopWidget({ state }: HudWidgetProps) {
   const pp = (state as any).pinpoint || (state as any).game?.pinpoint;
   if (!pp) return null;
 
@@ -27,10 +25,10 @@ export const PinpointTopWidget = memo(function PinpointTopWidget({
   const totalRounds = pp.total_rounds ?? 3;
   const phaseMode: 'scouting' | 'active' = pp.phase_mode === 'scouting' ? 'scouting' : 'active';
   const clueLevel = pp.clues_unlocked ?? 0;
-  const sector = pp.sector_quadrant as ('NW' | 'NE' | 'SW' | 'SE' | null) ?? null;
-  const bearing = pp.bearing_to_target_deg as number | null ?? null;
-  const nextClueInSec = pp.next_clue_in_s as number | null ?? null;
-  const nextClueLabel = pp.next_clue_label as string | null ?? null;
+  const sector = (pp.sector_quadrant as 'NW' | 'NE' | 'SW' | 'SE' | null) ?? null;
+  const bearing = (pp.bearing_to_target_deg as number | null) ?? null;
+  const nextClueInSec = (pp.next_clue_in_s as number | null) ?? null;
+  const nextClueLabel = (pp.next_clue_label as string | null) ?? null;
   const roundTitle = (pp.round_title as string | null) ?? `Landmark ${roundNum}`;
   const multiplier =
     clueLevel === 1 ? '0.9x' : clueLevel === 2 ? '0.8x' : clueLevel >= 3 ? '0.7x' : '1.0x';
@@ -44,9 +42,7 @@ export const PinpointTopWidget = memo(function PinpointTopWidget({
     clueHeadline = sector ? `CLUE 2: SECTOR ${sector}` : 'CLUE 2: SECTOR LOCK';
   } else if (clueLevel >= 3) {
     clueHeadline =
-      bearing !== null
-        ? `CLUE 3: AZIMUTH ${Math.round(bearing)} DEG`
-        : 'CLUE 3: AZIMUTH VECTOR';
+      bearing !== null ? `CLUE 3: AZIMUTH ${Math.round(bearing)} DEG` : 'CLUE 3: AZIMUTH VECTOR';
   }
 
   const subStatus =
@@ -110,9 +106,9 @@ export const PinpointTargetThumbnailWidget = memo(function PinpointTargetThumbna
   const clueLevel = pp.clues_unlocked ?? 0;
   const hasRealPhoto = Boolean(
     targetPhoto &&
-      (targetPhoto.startsWith('https://') ||
-        targetPhoto.startsWith('http://') ||
-        targetPhoto.startsWith('file://'))
+    (targetPhoto.startsWith('https://') ||
+      targetPhoto.startsWith('http://') ||
+      targetPhoto.startsWith('file://')),
   );
 
   const handleOpenViewfinder = () => {
@@ -162,8 +158,8 @@ export const PinpointTargetThumbnailWidget = memo(function PinpointTargetThumbna
           waitingForRival
             ? 'Waiting for rival team scout'
             : isScouting
-            ? 'Scout Landmark Camera'
-            : 'Open Pinpoint Camera Viewfinder'
+              ? 'Scout Landmark Camera'
+              : 'Open Pinpoint Camera Viewfinder'
         }
       >
         <Ionicons
@@ -181,8 +177,8 @@ export const PinpointTargetThumbnailWidget = memo(function PinpointTargetThumbna
           {waitingForRival
             ? 'WAITING FOR RIVAL...'
             : isScouting
-            ? 'SCOUT LANDMARK'
-            : 'ALIGN & CAPTURE'}
+              ? 'SCOUT LANDMARK'
+              : 'ALIGN & CAPTURE'}
         </Text>
       </TouchableOpacity>
 
@@ -224,13 +220,18 @@ export const PinpointTargetThumbnailWidget = memo(function PinpointTargetThumbna
               </View>
 
               {hasRealPhoto ? (
-                <Image source={{ uri: targetPhoto }} style={styles.previewImage} resizeMode="cover" />
+                <Image
+                  source={{ uri: targetPhoto }}
+                  style={styles.previewImage}
+                  resizeMode="cover"
+                />
               ) : (
                 <View style={styles.noPhotoPreview}>
                   <Ionicons name="compass-outline" size={44} color="#00F0FF" />
                   <Text style={styles.noPhotoPreviewTitle}>MAP LANDMARK</Text>
                   <Text style={styles.noPhotoPreviewSub}>
-                    No photo is available for {roundTitle}. Use your distance and direction clues to find this spot and take a photo.
+                    No photo is available for {roundTitle}. Use your distance and direction clues to
+                    find this spot and take a photo.
                   </Text>
                 </View>
               )}
@@ -289,16 +290,13 @@ export const PinpointSonarAuraOverlay = memo(function PinpointSonarAuraOverlay({
 /**
  * Progressive Hints 2 & 3 (T+1:30 & T+2:15): MapLibre Sector Quadrant highlight and Azimuth Vector line.
  */
-export const PinpointMapLayer = memo(function PinpointMapLayer({
-  state,
-  ownFix,
-}: HudWidgetProps) {
+export const PinpointMapLayer = memo(function PinpointMapLayer({ state, ownFix }: HudWidgetProps) {
   const pp = (state as any).pinpoint || (state as any).game?.pinpoint;
   const area = state.game?.area;
   if (!pp || !area) return null;
 
   const clueLevel = pp.clues_unlocked ?? 0;
-  const quadrant = pp.sector_quadrant as ('NW' | 'NE' | 'SW' | 'SE' | null) ?? null;
+  const quadrant = (pp.sector_quadrant as 'NW' | 'NE' | 'SW' | 'SE' | null) ?? null;
   const targetLat = pp.target_lat as number | undefined;
   const targetLng = pp.target_lng as number | undefined;
 

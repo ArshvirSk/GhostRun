@@ -1,7 +1,16 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { generateQrBmpDataUrl } from '../lib/qrCache';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Animated,
+  Image,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSheetModalAnimation } from '../motion';
 
@@ -102,7 +111,13 @@ export function RunnerQrCard({
   }, [token, visible]);
 
   return (
-    <Modal animationType="none" onRequestClose={handleClose} statusBarTranslucent transparent visible={mounted}>
+    <Modal
+      animationType="none"
+      onRequestClose={handleClose}
+      statusBarTranslucent
+      transparent
+      visible={mounted}
+    >
       <View style={styles.backdrop}>
         <Animated.View
           style={[
@@ -137,9 +152,7 @@ export function RunnerQrCard({
             </Pressable>
           </View>
 
-          <Text style={styles.instructions}>
-            Show hunter to confirm tag.
-          </Text>
+          <Text style={styles.instructions}>Show hunter to confirm tag.</Text>
 
           <View style={styles.qrContainer}>
             {loading ? (

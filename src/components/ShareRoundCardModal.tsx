@@ -1,13 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Modal,
-  View,
-  StyleSheet,
-  Pressable,
-  Share,
-  ScrollView,
-  Animated,
-} from 'react-native';
+import { Modal, View, StyleSheet, Pressable, Share, ScrollView, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../ui/Text';
@@ -15,11 +7,7 @@ import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { triggerHaptic } from '../motion/haptics';
 import { useDialogModalAnimation } from '../motion';
-import {
-  RoundCardMetrics,
-  formatRoundCardShareText,
-  trimTrailPrivacy,
-} from '../lib/roundCard';
+import { RoundCardMetrics, formatRoundCardShareText, trimTrailPrivacy } from '../lib/roundCard';
 import type { LngLat } from '../lib/geo';
 
 interface ShareRoundCardModalProps {
@@ -110,126 +98,148 @@ export function ShareRoundCardModal({
               </Pressable>
             </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingVertical: spacing.md }}>
-            {/* The Tactical Card Preview */}
-            <View
-              style={[
-                styles.cardPreview,
-                {
-                  backgroundColor: colors.surfaceElevated,
-                  borderColor: isVictorious ? colors.primary : colors.borderDark,
-                  borderRadius: radii.md,
-                },
-              ]}
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingVertical: spacing.md }}
             >
-              {/* Card Top Branding */}
-              <View style={styles.previewHeader}>
-                <Text variant="label" style={{ color: colors.primary, fontSize: 10, letterSpacing: 2 }}>
-                  GHOSTRUN // MATCH RECAP
-                </Text>
-                <Text variant="label" style={{ color: colors.textMuted, fontSize: 10 }}>
-                  {metrics.date}
-                </Text>
-              </View>
-
-              {/* Mode & Outcome */}
-              <View style={{ marginTop: spacing.sm, alignItems: 'center' }}>
-                <Text variant="headline" style={{ color: colors.text, fontWeight: '800' }}>
-                  {metrics.modeName.toUpperCase()}
-                </Text>
-                <View
-                  style={[
-                    styles.outcomePill,
-                    {
-                      backgroundColor: isVictorious ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)',
-                      borderColor: isVictorious ? colors.primary : colors.danger,
-                    },
-                  ]}
-                >
+              {/* The Tactical Card Preview */}
+              <View
+                style={[
+                  styles.cardPreview,
+                  {
+                    backgroundColor: colors.surfaceElevated,
+                    borderColor: isVictorious ? colors.primary : colors.borderDark,
+                    borderRadius: radii.md,
+                  },
+                ]}
+              >
+                {/* Card Top Branding */}
+                <View style={styles.previewHeader}>
                   <Text
                     variant="label"
-                    style={{
-                      color: isVictorious ? colors.primary : colors.danger,
-                      fontSize: 12,
-                      letterSpacing: 1,
-                    }}
+                    style={{ color: colors.primary, fontSize: 10, letterSpacing: 2 }}
                   >
-                    {metrics.outcome.toUpperCase()}
+                    GHOSTRUN // MATCH RECAP
+                  </Text>
+                  <Text variant="label" style={{ color: colors.textMuted, fontSize: 10 }}>
+                    {metrics.date}
+                  </Text>
+                </View>
+
+                {/* Mode & Outcome */}
+                <View style={{ marginTop: spacing.sm, alignItems: 'center' }}>
+                  <Text variant="headline" style={{ color: colors.text, fontWeight: '800' }}>
+                    {metrics.modeName.toUpperCase()}
+                  </Text>
+                  <View
+                    style={[
+                      styles.outcomePill,
+                      {
+                        backgroundColor: isVictorious
+                          ? 'rgba(16, 185, 129, 0.2)'
+                          : 'rgba(239, 68, 68, 0.2)',
+                        borderColor: isVictorious ? colors.primary : colors.danger,
+                      },
+                    ]}
+                  >
+                    <Text
+                      variant="label"
+                      style={{
+                        color: isVictorious ? colors.primary : colors.danger,
+                        fontSize: 12,
+                        letterSpacing: 1,
+                      }}
+                    >
+                      {metrics.outcome.toUpperCase()}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Stats Grid */}
+                <View style={[styles.statsRow, { marginTop: spacing.md }]}>
+                  <View style={styles.statBox}>
+                    <Text variant="caption" style={{ color: colors.textMuted, fontSize: 10 }}>
+                      DISTANCE
+                    </Text>
+                    <Text variant="title" style={{ color: colors.text, marginTop: 2 }}>
+                      {distKm}{' '}
+                      <Text variant="caption" style={{ color: colors.textMuted }}>
+                        km
+                      </Text>
+                    </Text>
+                  </View>
+                  <View style={styles.statBox}>
+                    <Text variant="caption" style={{ color: colors.textMuted, fontSize: 10 }}>
+                      DURATION
+                    </Text>
+                    <Text variant="title" style={{ color: colors.text, marginTop: 2 }}>
+                      {timeStr}
+                    </Text>
+                  </View>
+                  <View style={styles.statBox}>
+                    <Text variant="caption" style={{ color: colors.textMuted, fontSize: 10 }}>
+                      ROLE
+                    </Text>
+                    <Text variant="title" style={{ color: colors.text, marginTop: 2 }}>
+                      {metrics.role.toUpperCase()}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Privacy Route Status */}
+                <View
+                  style={[
+                    styles.privacyBadge,
+                    { backgroundColor: colors.surface, marginTop: spacing.md },
+                  ]}
+                >
+                  <Ionicons
+                    name={metrics.shareTrailConsent ? 'shield-checkmark' : 'lock-closed'}
+                    size={14}
+                    color={metrics.shareTrailConsent ? colors.primary : colors.accent}
+                  />
+                  <Text
+                    variant="caption"
+                    style={{ color: colors.textMuted, marginLeft: 6, fontSize: 11 }}
+                  >
+                    {metrics.shareTrailConsent
+                      ? trimmed.trimmedPath.length > 0
+                        ? 'Start & end trimmed (150m privacy)'
+                        : 'Route hidden (short trip)'
+                      : 'Private route hidden'}
                   </Text>
                 </View>
               </View>
 
-              {/* Stats Grid */}
-              <View style={[styles.statsRow, { marginTop: spacing.md }]}>
-                <View style={styles.statBox}>
-                  <Text variant="caption" style={{ color: colors.textMuted, fontSize: 10 }}>
-                    DISTANCE
-                  </Text>
-                  <Text variant="title" style={{ color: colors.text, marginTop: 2 }}>
-                    {distKm} <Text variant="caption" style={{ color: colors.textMuted }}>km</Text>
-                  </Text>
-                </View>
-                <View style={styles.statBox}>
-                  <Text variant="caption" style={{ color: colors.textMuted, fontSize: 10 }}>
-                    DURATION
-                  </Text>
-                  <Text variant="title" style={{ color: colors.text, marginTop: 2 }}>
-                    {timeStr}
-                  </Text>
-                </View>
-                <View style={styles.statBox}>
-                  <Text variant="caption" style={{ color: colors.textMuted, fontSize: 10 }}>
-                    ROLE
-                  </Text>
-                  <Text variant="title" style={{ color: colors.text, marginTop: 2 }}>
-                    {metrics.role.toUpperCase()}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Privacy Route Status */}
-              <View style={[styles.privacyBadge, { backgroundColor: colors.surface, marginTop: spacing.md }]}>
-                <Ionicons
-                  name={metrics.shareTrailConsent ? 'shield-checkmark' : 'lock-closed'}
-                  size={14}
-                  color={metrics.shareTrailConsent ? colors.primary : colors.accent}
-                />
-                <Text variant="caption" style={{ color: colors.textMuted, marginLeft: 6, fontSize: 11 }}>
-                  {metrics.shareTrailConsent
-                    ? trimmed.trimmedPath.length > 0
-                      ? 'Start & end trimmed (150m privacy)'
-                      : 'Route hidden (short trip)'
-                    : 'Private route hidden'}
+              {/* Privacy Warning */}
+              <View
+                style={[
+                  styles.warningBox,
+                  { backgroundColor: 'rgba(234, 179, 8, 0.1)', borderColor: colors.warning },
+                ]}
+              >
+                <Ionicons name="alert-circle-outline" size={18} color={colors.warning} />
+                <Text
+                  variant="caption"
+                  style={{ color: colors.warning, marginLeft: 8, flex: 1, fontSize: 11 }}
+                >
+                  Shared card shows match stats and outcome.
                 </Text>
               </View>
-            </View>
+            </ScrollView>
 
-            {/* Privacy Warning */}
-            <View style={[styles.warningBox, { backgroundColor: 'rgba(234, 179, 8, 0.1)', borderColor: colors.warning }]}>
-              <Ionicons name="alert-circle-outline" size={18} color={colors.warning} />
-              <Text variant="caption" style={{ color: colors.warning, marginLeft: 8, flex: 1, fontSize: 11 }}>
-                Shared card shows match stats and outcome.
-              </Text>
+            {/* Action Buttons */}
+            <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
+              <Button
+                title="Share Card via Sheet"
+                variant="primary"
+                size="lg"
+                loading={sharing}
+                onPress={() => void handleShare()}
+              />
+              <Button title="Done" variant="secondary" size="md" onPress={handleClose} />
             </View>
-          </ScrollView>
-
-          {/* Action Buttons */}
-          <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
-            <Button
-              title="Share Card via Sheet"
-              variant="primary"
-              size="lg"
-              loading={sharing}
-              onPress={() => void handleShare()}
-            />
-            <Button
-              title="Done"
-              variant="secondary"
-              size="md"
-              onPress={handleClose}
-            />
-          </View>
-        </Card>
+          </Card>
         </Animated.View>
       </View>
     </Modal>

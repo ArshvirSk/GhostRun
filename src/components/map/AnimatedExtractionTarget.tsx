@@ -1,5 +1,13 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Image, StyleSheet, View, ViewStyle } from 'react-native';
+import React, { useEffect } from 'react';
+import {
+  Animated,
+  Easing,
+  Image,
+  StyleSheet,
+  View,
+  ViewStyle,
+  useAnimatedValue,
+} from 'react-native';
 import { colors } from '../../theme/tokens';
 import { useReducedMotion } from '../../motion/reduced-motion';
 
@@ -20,8 +28,8 @@ export function AnimatedExtractionTarget({
   style,
 }: AnimatedExtractionTargetProps): React.JSX.Element {
   const reducedMotion = useReducedMotion();
-  const pulseAnim = useRef(new Animated.Value(0)).current;
-  const rotateAnim = useRef(new Animated.Value(0)).current;
+  const pulseAnim = useAnimatedValue(0);
+  const rotateAnim = useAnimatedValue(0);
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -41,7 +49,7 @@ export function AnimatedExtractionTarget({
           easing: Easing.inOut(Easing.quad),
           useNativeDriver: true,
         }),
-      ])
+      ]),
     );
 
     // 2. Slow rotation loop for radar beacon ticks
@@ -51,7 +59,7 @@ export function AnimatedExtractionTarget({
         duration: 12000,
         easing: Easing.linear,
         useNativeDriver: true,
-      })
+      }),
     );
 
     pulseLoop.start();

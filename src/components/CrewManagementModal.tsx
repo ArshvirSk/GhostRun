@@ -13,7 +13,6 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../ui/Text';
-import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { triggerHaptic } from '../motion/haptics';
 import { useDialogModalAnimation } from '../motion';
@@ -61,8 +60,11 @@ export function CrewManagementModal({ visible, onClose }: CrewManagementModalPro
 
   useEffect(() => {
     if (visible) {
-      setErrorMessage('');
-      void loadCrews();
+      const rafId = requestAnimationFrame(() => {
+        setErrorMessage('');
+        void loadCrews();
+      });
+      return () => cancelAnimationFrame(rafId);
     }
   }, [visible]);
 
@@ -111,26 +113,22 @@ export function CrewManagementModal({ visible, onClose }: CrewManagementModalPro
 
   async function handleLeave(crewId: string, crewName: string) {
     triggerHaptic('buttonTap');
-    Alert.alert(
-      'Leave Squad',
-      `Are you sure you want to leave ${crewName}?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Leave',
-          style: 'destructive',
-          onPress: async () => {
-            const res = await leaveCrewOnServer(crewId);
-            if (res.success) {
-              triggerHaptic('tagConfirmed');
-              void loadCrews();
-            } else {
-              Alert.alert('Error', res.error || 'Failed to leave squad');
-            }
-          },
+    Alert.alert('Leave Squad', `Are you sure you want to leave ${crewName}?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Leave',
+        style: 'destructive',
+        onPress: async () => {
+          const res = await leaveCrewOnServer(crewId);
+          if (res.success) {
+            triggerHaptic('tagConfirmed');
+            void loadCrews();
+          } else {
+            Alert.alert('Error', res.error || 'Failed to leave squad');
+          }
         },
-      ]
-    );
+      },
+    ]);
   }
 
   async function handleShare(crew: Crew) {
@@ -159,7 +157,11 @@ export function CrewManagementModal({ visible, onClose }: CrewManagementModalPro
           <View
             style={[
               styles.container,
-              { backgroundColor: colors.surface, borderRadius: radii.card, borderColor: colors.borderLight },
+              {
+                backgroundColor: colors.surface,
+                borderRadius: radii.card,
+                borderColor: colors.borderLight,
+              },
             ]}
           >
             {/* Header */}
@@ -176,278 +178,295 @@ export function CrewManagementModal({ visible, onClose }: CrewManagementModalPro
               </Pressable>
             </View>
 
-          {/* Sub-nav tabs */}
-          <View style={[styles.navBar, { borderBottomColor: colors.borderLight }]}>
-            <Pressable
-              onPress={() => {
-                setActiveTab('my_crews');
-                setErrorMessage('');
-              }}
-              style={[
-                styles.navTab,
-                activeTab === 'my_crews' && { borderBottomColor: colors.primary, borderBottomWidth: 2 },
-              ]}
-            >
-              <Text
-                variant="sub"
-                style={{
-                  fontWeight: '700',
-                  color: activeTab === 'my_crews' ? colors.primary : colors.textSecondary,
+            {/* Sub-nav tabs */}
+            <View style={[styles.navBar, { borderBottomColor: colors.borderLight }]}>
+              <Pressable
+                onPress={() => {
+                  setActiveTab('my_crews');
+                  setErrorMessage('');
                 }}
-              >
-                My Squads ({crews.length})
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                setActiveTab('create');
-                setErrorMessage('');
-              }}
-              style={[
-                styles.navTab,
-                activeTab === 'create' && { borderBottomColor: colors.primary, borderBottomWidth: 2 },
-              ]}
-            >
-              <Text
-                variant="sub"
-                style={{
-                  fontWeight: '700',
-                  color: activeTab === 'create' ? colors.primary : colors.textSecondary,
-                }}
-              >
-                Create Squad
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                setActiveTab('join');
-                setErrorMessage('');
-              }}
-              style={[
-                styles.navTab,
-                activeTab === 'join' && { borderBottomColor: colors.primary, borderBottomWidth: 2 },
-              ]}
-            >
-              <Text
-                variant="sub"
-                style={{
-                  fontWeight: '700',
-                  color: activeTab === 'join' ? colors.primary : colors.textSecondary,
-                }}
-              >
-                Join with Code
-              </Text>
-            </Pressable>
-          </View>
-
-          <ScrollView style={styles.scroll} contentContainerStyle={{ padding: spacing.md }}>
-            {errorMessage ? (
-              <View
                 style={[
-                  styles.errorBanner,
-                  { backgroundColor: colors.surfaceElevated, borderColor: colors.hunter },
+                  styles.navTab,
+                  activeTab === 'my_crews' && {
+                    borderBottomColor: colors.primary,
+                    borderBottomWidth: 2,
+                  },
                 ]}
               >
-                <Ionicons name="alert-circle-outline" size={18} color={colors.hunter} />
-                <Text variant="caption" style={{ color: colors.hunter, marginLeft: 6 }}>
-                  {errorMessage}
+                <Text
+                  variant="sub"
+                  style={{
+                    fontWeight: '700',
+                    color: activeTab === 'my_crews' ? colors.primary : colors.textSecondary,
+                  }}
+                >
+                  My Squads ({crews.length})
                 </Text>
-              </View>
-            ) : null}
+              </Pressable>
 
-            {/* TAB: My Squads */}
-            {activeTab === 'my_crews' && (
-              <>
-                {loading ? (
-                  <ActivityIndicator color={colors.primary} style={{ marginVertical: 32 }} />
-                ) : crews.length === 0 ? (
-                  <View style={styles.emptyState}>
-                    <Ionicons name="people-outline" size={48} color={colors.textSecondary} />
-                    <Text variant="sub" style={{ marginTop: spacing.sm, textAlign: 'center' }}>
-                      No Squads Found
-                    </Text>
-                    <Text
-                      variant="caption"
-                      style={{ color: colors.textSecondary, textAlign: 'center', marginTop: 4 }}
-                    >
-                      Play regularly with your group.
-                    </Text>
-                  </View>
-                ) : (
-                  <View style={{ gap: spacing.sm }}>
-                    {crews.map((c) => (
-                      <View
-                        key={c.id}
-                        style={[
-                          styles.crewCard,
-                          {
-                            backgroundColor: colors.surfaceElevated,
-                            borderColor: colors.borderLight,
-                          },
-                        ]}
+              <Pressable
+                onPress={() => {
+                  setActiveTab('create');
+                  setErrorMessage('');
+                }}
+                style={[
+                  styles.navTab,
+                  activeTab === 'create' && {
+                    borderBottomColor: colors.primary,
+                    borderBottomWidth: 2,
+                  },
+                ]}
+              >
+                <Text
+                  variant="sub"
+                  style={{
+                    fontWeight: '700',
+                    color: activeTab === 'create' ? colors.primary : colors.textSecondary,
+                  }}
+                >
+                  Create Squad
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  setActiveTab('join');
+                  setErrorMessage('');
+                }}
+                style={[
+                  styles.navTab,
+                  activeTab === 'join' && {
+                    borderBottomColor: colors.primary,
+                    borderBottomWidth: 2,
+                  },
+                ]}
+              >
+                <Text
+                  variant="sub"
+                  style={{
+                    fontWeight: '700',
+                    color: activeTab === 'join' ? colors.primary : colors.textSecondary,
+                  }}
+                >
+                  Join with Code
+                </Text>
+              </Pressable>
+            </View>
+
+            <ScrollView style={styles.scroll} contentContainerStyle={{ padding: spacing.md }}>
+              {errorMessage ? (
+                <View
+                  style={[
+                    styles.errorBanner,
+                    { backgroundColor: colors.surfaceElevated, borderColor: colors.hunter },
+                  ]}
+                >
+                  <Ionicons name="alert-circle-outline" size={18} color={colors.hunter} />
+                  <Text variant="caption" style={{ color: colors.hunter, marginLeft: 6 }}>
+                    {errorMessage}
+                  </Text>
+                </View>
+              ) : null}
+
+              {/* TAB: My Squads */}
+              {activeTab === 'my_crews' && (
+                <>
+                  {loading ? (
+                    <ActivityIndicator color={colors.primary} style={{ marginVertical: 32 }} />
+                  ) : crews.length === 0 ? (
+                    <View style={styles.emptyState}>
+                      <Ionicons name="people-outline" size={48} color={colors.textSecondary} />
+                      <Text variant="sub" style={{ marginTop: spacing.sm, textAlign: 'center' }}>
+                        No Squads Found
+                      </Text>
+                      <Text
+                        variant="caption"
+                        style={{ color: colors.textSecondary, textAlign: 'center', marginTop: 4 }}
                       >
-                        <View style={styles.crewHeader}>
-                          <View style={{ flex: 1 }}>
-                            <Text variant="title" style={{ fontSize: 16, fontWeight: '800' }}>
-                              {c.name}
-                            </Text>
-                            <Text variant="caption" style={{ color: colors.textSecondary }}>
-                              Code {c.code}
-                            </Text>
-                          </View>
-                          <View
-                            style={[
-                              styles.roleBadge,
-                              {
-                                backgroundColor:
-                                  c.my_role === 'captain'
-                                    ? colors.primary
-                                    : colors.surfaceMuted,
-                              },
-                            ]}
-                          >
-                            <Text
-                              variant="caption"
-                              style={{
-                                color: c.my_role === 'captain' ? '#000000' : colors.textPrimary,
-                                fontWeight: '700',
-                              }}
+                        Play regularly with your group.
+                      </Text>
+                    </View>
+                  ) : (
+                    <View style={{ gap: spacing.sm }}>
+                      {crews.map((c) => (
+                        <View
+                          key={c.id}
+                          style={[
+                            styles.crewCard,
+                            {
+                              backgroundColor: colors.surfaceElevated,
+                              borderColor: colors.borderLight,
+                            },
+                          ]}
+                        >
+                          <View style={styles.crewHeader}>
+                            <View style={{ flex: 1 }}>
+                              <Text variant="title" style={{ fontSize: 16, fontWeight: '800' }}>
+                                {c.name}
+                              </Text>
+                              <Text variant="caption" style={{ color: colors.textSecondary }}>
+                                Code {c.code}
+                              </Text>
+                            </View>
+                            <View
+                              style={[
+                                styles.roleBadge,
+                                {
+                                  backgroundColor:
+                                    c.my_role === 'captain' ? colors.primary : colors.surfaceMuted,
+                                },
+                              ]}
                             >
-                              {c.my_role === 'captain' ? 'CAPTAIN' : 'MEMBER'}
-                            </Text>
+                              <Text
+                                variant="caption"
+                                style={{
+                                  color: c.my_role === 'captain' ? '#000000' : colors.textPrimary,
+                                  fontWeight: '700',
+                                }}
+                              >
+                                {c.my_role === 'captain' ? 'CAPTAIN' : 'MEMBER'}
+                              </Text>
+                            </View>
+                          </View>
+
+                          <View style={styles.cardActions}>
+                            <Pressable
+                              onPress={() => void handleShare(c)}
+                              style={[styles.actionBtn, { borderColor: colors.borderLight }]}
+                            >
+                              <Ionicons
+                                name="share-social-outline"
+                                size={14}
+                                color={colors.primary}
+                              />
+                              <Text
+                                variant="caption"
+                                style={{ color: colors.primary, fontWeight: '700', marginLeft: 4 }}
+                              >
+                                Share Code
+                              </Text>
+                            </Pressable>
+
+                            <Pressable
+                              onPress={() => void handleLeave(c.id, c.name)}
+                              style={[styles.actionBtn, { borderColor: colors.borderLight }]}
+                            >
+                              <Ionicons name="exit-outline" size={14} color={colors.hunter} />
+                              <Text
+                                variant="caption"
+                                style={{ color: colors.hunter, fontWeight: '700', marginLeft: 4 }}
+                              >
+                                Leave Squad
+                              </Text>
+                            </Pressable>
                           </View>
                         </View>
+                      ))}
+                    </View>
+                  )}
+                </>
+              )}
 
-                        <View style={styles.cardActions}>
-                          <Pressable
-                            onPress={() => void handleShare(c)}
-                            style={[styles.actionBtn, { borderColor: colors.borderLight }]}
-                          >
-                            <Ionicons name="share-social-outline" size={14} color={colors.primary} />
-                            <Text variant="caption" style={{ color: colors.primary, fontWeight: '700', marginLeft: 4 }}>
-                              Share Code
-                            </Text>
-                          </Pressable>
-
-                          <Pressable
-                            onPress={() => void handleLeave(c.id, c.name)}
-                            style={[styles.actionBtn, { borderColor: colors.borderLight }]}
-                          >
-                            <Ionicons name="exit-outline" size={14} color={colors.hunter} />
-                            <Text variant="caption" style={{ color: colors.hunter, fontWeight: '700', marginLeft: 4 }}>
-                              Leave Squad
-                            </Text>
-                          </Pressable>
-                        </View>
-                      </View>
-                    ))}
+              {/* TAB: Create Squad */}
+              {activeTab === 'create' && (
+                <View style={{ gap: spacing.md }}>
+                  <View>
+                    <Text variant="label" style={{ marginBottom: spacing.xs }}>
+                      Squad Name
+                    </Text>
+                    <TextInput
+                      value={createName}
+                      onChangeText={setCreateName}
+                      placeholder="e.g. Night Stalkers"
+                      placeholderTextColor={colors.textSecondary}
+                      style={[
+                        styles.input,
+                        {
+                          borderColor: colors.borderLight,
+                          backgroundColor: colors.surfaceMuted,
+                          color: colors.textPrimary,
+                        },
+                      ]}
+                      maxLength={30}
+                    />
                   </View>
-                )}
-              </>
-            )}
 
-            {/* TAB: Create Squad */}
-            {activeTab === 'create' && (
-              <View style={{ gap: spacing.md }}>
-                <View>
-                  <Text variant="label" style={{ marginBottom: spacing.xs }}>
-                    Squad Name
-                  </Text>
-                  <TextInput
-                    value={createName}
-                    onChangeText={setCreateName}
-                    placeholder="e.g. Night Stalkers"
-                    placeholderTextColor={colors.textSecondary}
-                    style={[
-                      styles.input,
-                      {
-                        borderColor: colors.borderLight,
-                        backgroundColor: colors.surfaceMuted,
-                        color: colors.textPrimary,
-                      },
-                    ]}
-                    maxLength={30}
-                  />
-                </View>
+                  <View>
+                    <Text variant="label" style={{ marginBottom: spacing.xs }}>
+                      Custom Join Code (Optional, 4-8 chars)
+                    </Text>
+                    <TextInput
+                      value={createCode}
+                      onChangeText={setCreateCode}
+                      placeholder="e.g. STALK"
+                      placeholderTextColor={colors.textSecondary}
+                      autoCapitalize="characters"
+                      style={[
+                        styles.input,
+                        {
+                          borderColor: colors.borderLight,
+                          backgroundColor: colors.surfaceMuted,
+                          color: colors.textPrimary,
+                        },
+                      ]}
+                      maxLength={8}
+                    />
+                    <Text variant="caption" style={{ color: colors.textSecondary, marginTop: 4 }}>
+                      Blank = auto code
+                    </Text>
+                  </View>
 
-                <View>
-                  <Text variant="label" style={{ marginBottom: spacing.xs }}>
-                    Custom Join Code (Optional, 4-8 chars)
-                  </Text>
-                  <TextInput
-                    value={createCode}
-                    onChangeText={setCreateCode}
-                    placeholder="e.g. STALK"
-                    placeholderTextColor={colors.textSecondary}
-                    autoCapitalize="characters"
-                    style={[
-                      styles.input,
-                      {
-                        borderColor: colors.borderLight,
-                        backgroundColor: colors.surfaceMuted,
-                        color: colors.textPrimary,
-                      },
-                    ]}
-                    maxLength={8}
-                  />
-                  <Text variant="caption" style={{ color: colors.textSecondary, marginTop: 4 }}>
-                    Blank = auto code
-                  </Text>
+                  <View style={{ marginTop: spacing.sm }}>
+                    <Button
+                      title={creating ? 'Creating Crew...' : 'Create Crew'}
+                      onPress={handleCreate}
+                      variant="primary"
+                      disabled={creating || createName.trim().length < 3}
+                    />
+                  </View>
                 </View>
+              )}
 
-                <View style={{ marginTop: spacing.sm }}>
-                  <Button
-                    title={creating ? 'Creating Crew...' : 'Create Crew'}
-                    onPress={handleCreate}
-                    variant="primary"
-                    disabled={creating || createName.trim().length < 3}
-                  />
-                </View>
-              </View>
-            )}
+              {/* TAB: Join Squad */}
+              {activeTab === 'join' && (
+                <View style={{ gap: spacing.md }}>
+                  <View>
+                    <Text variant="label" style={{ marginBottom: spacing.xs }}>
+                      Squad Join Code
+                    </Text>
+                    <TextInput
+                      value={joinCode}
+                      onChangeText={setJoinCode}
+                      placeholder="Enter 4-8 character code"
+                      placeholderTextColor={colors.textSecondary}
+                      autoCapitalize="characters"
+                      style={[
+                        styles.input,
+                        {
+                          borderColor: colors.borderLight,
+                          backgroundColor: colors.surfaceMuted,
+                          color: colors.textPrimary,
+                        },
+                      ]}
+                      maxLength={8}
+                    />
+                    <Text variant="caption" style={{ color: colors.textSecondary, marginTop: 4 }}>
+                      Obtain this code from your squad captain.
+                    </Text>
+                  </View>
 
-            {/* TAB: Join Squad */}
-            {activeTab === 'join' && (
-              <View style={{ gap: spacing.md }}>
-                <View>
-                  <Text variant="label" style={{ marginBottom: spacing.xs }}>
-                    Squad Join Code
-                  </Text>
-                  <TextInput
-                    value={joinCode}
-                    onChangeText={setJoinCode}
-                    placeholder="Enter 4-8 character code"
-                    placeholderTextColor={colors.textSecondary}
-                    autoCapitalize="characters"
-                    style={[
-                      styles.input,
-                      {
-                        borderColor: colors.borderLight,
-                        backgroundColor: colors.surfaceMuted,
-                        color: colors.textPrimary,
-                      },
-                    ]}
-                    maxLength={8}
-                  />
-                  <Text variant="caption" style={{ color: colors.textSecondary, marginTop: 4 }}>
-                    Obtain this code from your squad captain.
-                  </Text>
+                  <View style={{ marginTop: spacing.sm }}>
+                    <Button
+                      title={joining ? 'Joining Squad...' : 'Join Squad'}
+                      onPress={handleJoin}
+                      variant="primary"
+                      disabled={joining || joinCode.trim().length < 4}
+                    />
+                  </View>
                 </View>
-
-                <View style={{ marginTop: spacing.sm }}>
-                  <Button
-                    title={joining ? 'Joining Squad...' : 'Join Squad'}
-                    onPress={handleJoin}
-                    variant="primary"
-                    disabled={joining || joinCode.trim().length < 4}
-                  />
-                </View>
-              </View>
-            )}
-          </ScrollView>
-        </View>
+              )}
+            </ScrollView>
+          </View>
         </Animated.View>
       </View>
     </Modal>

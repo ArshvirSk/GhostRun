@@ -10,7 +10,7 @@ const qrMemoryCache = new Map<string, string>();
  */
 export function generateQrBmpDataUrl(
   text: string,
-  options?: { moduleScale?: number; margin?: number; dark?: string; light?: string }
+  options?: { moduleScale?: number; margin?: number; dark?: string; light?: string },
 ): string {
   if (!text) return '';
   const qr = QRCode.create(text, { errorCorrectionLevel: 'M' });
@@ -29,7 +29,7 @@ export function generateQrBmpDataUrl(
 
   // BITMAPFILEHEADER (14 bytes)
   view.setUint8(0, 0x42); // 'B'
-  view.setUint8(1, 0x4D); // 'M'
+  view.setUint8(1, 0x4d); // 'M'
   view.setUint32(2, fileSize, true);
   view.setUint32(6, 0, true);
   view.setUint32(10, 54, true); // Offset to pixel data
@@ -48,7 +48,7 @@ export function generateQrBmpDataUrl(
   view.setUint32(50, 0, true);
 
   // Background light (white 0xFF)
-  buf.fill(0xFF, 54);
+  buf.fill(0xff, 54);
 
   // Foreground dark (black 0x00)
   for (let r = 0; r < modSize; r++) {
@@ -60,7 +60,7 @@ export function generateQrBmpDataUrl(
           const rowOffset = 54 + (startY + py) * stride;
           for (let px = 0; px < moduleScale; px++) {
             const pixelOffset = rowOffset + (startX + px) * 3;
-            buf[pixelOffset] = 0x00;     // B
+            buf[pixelOffset] = 0x00; // B
             buf[pixelOffset + 1] = 0x00; // G
             buf[pixelOffset + 2] = 0x00; // R
           }
@@ -99,7 +99,7 @@ export function getCachedQrUri(text: string): string | null {
  */
 export function getOrCreateQrUri(
   text: string,
-  options?: { moduleScale?: number; margin?: number }
+  options?: { moduleScale?: number; margin?: number },
 ): string | null {
   if (!text) return null;
   const existing = qrMemoryCache.get(text);
@@ -118,7 +118,7 @@ export function getOrCreateQrUri(
  */
 export async function pregenerateQrUri(
   text: string,
-  options?: { dark?: string; light?: string; width?: number }
+  options?: { dark?: string; light?: string; width?: number },
 ): Promise<string | null> {
   if (!text) return null;
   const existing = qrMemoryCache.get(text);

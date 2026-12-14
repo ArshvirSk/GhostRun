@@ -48,7 +48,7 @@ export const HUD_WIDGETS_BY_MODE: Record<string, HudWidget[]> = {
 export function getActiveHudWidgets(
   modeId: string,
   modifiers: string[] = [],
-  roles: string[] = []
+  roles: string[] = [],
 ): HudWidget[] {
   const widgets: HudWidget[] = [];
 

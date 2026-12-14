@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Animated,
   PanResponder,
   StyleSheet,
+  useAnimatedValueXY,
   useWindowDimensions,
   View,
   type ViewStyle,
@@ -52,7 +53,7 @@ export function MovableCornerMiniMap({
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
 
-  const [activeCorner, setActiveCorner] = useState<MiniMapCorner>(initialCorner);
+  const [, setActiveCorner] = useState<MiniMapCorner>(initialCorner);
   const [isDragging, setIsDragging] = useState(false);
 
   const initialCoord = getCornerCoordinates(
@@ -63,8 +64,7 @@ export function MovableCornerMiniMap({
     insets.bottom,
   );
 
-  const pan = useRef(new Animated.ValueXY(initialCoord)).current;
-  const activeCoordRef = useRef<{ x: number; y: number }>(initialCoord);
+  const pan = useAnimatedValueXY(initialCoord);
 
   // Sync initial coordinate on mount and load user preference
   useEffect(() => {
@@ -89,7 +89,6 @@ export function MovableCornerMiniMap({
             insets.top,
             insets.bottom,
           );
-          activeCoordRef.current = coord;
           pan.setValue(coord);
         }
       } catch {
@@ -102,63 +101,59 @@ export function MovableCornerMiniMap({
   }, [insets.bottom, insets.top, pan, screenHeight, screenWidth]);
 
   // PanResponder to track dragging & snap to 4 corners only
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_, gesture) => {
-        return Math.abs(gesture.dx) > 3 || Math.abs(gesture.dy) > 3;
-      },
-      onPanResponderGrant: () => {
-        setIsDragging(true);
-        triggerHaptic('buttonTap');
-        pan.setOffset({
-          x: activeCoordRef.current.x,
-          y: activeCoordRef.current.y,
-        });
-        pan.setValue({ x: 0, y: 0 });
-      },
-      onPanResponderMove: Animated.event([null, { dx: pan.x, dy: pan.y }], {
-        useNativeDriver: false,
-      }),
-      onPanResponderRelease: (_, gesture) => {
-        setIsDragging(false);
-        pan.flattenOffset();
-        const rawX = activeCoordRef.current.x + gesture.dx;
-        const rawY = activeCoordRef.current.y + gesture.dy;
-
-        const closest = getClosestCorner(
-          rawX,
-          rawY,
-          screenWidth,
-          screenHeight,
-          MINIMAP_WIDTH,
-          MINIMAP_HEIGHT,
-        );
-
-        const target = getCornerCoordinates(
-          closest,
-          screenWidth,
-          screenHeight,
-          insets.top,
-          insets.bottom,
-        );
-
-        activeCoordRef.current = target;
-        setActiveCorner(closest);
-        triggerHaptic('buttonTap');
-
-        Animated.spring(pan, {
-          toValue: target,
-          friction: 7,
-          tension: 45,
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: (_, gesture) => {
+          return Math.abs(gesture.dx) > 3 || Math.abs(gesture.dy) > 3;
+        },
+        onPanResponderGrant: () => {
+          setIsDragging(true);
+          triggerHaptic('buttonTap');
+          pan.extractOffset();
+        },
+        onPanResponderMove: Animated.event([null, { dx: pan.x, dy: pan.y }], {
           useNativeDriver: false,
-        }).start();
+        }),
+        onPanResponderRelease: () => {
+          setIsDragging(false);
+          pan.flattenOffset();
+          pan.stopAnimation((val) => {
+            const closest = getClosestCorner(
+              val.x,
+              val.y,
+              screenWidth,
+              screenHeight,
+              MINIMAP_WIDTH,
+              MINIMAP_HEIGHT,
+            );
 
-        void AsyncStorage.setItem(STORAGE_KEY_MINIMAP_CORNER, closest);
-        onCornerChange?.(closest);
-      },
-    }),
-  ).current;
+            const target = getCornerCoordinates(
+              closest,
+              screenWidth,
+              screenHeight,
+              insets.top,
+              insets.bottom,
+            );
+
+            setActiveCorner(closest);
+            triggerHaptic('buttonTap');
+
+            Animated.spring(pan, {
+              toValue: target,
+              friction: 7,
+              tension: 45,
+              useNativeDriver: false,
+            }).start();
+
+            void AsyncStorage.setItem(STORAGE_KEY_MINIMAP_CORNER, closest);
+            onCornerChange?.(closest);
+          });
+        },
+      }),
+    [insets.bottom, insets.top, onCornerChange, pan, screenHeight, screenWidth],
+  );
 
   return (
     <Animated.View

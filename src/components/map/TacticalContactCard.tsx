@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View, ViewStyle } from 'react-native';
+import React, { useEffect } from 'react';
+import { Animated, Easing, StyleSheet, View, ViewStyle, useAnimatedValue } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../../ui/Text';
 import { useReducedMotion } from '../../motion/reduced-motion';
@@ -37,7 +37,7 @@ export function TacticalContactCard({
   style,
 }: TacticalContactCardProps): React.JSX.Element {
   const reducedMotion = useReducedMotion();
-  const pulseAnim = useRef(new Animated.Value(0)).current;
+  const pulseAnim = useAnimatedValue(0);
 
   const isClose = distanceM <= Math.max(tagRadiusM * 2, 50);
   const cardColor = color || (isHunter ? '#FF8A75' : '#2DD4BF');
@@ -64,7 +64,7 @@ export function TacticalContactCard({
           easing: Easing.inOut(Easing.quad),
           useNativeDriver: true,
         }),
-      ])
+      ]),
     );
 
     loop.start();
@@ -82,7 +82,9 @@ export function TacticalContactCard({
   });
 
   const formattedDist =
-    distanceM < 1000 ? `${Math.round(distanceM)}${isClose ? 'm' : ''}` : `${(distanceM / 1000).toFixed(1)}k`;
+    distanceM < 1000
+      ? `${Math.round(distanceM)}${isClose ? 'm' : ''}`
+      : `${(distanceM / 1000).toFixed(1)}k`;
 
   return (
     <View style={[styles.wrapper, style]}>
@@ -123,9 +125,7 @@ export function TacticalContactCard({
         </View>
 
         {/* Distance Readout */}
-        <Text style={[styles.distanceText, { color: cardColor }]}>
-          {formattedDist}
-        </Text>
+        <Text style={[styles.distanceText, { color: cardColor }]}>{formattedDist}</Text>
 
         {/* Mini Status / Gauge Bar */}
         <View style={styles.gaugeContainer}>

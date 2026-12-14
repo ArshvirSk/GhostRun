@@ -85,10 +85,7 @@ export function useUnits() {
     [unitSystem],
   );
 
-  const formatSpd = useCallback(
-    (mps: number) => formatSpeed(mps, unitSystem),
-    [unitSystem],
-  );
+  const formatSpd = useCallback((mps: number) => formatSpeed(mps, unitSystem), [unitSystem]);
 
   return {
     unitSystem,

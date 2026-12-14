@@ -17,7 +17,7 @@ export const AssassinSafeZonesLayer = memo(function AssassinSafeZonesLayer({
       {safeZones.map((zone: any) => {
         const ring = circleRing(
           { longitude: zone.longitude, latitude: zone.latitude },
-          zone.radius_m || 20
+          zone.radius_m || 20,
         );
         return (
           <GeoJSONSource key={zone.id} id={`safe-zone-${zone.id}`} data={ring}>
@@ -38,9 +38,7 @@ export const AssassinSafeZonesLayer = memo(function AssassinSafeZonesLayer({
   );
 });
 
-export const AssassinTargetBanner = memo(function AssassinTargetBanner({
-  state,
-}: HudWidgetProps) {
+export const AssassinTargetBanner = memo(function AssassinTargetBanner({ state }: HudWidgetProps) {
   const ring = state.assassin_ring;
   if (!ring?.my_prey) return null;
 
@@ -68,18 +66,12 @@ export const AssassinTargetBanner = memo(function AssassinTargetBanner({
 
       {prox !== 'none' && (
         <View style={[styles.proxAlert, prox === 'close' && styles.proxAlertClose]}>
-          <Ionicons
-            color={prox === 'close' ? '#EF4444' : '#F59E0B'}
-            name="warning"
-            size={16}
-          />
+          <Ionicons color={prox === 'close' ? '#EF4444' : '#F59E0B'} name="warning" size={16} />
           <Text
             variant="label"
             style={{ color: prox === 'close' ? '#EF4444' : '#F59E0B', fontWeight: '800' }}
           >
-            {prox === 'close'
-              ? 'WARNING: HUNTER WITHIN 40m!'
-              : 'CAUTION: HUNTER NEARBY (<100m)'}
+            {prox === 'close' ? 'WARNING: HUNTER WITHIN 40m!' : 'CAUTION: HUNTER NEARBY (<100m)'}
           </Text>
         </View>
       )}

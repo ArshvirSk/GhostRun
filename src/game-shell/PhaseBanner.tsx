@@ -5,11 +5,7 @@ import { Text } from '../ui/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { colors } from '../theme/tokens';
 import type { RoundState, ShellActions } from './types';
-import {
-  selectCurfewRemainingS,
-  selectIsPaused,
-  selectSafetyState,
-} from './selectors';
+import { selectCurfewRemainingS, selectIsPaused, selectSafetyState } from './selectors';
 import { formatClock } from './HudFrame';
 
 interface PhaseBannerProps {
@@ -56,11 +52,7 @@ export const PhaseBanner = memo(function PhaseBanner({
         ]}
       >
         <View style={styles.bannerHeader}>
-          <MaterialCommunityIcons
-            color={tokens.colors.warning}
-            name="pause-circle"
-            size={24}
-          />
+          <MaterialCommunityIcons color={tokens.colors.warning} name="pause-circle" size={24} />
           <Text variant="title" style={{ color: tokens.colors.warning }}>
             {isSos ? 'EMERGENCY SOS ACTIVE' : 'GAME PAUSED'}
           </Text>
@@ -70,7 +62,8 @@ export const PhaseBanner = memo(function PhaseBanner({
           {safety?.pause_reason &&
           !['player_safety_pause', 'safety_pause'].includes(safety.pause_reason)
             ? ` (${safety.pause_reason.replace(/_/g, ' ')})`
-            : ''}. Timers are frozen.
+            : ''}
+          . Timers are frozen.
         </Text>
         <Pressable
           accessibilityRole="button"

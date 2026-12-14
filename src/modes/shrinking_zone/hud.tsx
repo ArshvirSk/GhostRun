@@ -4,9 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text } from '../../ui/Text';
 import type { HudWidget, HudWidgetProps } from '../types';
 
-export const ShrinkingZoneBanner = memo(function ShrinkingZoneBanner({
-  state,
-}: HudWidgetProps) {
+export const ShrinkingZoneBanner = memo(function ShrinkingZoneBanner({ state }: HudWidgetProps) {
   const area = state.game.area;
   if (!area?.shrinking && !area?.zone_stage) return null;
 

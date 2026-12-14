@@ -56,11 +56,7 @@ export function BriefingCard({
   const isHighComplexity = complexity === 'high';
 
   return (
-    <Card
-      variant={isSecret ? 'accent' : 'default'}
-      padding="md"
-      style={style}
-    >
+    <Card variant={isSecret ? 'accent' : 'default'} padding="md" style={style}>
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.titleArea}>
@@ -104,7 +100,10 @@ export function BriefingCard({
               size={18}
               style={{ marginTop: 2 }}
             />
-            <Text variant="body" style={{ color: colors.text, flex: 1, fontSize: 13, lineHeight: 18 }}>
+            <Text
+              variant="body"
+              style={{ color: colors.text, flex: 1, fontSize: 13, lineHeight: 18 }}
+            >
               {item}
             </Text>
           </View>
@@ -113,11 +112,17 @@ export function BriefingCard({
 
       {/* High Complexity Acknowledgement */}
       {isHighComplexity && onAcknowledge && (
-        <View style={[styles.ackContainer, { backgroundColor: colors.surfaceElevated, borderRadius: radii.md }]}>
+        <View
+          style={[
+            styles.ackContainer,
+            { backgroundColor: colors.surfaceElevated, borderRadius: radii.md },
+          ]}
+        >
           <View style={styles.ackInfo}>
             <Ionicons color={colors.warning} name="information-circle" size={20} />
             <Text variant="caption" style={{ color: colors.textMuted, flex: 1 }}>
-              This role introduces advanced match mechanics. Confirm you understand your tactical briefing.
+              This role introduces advanced match mechanics. Confirm you understand your tactical
+              briefing.
             </Text>
           </View>
           <Button

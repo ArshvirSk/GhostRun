@@ -1,12 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  AppState,
-  LayoutAnimation,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, AppState, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
@@ -58,10 +51,7 @@ import {
 } from './selectors';
 import { MapView } from './MapView';
 import { TacticalRadarCanvas } from './TacticalRadarCanvas';
-import {
-  OffScreenObjectiveReticles,
-  type TacticalObjective,
-} from '../components/map';
+import { OffScreenObjectiveReticles, type TacticalObjective } from '../components/map';
 import { HudFrame } from './HudFrame';
 import { PhaseBanner } from './PhaseBanner';
 import { SosSheet } from './SosSheet';
@@ -70,14 +60,8 @@ import { TeamRadioSheet } from '../components/TeamRadioSheet';
 import { useSafetyCheckin } from './useSafetyCheckin';
 import { EventFeed } from './EventFeed';
 import { TrackingStatus, type SharingState } from './TrackingStatus';
-import {
-  calculateAdaptiveGpsConfig,
-  type PowerTier,
-} from '../lib/batteryResilienceCore';
-import {
-  getDeadZoneQueueCount,
-  isBatteryGuardEnabled,
-} from '../lib/offlineTelemetryQueue';
+import { calculateAdaptiveGpsConfig, type PowerTier } from '../lib/batteryResilienceCore';
+import { getDeadZoneQueueCount, isBatteryGuardEnabled } from '../lib/offlineTelemetryQueue';
 import { RunnerLayout } from './layouts/RunnerLayout';
 import { HunterLayout } from './layouts/HunterLayout';
 import { OperatorLayout } from './layouts/OperatorLayout';
@@ -85,24 +69,23 @@ import { SpectatorLayout } from './layouts/SpectatorLayout';
 import { SprintLayout } from './layouts/SprintLayout';
 import { getActiveHudWidgets } from '../modes/hud-registry';
 import { triggerHaptic } from '../motion/haptics';
-import { generateProceduralZones, haversineDistanceM, updateZonePhysics } from '../modes/outbreak_horde/zoneEngine';
+import {
+  generateProceduralZones,
+  haversineDistanceM,
+  updateZonePhysics,
+} from '../modes/outbreak_horde/zoneEngine';
 import { computeBioDecayMultiplier } from '../modes/outbreak_horde/engine';
 import { OUTBREAK_PRESETS, type DynamicZone } from '../modes/outbreak_horde/types';
 import { computeRallyRemainingS, formatReturnBearing } from '../lib/publicDiscoveryCore';
 import { LobbyInviteModal } from '../components/LobbyInviteModal';
 import type { OfflineMatchBundle } from '../lib/offlineStartSyncCore';
 import { PinpointViewfinder } from '../components/PinpointViewfinder';
-import {
-  evaluatePinpointClues,
-  evaluatePinpointScore,
-  getPinpointGradeBadge,
-} from '../modes/pinpoint/engine';
+import { evaluatePinpointClues, evaluatePinpointScore } from '../modes/pinpoint/engine';
 import {
   buildPinpointRoundsFromParams,
   type LivePinpointRound,
 } from '../modes/pinpoint/liveHelpers';
 import { fetchMapPoiRounds } from '../modes/pinpoint/poiEngine';
-import { resolveSwappedTargetForTeam, type ScoutedDrop } from '../modes/pinpoint/scoutSwap';
 import { uploadPinpointPhoto } from '../lib/pinpointUpload';
 import type { PinpointScoreBreakdown } from '../modes/pinpoint/types';
 
@@ -136,7 +119,8 @@ export function GameShell({ gameId }: GameShellProps) {
         if (status !== 'granted') return;
         sub = await Location.watchHeadingAsync((headingData) => {
           if (!mounted) return;
-          const raw = headingData.trueHeading >= 0 ? headingData.trueHeading : headingData.magHeading;
+          const raw =
+            headingData.trueHeading >= 0 ? headingData.trueHeading : headingData.magHeading;
           if (raw < 0 || isNaN(raw)) return;
 
           const nowMs = Date.now();
@@ -245,11 +229,31 @@ export function GameShell({ gameId }: GameShellProps) {
 
     const channel = supabase
       .channel(`game-${gameId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'games', filter: `id=eq.${gameId}` }, () => void loadState())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'players', filter: `game_id=eq.${gameId}` }, () => void loadState())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'player_positions', filter: `game_id=eq.${gameId}` }, () => void loadState())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pings', filter: `game_id=eq.${gameId}` }, () => void loadState())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'events', filter: `game_id=eq.${gameId}` }, () => void loadState())
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
+        () => void loadState(),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'players', filter: `game_id=eq.${gameId}` },
+        () => void loadState(),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'player_positions', filter: `game_id=eq.${gameId}` },
+        () => void loadState(),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'pings', filter: `game_id=eq.${gameId}` },
+        () => void loadState(),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'events', filter: `game_id=eq.${gameId}` },
+        () => void loadState(),
+      )
       .subscribe();
 
     return () => {
@@ -318,8 +322,9 @@ export function GameShell({ gameId }: GameShellProps) {
       if (endRallyS > 0 && !rallySkipped) {
         if (rallyStartedAtMs === null) {
           const parsedEnd = state.game.ended_at ? Date.parse(state.game.ended_at) : NaN;
-          setRallyStartedAtMs(!Number.isNaN(parsedEnd) ? parsedEnd : serverNow);
-          return;
+          const nextRallyStart = !Number.isNaN(parsedEnd) ? parsedEnd : serverNow;
+          const rafId = requestAnimationFrame(() => setRallyStartedAtMs(nextRallyStart));
+          return () => cancelAnimationFrame(rafId);
         }
         if (rallyRemainingS > 0) return;
       }
@@ -390,7 +395,7 @@ export function GameShell({ gameId }: GameShellProps) {
   // Tactical resilience & battery guard state (Pillar 5)
   const [deadZoneQueueCount, setDeadZoneQueueCount] = useState<number>(0);
   const [powerTier, setPowerTier] = useState<PowerTier>('stalking');
-  const [lastMovedAt, setLastMovedAt] = useState<number>(Date.now());
+  const [lastMovedAt, setLastMovedAt] = useState<number>(() => Date.now());
   const [batteryGuardOn, setBatteryGuardOn] = useState<boolean>(true);
 
   useEffect(() => {
@@ -424,8 +429,11 @@ export function GameShell({ gameId }: GameShellProps) {
         // If speed is very low (< 0.6 m/s) and displacement is within satellite noise (< 2.0m), keep existing fix
         if (lastAcceptedFixRef.current) {
           const d = distanceM(
-            { latitude: lastAcceptedFixRef.current.latitude, longitude: lastAcceptedFixRef.current.longitude },
-            { latitude: nextFix.latitude, longitude: nextFix.longitude }
+            {
+              latitude: lastAcceptedFixRef.current.latitude,
+              longitude: lastAcceptedFixRef.current.longitude,
+            },
+            { latitude: nextFix.latitude, longitude: nextFix.longitude },
           );
           if (currentSpeed < 0.6 && d < 2.0) {
             return; // Suppress stationary micro-jitter
@@ -449,7 +457,7 @@ export function GameShell({ gameId }: GameShellProps) {
 
         if (!backgroundSharing) void uploadLocation(nextFix);
       },
-      { timeInterval: 800, distanceInterval: 1 }
+      { timeInterval: 800, distanceInterval: 1 },
     );
   }, [backgroundSharing, batteryGuardOn, lastMovedAt, sharing]);
 
@@ -485,7 +493,9 @@ export function GameShell({ gameId }: GameShellProps) {
   const [pinpointRoundIndex, setPinpointRoundIndex] = useState<number>(0);
   const [pinpointSubPhase, setPinpointSubPhase] = useState<'scouting' | 'active'>('active');
   const [pinpointWaitingForRival, setPinpointWaitingForRival] = useState<boolean>(false);
-  const [pinpointRoundStartedAtMs, setPinpointRoundStartedAtMs] = useState<number>(() => Date.now());
+  const [pinpointRoundStartedAtMs, setPinpointRoundStartedAtMs] = useState<number>(() =>
+    Date.now(),
+  );
   const [pinpointCumulativeScore, setPinpointCumulativeScore] = useState<number>(0);
   const [pinpointViewfinderOpen, setPinpointViewfinderOpen] = useState<boolean>(false);
   const [pinpointLastResult, setPinpointLastResult] = useState<{
@@ -512,14 +522,18 @@ export function GameShell({ gameId }: GameShellProps) {
     const totalRounds = Math.min(5, Math.max(1, Number(ppCfg.total_rounds) || 3));
     const roundDurationSec = Math.min(600, Math.max(60, Number(ppCfg.round_duration_s) || 180));
 
-    if (pinpointPhotoSource === 'scout_and_swap') {
-      setPinpointSubPhase('scouting');
-    } else {
-      setPinpointSubPhase('active');
-    }
+    const nextSubPhase = pinpointPhotoSource === 'scout_and_swap' ? 'scouting' : 'active';
+    const rafId = requestAnimationFrame(() => {
+      if (active) setPinpointSubPhase(nextSubPhase);
+    });
 
     (async () => {
-      const mapDbRound = (r: any, idx: number, fallbackList: LivePinpointRound[], dur: number): LivePinpointRound => ({
+      const mapDbRound = (
+        r: any,
+        idx: number,
+        fallbackList: LivePinpointRound[],
+        dur: number,
+      ): LivePinpointRound => ({
         id: r.id,
         roundNumber: r.round_number || idx + 1,
         title: fallbackList[idx]?.title || `Landmark Objective ${r.round_number || idx + 1}`,
@@ -537,7 +551,13 @@ export function GameShell({ gameId }: GameShellProps) {
       if (actions.getPinpointRounds) {
         try {
           const existing = await actions.getPinpointRounds();
-          if (existing.ok && existing.exists && existing.rounds && existing.rounds.length > 0 && active) {
+          if (
+            existing.ok &&
+            existing.exists &&
+            existing.rounds &&
+            existing.rounds.length > 0 &&
+            active
+          ) {
             const dur = existing.roundDurationSeconds || roundDurationSec;
             const mapped = existing.rounds.map((r: any, i: number) => mapDbRound(r, i, [], dur));
             setPinpointRounds(mapped);
@@ -576,7 +596,9 @@ export function GameShell({ gameId }: GameShellProps) {
           const created = await actions.initPinpointGame(seedRounds);
           if (created.ok && created.rounds && created.rounds.length > 0 && active) {
             const dur = created.roundDurationSeconds || roundDurationSec;
-            const mapped = created.rounds.map((r: any, i: number) => mapDbRound(r, i, seedRounds, dur));
+            const mapped = created.rounds.map((r: any, i: number) =>
+              mapDbRound(r, i, seedRounds, dur),
+            );
             setPinpointRounds(mapped);
             const firstStarted = created.rounds[0]?.started_at
               ? Date.parse(created.rounds[0].started_at)
@@ -597,6 +619,7 @@ export function GameShell({ gameId }: GameShellProps) {
 
     return () => {
       active = false;
+      cancelAnimationFrame(rafId);
     };
     // Depend only on primitive area coordinates so 4s state polling never aborts in-flight POI fetch
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -606,7 +629,12 @@ export function GameShell({ gameId }: GameShellProps) {
 
   // Poll for rival team's scout drop when waiting in 2-team Method A (Scout & Swap)
   useEffect(() => {
-    if (!isPinpoint || !pinpointWaitingForRival || !activePinpointRound || !actions.getPinpointRounds) {
+    if (
+      !isPinpoint ||
+      !pinpointWaitingForRival ||
+      !activePinpointRound ||
+      !actions.getPinpointRounds
+    ) {
       return;
     }
     const myTeam = state?.my_team || 'runner';
@@ -628,13 +656,14 @@ export function GameShell({ gameId }: GameShellProps) {
               ? {
                   ...r,
                   title: `Rival Scout Drop #${r.roundNumber}`,
-                  targetPhotoUrl: rivalDrop?.photo_url || dbRound.target_photo_url || r.targetPhotoUrl,
+                  targetPhotoUrl:
+                    rivalDrop?.photo_url || dbRound.target_photo_url || r.targetPhotoUrl,
                   latitude: Number(rivalDrop?.latitude ?? dbRound.latitude ?? r.latitude),
                   longitude: Number(rivalDrop?.longitude ?? dbRound.longitude ?? r.longitude),
                   heading: Number(rivalDrop?.heading ?? dbRound.target_heading ?? r.heading),
                 }
-              : r
-          )
+              : r,
+          ),
         );
         setPinpointWaitingForRival(false);
         setPinpointSubPhase('active');
@@ -651,7 +680,12 @@ export function GameShell({ gameId }: GameShellProps) {
 
   // Evaluate progressive Pinpoint clues (T+0:45 Sonar, T+1:30 Sector, T+2:15 Azimuth) during Hunt phase
   const pinpointClueState = useMemo(() => {
-    if (!isPinpoint || pinpointSubPhase === 'scouting' || !activePinpointRound || !state?.game?.area) {
+    if (
+      !isPinpoint ||
+      pinpointSubPhase === 'scouting' ||
+      !activePinpointRound ||
+      !state?.game?.area
+    ) {
       return null;
     }
     const area = state.game.area;
@@ -705,163 +739,166 @@ export function GameShell({ gameId }: GameShellProps) {
   }, [
     isPinpoint,
     state?.game?.status,
-    pinpointClueState?.level,
-    pinpointClueState?.sonarPingIntervalMs,
-    pinpointClueState?.sonarAuraColor,
+    pinpointClueState,
     sfxMuted,
     muted,
     pinpointViewfinderOpen,
     pinpointLastResult,
   ]);
 
-  const handleSubmitPinpointShot = useCallback(async (photoUri?: string) => {
-    if (!activePinpointRound || !state?.game?.area) return;
-    const area = state.game.area;
-    const subLat = ownFix?.latitude ?? area.latitude;
-    const subLng = ownFix?.longitude ?? area.longitude;
-    const subHeading = userHeading ?? 0;
+  const handleSubmitPinpointShot = useCallback(
+    async (photoUri?: string) => {
+      if (!activePinpointRound || !state?.game?.area) return;
+      const area = state.game.area;
+      const subLat = ownFix?.latitude ?? area.latitude;
+      const subLng = ownFix?.longitude ?? area.longitude;
+      const subHeading = userHeading ?? 0;
 
-    // Method A: Phase 1 (Scouting) -> Capture real photo, upload to UploadThing, and latch target in Postgres
-    if (pinpointSubPhase === 'scouting') {
-      const roundId = activePinpointRound.id;
-      const myTeam = state.my_team || 'runner';
-      let finalTargetUrl = photoUri || activePinpointRound.targetPhotoUrl;
+      // Method A: Phase 1 (Scouting) -> Capture real photo, upload to UploadThing, and latch target in Postgres
+      if (pinpointSubPhase === 'scouting') {
+        const roundId = activePinpointRound.id;
+        const myTeam = state.my_team || 'runner';
+        let finalTargetUrl = photoUri || activePinpointRound.targetPhotoUrl;
 
-      setPinpointViewfinderOpen(false);
+        setPinpointViewfinderOpen(false);
+        playSound('scan_success');
+        triggerHaptic('tagConfirmed');
+
+        void (async () => {
+          if (photoUri) {
+            const uploadRes = await uploadPinpointPhoto(photoUri, {
+              gameId,
+              roundId,
+              kind: 'scout',
+            });
+            if (uploadRes.ok && uploadRes.publicUrl) {
+              finalTargetUrl = uploadRes.publicUrl;
+            }
+          }
+          const latchRes = await actions.latchPinpointScout?.({
+            roundId,
+            photoUrl: finalTargetUrl,
+            lat: subLat,
+            lng: subLng,
+            heading: subHeading,
+            team: myTeam,
+          });
+          const d = latchRes?.data;
+          if (latchRes?.ok && d && d.swapped === false) {
+            setPinpointWaitingForRival(true);
+            return;
+          }
+          setPinpointWaitingForRival(false);
+          setPinpointRounds((prev) =>
+            prev.map((r, idx) =>
+              idx === pinpointRoundIndex
+                ? {
+                    ...r,
+                    title: `Scouted Landmark #${r.roundNumber}`,
+                    targetPhotoUrl: d?.target_photo_url || finalTargetUrl,
+                    latitude: Number(d?.latitude ?? subLat),
+                    longitude: Number(d?.longitude ?? subLng),
+                    heading: Number(d?.target_heading ?? subHeading),
+                  }
+                : r,
+            ),
+          );
+          setPinpointSubPhase('active');
+          setPinpointRoundStartedAtMs(Date.now());
+        })();
+        return;
+      }
+
+      const cluesUnlocked = pinpointClueState?.level ?? 0;
+      const elapsedSec = Math.max(0, Math.floor((serverNow - pinpointRoundStartedAtMs) / 1000));
+
+      const breakdown = evaluatePinpointScore({
+        target: {
+          id: activePinpointRound.id,
+          roundNumber: activePinpointRound.roundNumber,
+          photoUrl: activePinpointRound.targetPhotoUrl,
+          latitude: activePinpointRound.latitude,
+          longitude: activePinpointRound.longitude,
+          heading: activePinpointRound.heading,
+          status: 'active',
+        },
+        submissionLat: subLat,
+        submissionLng: subLng,
+        submissionHeading: subHeading,
+        cluesUnlocked,
+        elapsedSec,
+        roundDurationSec: activePinpointRound.durationSec,
+      });
+
       playSound('scan_success');
       triggerHaptic('tagConfirmed');
-
-      void (async () => {
-        if (photoUri) {
-          const uploadRes = await uploadPinpointPhoto(photoUri, {
-            gameId,
-            roundId,
-            kind: 'scout',
-          });
-          if (uploadRes.ok && uploadRes.publicUrl) {
-            finalTargetUrl = uploadRes.publicUrl;
-          }
-        }
-        const latchRes = await actions.latchPinpointScout?.({
-          roundId,
-          photoUrl: finalTargetUrl,
-          lat: subLat,
-          lng: subLng,
-          heading: subHeading,
-          team: myTeam,
-        });
-        const d = latchRes?.data;
-        if (latchRes?.ok && d && d.swapped === false) {
-          setPinpointWaitingForRival(true);
-          return;
-        }
-        setPinpointWaitingForRival(false);
-        setPinpointRounds((prev) =>
-          prev.map((r, idx) =>
-            idx === pinpointRoundIndex
-              ? {
-                  ...r,
-                  title: `Scouted Landmark #${r.roundNumber}`,
-                  targetPhotoUrl: d?.target_photo_url || finalTargetUrl,
-                  latitude: Number(d?.latitude ?? subLat),
-                  longitude: Number(d?.longitude ?? subLng),
-                  heading: Number(d?.target_heading ?? subHeading),
-                }
-              : r
-          )
-        );
-        setPinpointSubPhase('active');
-        setPinpointRoundStartedAtMs(Date.now());
-      })();
-      return;
-    }
-
-    const cluesUnlocked = pinpointClueState?.level ?? 0;
-    const elapsedSec = Math.max(0, Math.floor((serverNow - pinpointRoundStartedAtMs) / 1000));
-
-    const breakdown = evaluatePinpointScore({
-      target: {
-        id: activePinpointRound.id,
+      setPinpointViewfinderOpen(false);
+      setPinpointCumulativeScore((prev) => prev + breakdown.totalScore);
+      setPinpointLastResult({
         roundNumber: activePinpointRound.roundNumber,
-        photoUrl: activePinpointRound.targetPhotoUrl,
-        latitude: activePinpointRound.latitude,
-        longitude: activePinpointRound.longitude,
-        heading: activePinpointRound.heading,
-        status: 'active',
-      },
-      submissionLat: subLat,
-      submissionLng: subLng,
-      submissionHeading: subHeading,
-      cluesUnlocked,
-      elapsedSec,
-      roundDurationSec: activePinpointRound.durationSec,
-    });
+        title: activePinpointRound.title,
+        breakdown,
+        isFinalRound: pinpointRoundIndex + 1 >= pinpointRounds.length,
+      });
 
-    playSound('scan_success');
-    triggerHaptic('tagConfirmed');
-    setPinpointViewfinderOpen(false);
-    setPinpointCumulativeScore((prev) => prev + breakdown.totalScore);
-    setPinpointLastResult({
-      roundNumber: activePinpointRound.roundNumber,
-      title: activePinpointRound.title,
-      breakdown,
-      isFinalRound: pinpointRoundIndex + 1 >= pinpointRounds.length,
-    });
+      // Non-blocking UploadThing photo upload + server-authoritative PostGIS submission
+      if (actions.submitPinpointShot) {
+        const myPlayer = selectMyPlayer(state);
+        const submitAction = actions.submitPinpointShot;
+        const roundId = activePinpointRound.id;
+        const fallbackUrl = activePinpointRound.targetPhotoUrl;
+        const team = state.my_team || 'solo';
+        const playerId = myPlayer?.user_id || myPlayer?.id || '';
 
-    // Non-blocking UploadThing photo upload + server-authoritative PostGIS submission
-    if (actions.submitPinpointShot) {
-      const myPlayer = selectMyPlayer(state);
-      const submitAction = actions.submitPinpointShot;
-      const roundId = activePinpointRound.id;
-      const fallbackUrl = activePinpointRound.targetPhotoUrl;
-      const team = state.my_team || 'solo';
-      const playerId = myPlayer?.user_id || myPlayer?.id || '';
-
-      void (async () => {
-        let finalPhotoUrl = fallbackUrl;
-        if (photoUri) {
-          const uploadRes = await uploadPinpointPhoto(photoUri, {
-            gameId,
-            roundId,
-            kind: 'submission',
-          });
-          if (uploadRes.ok && uploadRes.publicUrl) {
-            finalPhotoUrl = uploadRes.publicUrl;
+        void (async () => {
+          let finalPhotoUrl = fallbackUrl;
+          if (photoUri) {
+            const uploadRes = await uploadPinpointPhoto(photoUri, {
+              gameId,
+              roundId,
+              kind: 'submission',
+            });
+            if (uploadRes.ok && uploadRes.publicUrl) {
+              finalPhotoUrl = uploadRes.publicUrl;
+            }
           }
-        }
-        await submitAction({
-          roundId,
-          playerId,
-          team,
-          submissionPhotoUrl: finalPhotoUrl,
-          lat: subLat,
-          lng: subLng,
-          heading: subHeading,
-          cluesUnlocked,
-        });
-      })();
-    }
-  }, [
-    gameId,
-    activePinpointRound,
-    state,
-    ownFix,
-    userHeading,
-    pinpointClueState,
-    serverNow,
-    pinpointRoundStartedAtMs,
-    pinpointRoundIndex,
-    pinpointSubPhase,
-    pinpointRounds.length,
-    actions,
-  ]);
+          await submitAction({
+            roundId,
+            playerId,
+            team,
+            submissionPhotoUrl: finalPhotoUrl,
+            lat: subLat,
+            lng: subLng,
+            heading: subHeading,
+            cluesUnlocked,
+          });
+        })();
+      }
+    },
+    [
+      gameId,
+      activePinpointRound,
+      state,
+      ownFix,
+      userHeading,
+      pinpointClueState,
+      serverNow,
+      pinpointRoundStartedAtMs,
+      pinpointRoundIndex,
+      pinpointSubPhase,
+      pinpointRounds.length,
+      actions,
+    ],
+  );
 
   // Outbreak Horde state
   const [dynamicZones, setDynamicZones] = useState<DynamicZone[]>([]);
   const [bioHealth, setBioHealth] = useState<number>(300);
   const [nearestAntidoteDistM, setNearestAntidoteDistM] = useState<number | null>(null);
   const nearestAntidoteRef = useRef<number | null>(null);
-  nearestAntidoteRef.current = nearestAntidoteDistM;
+  useEffect(() => {
+    nearestAntidoteRef.current = nearestAntidoteDistM;
+  }, [nearestAntidoteDistM]);
   const [lastHealAt, setLastHealAt] = useState<number>(0);
 
   // Outbreak Horde: Dynamic zone drift & procedural generation
@@ -874,10 +911,10 @@ export function GameShell({ gameId }: GameShellProps) {
         { latitude: area.latitude, longitude: area.longitude },
         area.radius_m,
         3,
-        OUTBREAK_PRESETS.standard
+        OUTBREAK_PRESETS.standard,
       );
-      setDynamicZones(initialZones);
-      return;
+      const rafId = requestAnimationFrame(() => setDynamicZones(initialZones));
+      return () => cancelAnimationFrame(rafId);
     }
 
     const interval = setInterval(() => {
@@ -892,7 +929,7 @@ export function GameShell({ gameId }: GameShellProps) {
             { latitude: area.latitude, longitude: area.longitude },
             area.radius_m,
             1.0,
-            nowMs
+            nowMs,
           );
           if (!isDepleted && updatedZone.radius_m > 0) {
             nextZones.push(updatedZone);
@@ -906,7 +943,7 @@ export function GameShell({ gameId }: GameShellProps) {
             area.radius_m,
             2 - activeAntidotes,
             OUTBREAK_PRESETS.standard,
-            nowMs
+            nowMs,
           );
           nextZones.push(...fresh);
         }
@@ -925,10 +962,7 @@ export function GameShell({ gameId }: GameShellProps) {
     const rangedHealth = Boolean(obCfg.ranged_health);
 
     const interval = setInterval(() => {
-      const mult = computeBioDecayMultiplier(
-        rangedHealth,
-        nearestAntidoteRef.current ?? undefined
-      );
+      const mult = computeBioDecayMultiplier(rangedHealth, nearestAntidoteRef.current ?? undefined);
       setBioHealth((currHealth) => {
         const nextHealth = Math.max(0, currHealth - 1 * mult);
         if (nextHealth <= 0 && currHealth > 0) {
@@ -953,45 +987,55 @@ export function GameShell({ gameId }: GameShellProps) {
 
     let nearestM: number | null = null;
     let didHeal = false;
+    let modified = false;
+    const nowMs = Date.now();
 
-    setDynamicZones((prev) => {
-      let modified = false;
-      const updated = prev.map((zone) => {
-        if (zone.type === 'antidote' && zone.remaining_charges > 0) {
-          const dist = haversineDistanceM(ownFix, { latitude: zone.latitude, longitude: zone.longitude });
-          if (nearestM === null || dist < nearestM) {
-            nearestM = dist;
-          }
-
-          if (dist <= zone.radius_m && Date.now() - lastHealAt > rechargeCooldownMs && myRole === 'runner') {
-            didHeal = true;
-            modified = true;
-            return {
-              ...zone,
-              remaining_charges: zone.remaining_charges - 1,
-            };
-          }
+    const updatedZones = dynamicZones.map((zone) => {
+      if (zone.type === 'antidote' && zone.remaining_charges > 0) {
+        const dist = haversineDistanceM(ownFix, {
+          latitude: zone.latitude,
+          longitude: zone.longitude,
+        });
+        if (nearestM === null || dist < nearestM) {
+          nearestM = dist;
         }
-        return zone;
-      });
 
-      return modified ? updated : prev;
+        if (
+          dist <= zone.radius_m &&
+          nowMs - lastHealAt > rechargeCooldownMs &&
+          myRole === 'runner'
+        ) {
+          didHeal = true;
+          modified = true;
+          return {
+            ...zone,
+            remaining_charges: zone.remaining_charges - 1,
+          };
+        }
+      }
+      return zone;
     });
 
-    setNearestAntidoteDistM(nearestM);
+    const rafId = requestAnimationFrame(() => {
+      if (modified) {
+        setDynamicZones(updatedZones);
+      }
+      setNearestAntidoteDistM(nearestM);
+      if (didHeal) {
+        setLastHealAt(nowMs);
+        setBioHealth((h) => Math.min(maxHealthS, h + boostHp));
+        triggerHaptic('tagConfirmed');
+      }
+    });
 
-    if (didHeal) {
-      setLastHealAt(Date.now());
-      setBioHealth((h) => Math.min(maxHealthS, h + boostHp));
-      triggerHaptic('tagConfirmed');
-    }
+    return () => cancelAnimationFrame(rafId);
   }, [isOutbreakHorde, ownFix, dynamicZones, lastHealAt, myRole, state?.game?.mode_params]);
 
   // Tactical Proximity Heartbeat & Audio Engine (Pillar 2)
   const nearestOpponentDistM = useMemo(() => {
     if (!ownFix || !state || state.game.status !== 'live') return null;
     const myPlayer = state.players?.find(
-      (p) => p.user_id === state.my_player_id || p.id === state.my_player_id
+      (p) => p.user_id === state.my_player_id || p.id === state.my_player_id,
     );
     if (myPlayer?.status !== 'active') return null;
 
@@ -1068,7 +1112,9 @@ export function GameShell({ gameId }: GameShellProps) {
 
     // Outbreak Horde Antidote Zones
     if (isOutbreakHorde && dynamicZones.length > 0) {
-      const antidotes = dynamicZones.filter((z) => z.type === 'antidote' && z.remaining_charges > 0);
+      const antidotes = dynamicZones.filter(
+        (z) => z.type === 'antidote' && z.remaining_charges > 0,
+      );
       for (const [idx, z] of antidotes.slice(0, 2).entries()) {
         list.push({
           id: `obj-antidote-${z.id || idx}`,
@@ -1100,8 +1146,8 @@ export function GameShell({ gameId }: GameShellProps) {
               (sec.controller || sec.controlled_by) === 'runner'
                 ? colors.runner
                 : (sec.controller || sec.controlled_by) === 'hunter'
-                ? colors.hunter
-                : '#F59E0B',
+                  ? colors.hunter
+                  : '#F59E0B',
             icon: 'flag-outline',
           });
         }
@@ -1143,8 +1189,9 @@ export function GameShell({ gameId }: GameShellProps) {
     return list;
   }, [ownFix, state, target, myRole, colors, isOutbreakHorde, dynamicZones, pings]);
 
+  const liveGameStatus = state?.game?.status;
   useEffect(() => {
-    if (!state || state.game.status !== 'live' || sfxMuted || muted) {
+    if (liveGameStatus !== 'live' || sfxMuted || muted) {
       stopProximityHeartbeat();
       return;
     }
@@ -1157,7 +1204,7 @@ export function GameShell({ gameId }: GameShellProps) {
     } else if (tier === 'fast' || tier === 'slow') {
       triggerHaptic('heartbeat');
     }
-  }, [nearestOpponentDistM, state?.game?.status, sfxMuted, muted]);
+  }, [nearestOpponentDistM, liveGameStatus, sfxMuted, muted]);
 
   // Release siren blast when transitioning from head_start to live
   const prevPhaseRef = useRef<string | null>(null);
@@ -1174,7 +1221,12 @@ export function GameShell({ gameId }: GameShellProps) {
   // Radar ping acoustic chirp
   const prevPingsCountRef = useRef(0);
   useEffect(() => {
-    if (pings.length > prevPingsCountRef.current && state?.game?.status === 'live' && !sfxMuted && !muted) {
+    if (
+      pings.length > prevPingsCountRef.current &&
+      state?.game?.status === 'live' &&
+      !sfxMuted &&
+      !muted
+    ) {
       playSound('ping');
     }
     prevPingsCountRef.current = pings.length;
@@ -1184,7 +1236,13 @@ export function GameShell({ gameId }: GameShellProps) {
   const prevTeamRef = useRef<string | null>(null);
   useEffect(() => {
     if (!state?.my_team) return;
-    if (prevTeamRef.current === 'runner' && state.my_team === 'hunter' && isOutbreakHorde && !sfxMuted && !muted) {
+    if (
+      prevTeamRef.current === 'runner' &&
+      state.my_team === 'hunter' &&
+      isOutbreakHorde &&
+      !sfxMuted &&
+      !muted
+    ) {
       playSound('infection_screech');
       triggerHaptic('error');
     }
@@ -1290,7 +1348,7 @@ export function GameShell({ gameId }: GameShellProps) {
       const elapsedSec = pinpointClueState?.elapsedSec ?? 0;
       const roundRemainingSec = Math.max(0, roundDur - elapsedSec);
       const t1 = Math.round(roundDur * 0.25);
-      const t2 = Math.round(roundDur * 0.50);
+      const t2 = Math.round(roundDur * 0.5);
       const t3 = Math.round(roundDur * 0.75);
       let nextClueInSec: number | null = null;
       let nextClueLabel: string | null = null;
@@ -1373,68 +1431,74 @@ export function GameShell({ gameId }: GameShellProps) {
   }, [actions, gameId, isCompact, myRole, ownFix, serverNow, enrichedState]);
 
   // Slot distribution
-  const { topWidgets, bannerWidgets, actionWidgets, overlayWidgets, mapLayerWidgets, sheetWidgets } =
-    useMemo(() => {
-      const top: React.ReactNode[] = [];
-      const banner: React.ReactNode[] = [];
-      const actionsList: React.ReactNode[] = [];
-      const overlay: React.ReactNode[] = [];
-      const mapLayers: React.ReactNode[] = [];
-      const sheet: React.ReactNode[] = [];
+  const {
+    topWidgets,
+    bannerWidgets,
+    actionWidgets,
+    overlayWidgets,
+    mapLayerWidgets,
+    sheetWidgets,
+  } = useMemo(() => {
+    const top: React.ReactNode[] = [];
+    const banner: React.ReactNode[] = [];
+    const actionsList: React.ReactNode[] = [];
+    const overlay: React.ReactNode[] = [];
+    const mapLayers: React.ReactNode[] = [];
+    const sheet: React.ReactNode[] = [];
 
-      if (!widgetProps || !state) {
-        return {
-          topWidgets: null,
-          bannerWidgets: null,
-          actionWidgets: [],
-          overlayWidgets: null,
-          mapLayerWidgets: null,
-          sheetWidgets: null,
-        };
-      }
-
-      const phase = state.game.status;
-      const allWidgets = getActiveHudWidgets(modeId, modifiers, roles);
-
-      for (const w of allWidgets) {
-        // Check role and phase compatibility
-        const matchesRole = w.roles.includes(myRole) || w.roles.includes('solo');
-        const matchesPhase = w.phases.includes(phase);
-        if (!matchesRole || !matchesPhase) continue;
-
-          const rendered = <w.Component key={w.id} {...widgetProps} />;
-
-          switch (w.slot) {
-            case 'top':
-              top.push(rendered);
-              break;
-            case 'banner':
-              banner.push(rendered);
-              break;
-            case 'actions':
-              actionsList.push(rendered);
-              break;
-            case 'overlay':
-              overlay.push(rendered);
-              break;
-            case 'mapLayer':
-              mapLayers.push(rendered);
-              break;
-            case 'sheet':
-              sheet.push(rendered);
-              break;
-          }
-        }
-
+    if (!widgetProps || !state) {
       return {
-        topWidgets: top.length > 0 ? <View style={{ gap: 4 }}>{top}</View> : null,
-        bannerWidgets: banner.length > 0 ? <View style={{ gap: 6 }}>{banner}</View> : null,
-        actionWidgets: actionsList,
-        overlayWidgets: overlay.length > 0 ? <>{overlay}</> : null,
-        mapLayerWidgets: mapLayers.length > 0 ? <>{mapLayers}</> : null,
-        sheetWidgets: sheet.length > 0 ? <View style={{ gap: 8 }}>{sheet}</View> : null,
+        topWidgets: null,
+        bannerWidgets: null,
+        actionWidgets: [],
+        overlayWidgets: null,
+        mapLayerWidgets: null,
+        sheetWidgets: null,
       };
-    }, [modeId, modifiers, myRole, roles, state, widgetProps]);
+    }
+
+    const phase = state.game.status;
+    const allWidgets = getActiveHudWidgets(modeId, modifiers, roles);
+
+    for (const w of allWidgets) {
+      // Check role and phase compatibility
+      const matchesRole = w.roles.includes(myRole) || w.roles.includes('solo');
+      const matchesPhase = w.phases.includes(phase);
+      if (!matchesRole || !matchesPhase) continue;
+
+      const rendered = <w.Component key={w.id} {...widgetProps} />;
+
+      switch (w.slot) {
+        case 'top':
+          top.push(rendered);
+          break;
+        case 'banner':
+          banner.push(rendered);
+          break;
+        case 'actions':
+          actionsList.push(rendered);
+          break;
+        case 'overlay':
+          overlay.push(rendered);
+          break;
+        case 'mapLayer':
+          mapLayers.push(rendered);
+          break;
+        case 'sheet':
+          sheet.push(rendered);
+          break;
+      }
+    }
+
+    return {
+      topWidgets: top.length > 0 ? <View style={{ gap: 4 }}>{top}</View> : null,
+      bannerWidgets: banner.length > 0 ? <View style={{ gap: 6 }}>{banner}</View> : null,
+      actionWidgets: actionsList,
+      overlayWidgets: overlay.length > 0 ? <>{overlay}</> : null,
+      mapLayerWidgets: mapLayers.length > 0 ? <>{mapLayers}</> : null,
+      sheetWidgets: sheet.length > 0 ? <View style={{ gap: 8 }}>{sheet}</View> : null,
+    };
+  }, [modeId, modifiers, myRole, roles, state, widgetProps]);
 
   if (loading) {
     return (
@@ -1504,7 +1568,9 @@ export function GameShell({ gameId }: GameShellProps) {
       {isBlackoutMode ? (
         <TacticalRadarCanvas
           area={state.game.area}
-          extraction={(state.game as any).extraction || (state as any).relay_heist?.extraction || null}
+          extraction={
+            (state.game as any).extraction || (state as any).relay_heist?.extraction || null
+          }
           jail={state.game.jail}
           myRole={myRole}
           ownFix={ownFix}
@@ -1578,9 +1644,7 @@ export function GameShell({ gameId }: GameShellProps) {
             styles.threatVignette,
             {
               borderColor:
-                nearestOpponentDistM < 15
-                  ? 'rgba(255, 59, 48, 0.75)'
-                  : 'rgba(255, 184, 0, 0.55)',
+                nearestOpponentDistM < 15 ? 'rgba(255, 59, 48, 0.75)' : 'rgba(255, 184, 0, 0.55)',
               borderWidth: nearestOpponentDistM < 15 ? 5 : 3,
             },
           ]}
@@ -1607,7 +1671,10 @@ export function GameShell({ gameId }: GameShellProps) {
               ]}
             >
               <Ionicons name="flash" size={14} color={colors.runner} />
-              <Text variant="caption" style={{ color: colors.runner, fontWeight: '800', marginLeft: 6 }}>
+              <Text
+                variant="caption"
+                style={{ color: colors.runner, fontWeight: '800', marginLeft: 6 }}
+              >
                 RUNNER HEADSTART
               </Text>
             </View>
@@ -1615,7 +1682,10 @@ export function GameShell({ gameId }: GameShellProps) {
 
           {/* Central Countdown & Scatter Directives */}
           <View style={styles.headstartCountdownCenter}>
-            <Text variant="caption" style={{ color: colors.textMuted, letterSpacing: 2, marginBottom: 8 }}>
+            <Text
+              variant="caption"
+              style={{ color: colors.textMuted, letterSpacing: 2, marginBottom: 8 }}
+            >
               HUNTER PURSUIT COMMENCES IN
             </Text>
             <Text
@@ -1733,11 +1803,7 @@ export function GameShell({ gameId }: GameShellProps) {
       )}
 
       {/* Universal Emergency SOS Sheet */}
-      <SosSheet
-        actions={actions}
-        onClose={() => setSosVisible(false)}
-        visible={sosVisible}
-      />
+      <SosSheet actions={actions} onClose={() => setSosVisible(false)} visible={sosVisible} />
 
       {/* Periodic Safety Check-in Modal (NF-06) — suppressed while full-screen modal/viewfinder is open */}
       <SafetyCheckinModal
@@ -1812,46 +1878,45 @@ export function GameShell({ gameId }: GameShellProps) {
         !isPinpoint &&
         modeId !== 'ghost_duel' &&
         modeId !== 'assassin_ring' && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open Team Radio"
-          onPress={() => {
-            setRadioVisible(true);
-            setUnreadRadioCount(0);
-          }}
-          style={[
-            styles.radioFab,
-            {
-              bottom: Math.max(insets.bottom, 16) + 12,
-              backgroundColor: colors.surfaceElevated,
-              borderColor: myRole === 'hunter' ? colors.danger : colors.primary,
-            },
-          ]}
-        >
-          <Ionicons
-            name="radio-outline"
-            size={22}
-            color={myRole === 'hunter' ? colors.danger : colors.primary}
-          />
-          {unreadRadioCount > 0 && (
-            <View style={[styles.unreadBadge, { backgroundColor: colors.accent }]}>
-              <Text variant="caption" style={{ color: '#000', fontSize: 10, fontWeight: '700' }}>
-                {unreadRadioCount}
-              </Text>
-            </View>
-          )}
-        </Pressable>
-      )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open Team Radio"
+            onPress={() => {
+              setRadioVisible(true);
+              setUnreadRadioCount(0);
+            }}
+            style={[
+              styles.radioFab,
+              {
+                bottom: Math.max(insets.bottom, 16) + 12,
+                backgroundColor: colors.surfaceElevated,
+                borderColor: myRole === 'hunter' ? colors.danger : colors.primary,
+              },
+            ]}
+          >
+            <Ionicons
+              name="radio-outline"
+              size={22}
+              color={myRole === 'hunter' ? colors.danger : colors.primary}
+            />
+            {unreadRadioCount > 0 && (
+              <View style={[styles.unreadBadge, { backgroundColor: colors.accent }]}>
+                <Text variant="caption" style={{ color: '#000', fontSize: 10, fontWeight: '700' }}>
+                  {unreadRadioCount}
+                </Text>
+              </View>
+            )}
+          </Pressable>
+        )}
 
       {/* Organiser Offline Start Code Trigger */}
       {(() => {
         const me = state ? selectMyPlayer(state) : null;
         const isOrganiser = Boolean(
           me &&
-            state &&
-            (state.game.host_id === me.user_id ||
-              (Array.isArray(state.game.co_host_ids) &&
-                state.game.co_host_ids.includes(me.user_id)))
+          state &&
+          (state.game.host_id === me.user_id ||
+            (Array.isArray(state.game.co_host_ids) && state.game.co_host_ids.includes(me.user_id))),
         );
         const canShowStartCode =
           isOrganiser &&
@@ -1902,7 +1967,7 @@ export function GameShell({ gameId }: GameShellProps) {
               pingIntervalS: state.game.ping_interval_s,
               startedAtMs: state.game.head_start_at
                 ? Date.parse(state.game.head_start_at)
-                : Date.now(),
+                : Math.round(serverNow),
               area: {
                 latitude: state.game.area.latitude,
                 longitude: state.game.area.longitude,
@@ -1911,7 +1976,7 @@ export function GameShell({ gameId }: GameShellProps) {
               ...(state.game.mode_id === 'outbreak_horde'
                 ? {
                     initialHealthS: Number(
-                      (state.game.mode_params as any)?.outbreak_horde?.initial_health_s ?? 360
+                      (state.game.mode_params as any)?.outbreak_horde?.initial_health_s ?? 360,
                     ),
                   }
                 : {}),
@@ -1922,16 +1987,19 @@ export function GameShell({ gameId }: GameShellProps) {
       )}
 
       {/* Team Radio Sheet (NF-07 & NF-08) */}
-      {myRole !== 'spectator' && !isPinpoint && modeId !== 'ghost_duel' && modeId !== 'assassin_ring' && (
-        <TeamRadioSheet
-          visible={radioVisible}
-          gameId={gameId}
-          myTeam={myRole === 'hunter' ? 'hunter' : 'runner'}
-          myUserId={selectMyPlayer(state)?.user_id}
-          onClose={() => setRadioVisible(false)}
-          onUnreadChange={(delta) => setUnreadRadioCount((c) => c + delta)}
-        />
-      )}
+      {myRole !== 'spectator' &&
+        !isPinpoint &&
+        modeId !== 'ghost_duel' &&
+        modeId !== 'assassin_ring' && (
+          <TeamRadioSheet
+            visible={radioVisible}
+            gameId={gameId}
+            myTeam={myRole === 'hunter' ? 'hunter' : 'runner'}
+            myUserId={selectMyPlayer(state)?.user_id}
+            onClose={() => setRadioVisible(false)}
+            onUnreadChange={(delta) => setUnreadRadioCount((c) => c + delta)}
+          />
+        )}
 
       {/* Pinpoint Live Onion-Skin Camera Viewfinder */}
       {isPinpoint && activePinpointRound && (
@@ -1983,7 +2051,7 @@ export function GameShell({ gameId }: GameShellProps) {
                 } else {
                   setPinpointRoundIndex((idx) => idx + 1);
                   setPinpointSubPhase(
-                    pinpointPhotoSource === 'scout_and_swap' ? 'scouting' : 'active'
+                    pinpointPhotoSource === 'scout_and_swap' ? 'scouting' : 'active',
                   );
                   setPinpointRoundStartedAtMs(Date.now());
                 }
@@ -2006,8 +2074,7 @@ export function GameShell({ gameId }: GameShellProps) {
               RETURN TO START
             </Text>
             <Text style={styles.pinpointResultScore}>
-              {Math.floor(rallyRemainingS / 60)}:
-              {String(rallyRemainingS % 60).padStart(2, '0')}
+              {Math.floor(rallyRemainingS / 60)}:{String(rallyRemainingS % 60).padStart(2, '0')}
             </Text>
             <View style={styles.pinpointResultMetrics}>
               <Text style={styles.pinpointResultMetricText}>
@@ -2017,7 +2084,7 @@ export function GameShell({ gameId }: GameShellProps) {
                       ownFix.longitude,
                       state.game.area.latitude,
                       state.game.area.longitude,
-                      distanceM(ownFix, state.game.area)
+                      distanceM(ownFix, state.game.area),
                     )} back to start`
                   : 'Head back to the starting point.'}
               </Text>

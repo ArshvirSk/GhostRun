@@ -31,7 +31,7 @@ export const DEFAULT_REMOTE_CONFIG = {
  */
 export function validateRemoteConfigUpdate(
   key: string,
-  value: any
+  value: any,
 ): { valid: boolean; error?: string } {
   if (!key || typeof key !== 'string' || key.trim().length === 0) {
     return { valid: false, error: 'Remote config key must be a non-empty string' };
@@ -42,13 +42,19 @@ export function validateRemoteConfigUpdate(
   switch (normalizedKey) {
     case 'disabled_modes':
       if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
-        return { valid: false, error: 'disabled_modes must be an array of mode string identifiers' };
+        return {
+          valid: false,
+          error: 'disabled_modes must be an array of mode string identifiers',
+        };
       }
       return { valid: true };
 
     case 'min_app_version':
       if (typeof value !== 'string' || !/^\d+\.\d+\.\d+$/.test(value.trim())) {
-        return { valid: false, error: 'min_app_version must follow semantic versioning (e.g. 2.7.0)' };
+        return {
+          valid: false,
+          error: 'min_app_version must follow semantic versioning (e.g. 2.7.0)',
+        };
       }
       return { valid: true };
 

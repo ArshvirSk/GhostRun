@@ -9,9 +9,7 @@ export const hotColdModifier: ModeModule = {
   idealPlayers: 'All player counts',
   difficulty: 2,
   complexity: 'low',
-  safetyNotes: [
-    'Zero coordinate leakage: proximity returns only categorical temperature bands.',
-  ],
+  safetyNotes: ['Zero coordinate leakage: proximity returns only categorical temperature bands.'],
   featureFlag: 'feature.modifier.hot_cold',
   params: [
     {

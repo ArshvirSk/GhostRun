@@ -54,11 +54,7 @@ const ALL_MODIFIERS: ModeModule[] = [
   aiGmModifier,
 ];
 
-const ALL_ROLES: ModeModule[] = [
-  doubleAgentRole,
-  vipRole,
-  operatorRole,
-];
+const ALL_ROLES: ModeModule[] = [doubleAgentRole, vipRole, operatorRole];
 
 const MODULE_MAP: Map<string, ModeModule> = new Map(
   [...ALL_BASE_MODES, ...ALL_MODIFIERS, ...ALL_ROLES].map((mod) => [mod.id, mod]),
@@ -100,7 +96,7 @@ export function getShippingRegistry(): {
 export function getActiveModeModules(
   modeId: string,
   modifiers: string[] = [],
-  roles: string[] = []
+  roles: string[] = [],
 ): ModeModule[] {
   const result: ModeModule[] = [];
   const base = getModeModule(modeId);
@@ -118,4 +114,3 @@ export function getActiveModeModules(
 
   return result;
 }
-

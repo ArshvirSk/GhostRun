@@ -1,13 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Animated,
-  Linking,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Animated, Linking, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
@@ -67,7 +59,10 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
 
   useEffect(() => {
     if (visible) {
-      void runProbes();
+      const rafId = requestAnimationFrame(() => {
+        void runProbes();
+      });
+      return () => cancelAnimationFrame(rafId);
     }
   }, [visible, runProbes]);
 
@@ -128,15 +123,15 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
   };
 
   return (
-    <Modal transparent visible={mounted} animationType="none" statusBarTranslucent onRequestClose={handleClose}>
+    <Modal
+      transparent
+      visible={mounted}
+      animationType="none"
+      statusBarTranslucent
+      onRequestClose={handleClose}
+    >
       <View style={styles.overlay}>
-        <Animated.View
-          style={[
-            StyleSheet.absoluteFill,
-            styles.backdropDim,
-            { opacity: fadeAnim },
-          ]}
-        >
+        <Animated.View style={[StyleSheet.absoluteFill, styles.backdropDim, { opacity: fadeAnim }]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
         </Animated.View>
 
@@ -169,7 +164,10 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
             </Pressable>
           </View>
 
-          <ScrollView style={{ maxHeight: 460, marginTop: spacing.md }} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            style={{ maxHeight: 460, marginTop: spacing.md }}
+            showsVerticalScrollIndicator={false}
+          >
             <View style={{ gap: 8 }}>
               {items.map((item) => {
                 const statusColor = getStateColor(item.state);
@@ -195,7 +193,11 @@ export function ServicesStatusModal({ visible, onClose }: ServicesStatusModalPro
                       >
                         {item.title}
                       </Text>
-                      <Text variant="caption" numberOfLines={1} style={{ color: colors.textMuted, marginTop: 1 }}>
+                      <Text
+                        variant="caption"
+                        numberOfLines={1}
+                        style={{ color: colors.textMuted, marginTop: 1 }}
+                      >
                         {item.subtitle}
                       </Text>
                     </View>

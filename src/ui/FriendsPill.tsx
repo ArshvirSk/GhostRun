@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  Pressable,
-  StyleProp,
-  StyleSheet,
-  Text,
-  View,
-  ViewStyle,
-} from 'react-native';
+import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { triggerHaptic } from '../motion/haptics';
@@ -47,7 +40,7 @@ export function FriendsPill({
     isSmall ? styles.pillSm : styles.pillMd,
     {
       backgroundColor: isDark ? colors.surfaceElevated : colors.surface,
-      borderColor: hasPending ? (colors.accent || '#F59E0B') : colors.border,
+      borderColor: hasPending ? colors.accent || '#F59E0B' : colors.border,
     },
     style,
   ];
@@ -64,11 +57,7 @@ export function FriendsPill({
           },
         ]}
       >
-        <Ionicons
-          name="people-outline"
-          size={isSmall ? 14 : 17}
-          color={colors.primary}
-        />
+        <Ionicons name="people-outline" size={isSmall ? 14 : 17} color={colors.primary} />
       </View>
       <Text
         style={[

@@ -1,17 +1,8 @@
 import React from 'react';
-import {
-  Modal,
-  View,
-  StyleSheet,
-  Pressable,
-  ScrollView,
-  Platform,
-  Animated,
-} from 'react-native';
+import { Modal, View, StyleSheet, Pressable, ScrollView, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../ui/Text';
-import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { triggerHaptic } from '../motion/haptics';
 import { useDialogModalAnimation } from '../motion';
@@ -59,7 +50,11 @@ export function SeasonRecapModal({ visible, recap, onClose }: SeasonRecapModalPr
           <View
             style={[
               styles.container,
-              { backgroundColor: colors.surface, borderRadius: radii.card, borderColor: colors.borderLight },
+              {
+                backgroundColor: colors.surface,
+                borderRadius: radii.card,
+                borderColor: colors.borderLight,
+              },
             ]}
           >
             {/* Header */}
@@ -76,150 +71,153 @@ export function SeasonRecapModal({ visible, recap, onClose }: SeasonRecapModalPr
               </Pressable>
             </View>
 
-          <ScrollView style={styles.scroll} contentContainerStyle={{ padding: spacing.md }}>
-            {/* Rank Tier Banner */}
-            <View
-              style={[
-                styles.tierBanner,
-                { backgroundColor: colors.surfaceElevated, borderColor: colors.primary },
-              ]}
-            >
-              <Ionicons name="shield-checkmark" size={24} color={colors.primary} />
-              <View style={{ marginLeft: spacing.sm }}>
-                <Text variant="label" style={{ color: colors.textSecondary }}>
-                  SEASON TIER
-                </Text>
-                <Text variant="headline" style={{ color: colors.primary, fontWeight: '800' }}>
-                  {recap.rankTier.toUpperCase()}
-                </Text>
-              </View>
-            </View>
-
-            {/* Grid of Key Metrics */}
-            <View style={styles.grid}>
+            <ScrollView style={styles.scroll} contentContainerStyle={{ padding: spacing.md }}>
+              {/* Rank Tier Banner */}
               <View
                 style={[
-                  styles.metricCard,
-                  { backgroundColor: colors.surfaceMuted, borderRadius: radii.md },
+                  styles.tierBanner,
+                  { backgroundColor: colors.surfaceElevated, borderColor: colors.primary },
                 ]}
               >
-                <Text variant="caption" style={{ color: colors.textSecondary }}>
-                  GAMES
-                </Text>
-                <Text variant="title" style={{ marginTop: 2 }}>
-                  {recap.totalRounds}
-                </Text>
-              </View>
-
-              <View
-                style={[
-                  styles.metricCard,
-                  { backgroundColor: colors.surfaceMuted, borderRadius: radii.md },
-                ]}
-              >
-                <Text variant="caption" style={{ color: colors.textSecondary }}>
-                  WIN RATE
-                </Text>
-                <Text variant="title" style={{ color: colors.runner, marginTop: 2 }}>
-                  {recap.winRatePercent}%
-                </Text>
-              </View>
-
-              <View
-                style={[
-                  styles.metricCard,
-                  { backgroundColor: colors.surfaceMuted, borderRadius: radii.md },
-                ]}
-              >
-                <Text variant="caption" style={{ color: colors.textSecondary }}>
-                  DISTANCE
-                </Text>
-                <Text variant="title" style={{ marginTop: 2 }}>
-                  {distanceKm} km
-                </Text>
-              </View>
-
-              <View
-                style={[
-                  styles.metricCard,
-                  { backgroundColor: colors.surfaceMuted, borderRadius: radii.md },
-                ]}
-              >
-                <Text variant="caption" style={{ color: colors.textSecondary }}>
-                  TOP SPEED
-                </Text>
-                <Text variant="title" style={{ marginTop: 2 }}>
-                  {recap.topSpeedKmh > 0 ? `${recap.topSpeedKmh} km/h` : '--'}
-                </Text>
-              </View>
-            </View>
-
-            {/* Tactical Breakdown */}
-            <View
-              style={[
-                styles.detailsCard,
-                { backgroundColor: colors.surfaceElevated, borderRadius: radii.md },
-              ]}
-            >
-              <View style={styles.detailRow}>
-                <Text variant="caption" style={{ color: colors.textSecondary }}>
-                  Favorite Mode:
-                </Text>
-                <Text variant="sub" style={{ fontWeight: '700' }}>
-                  {recap.favoriteModeName}
-                </Text>
-              </View>
-
-              <View style={[styles.detailRow, { marginTop: spacing.xs }]}>
-                <Text variant="caption" style={{ color: colors.textSecondary }}>
-                  Victories:
-                </Text>
-                <Text variant="sub">
-                  {recap.runnerWins} Runner / {recap.hunterWins} Hunter
-                </Text>
-              </View>
-            </View>
-
-            {/* Badges Commended */}
-            {recap.badgesUnlocked.length > 0 && (
-              <View style={{ marginTop: spacing.md }}>
-                <Text variant="label" style={{ marginBottom: spacing.xs }}>
-                  Badges ({recap.badgesUnlocked.length})
-                </Text>
-                <View style={styles.badgesRow}>
-                  {recap.badgesUnlocked.map((badgeId) => {
-                    const meta = BADGE_CATALOG.find((b) => b.id === badgeId);
-                    return (
-                      <View
-                        key={badgeId}
-                        style={[
-                          styles.badgePill,
-                          {
-                            backgroundColor: colors.surfaceMuted,
-                            borderColor: colors.borderLight,
-                          },
-                        ]}
-                      >
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                          <Ionicons name="star" size={12} color={colors.primary} />
-                          <Text variant="caption" style={{ fontWeight: '700', color: colors.primary }}>
-                            {meta ? meta.title : badgeId}
-                          </Text>
-                        </View>
-                      </View>
-                    );
-                  })}
+                <Ionicons name="shield-checkmark" size={24} color={colors.primary} />
+                <View style={{ marginLeft: spacing.sm }}>
+                  <Text variant="label" style={{ color: colors.textSecondary }}>
+                    SEASON TIER
+                  </Text>
+                  <Text variant="headline" style={{ color: colors.primary, fontWeight: '800' }}>
+                    {recap.rankTier.toUpperCase()}
+                  </Text>
                 </View>
               </View>
-            )}
 
-            {/* Action Buttons */}
-            <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
-              <Button title="Share Season Recap" onPress={handleShare} variant="primary" />
-              <Button title="Dismiss" onPress={handleClose} variant="ghost" />
-            </View>
-          </ScrollView>
-        </View>
+              {/* Grid of Key Metrics */}
+              <View style={styles.grid}>
+                <View
+                  style={[
+                    styles.metricCard,
+                    { backgroundColor: colors.surfaceMuted, borderRadius: radii.md },
+                  ]}
+                >
+                  <Text variant="caption" style={{ color: colors.textSecondary }}>
+                    GAMES
+                  </Text>
+                  <Text variant="title" style={{ marginTop: 2 }}>
+                    {recap.totalRounds}
+                  </Text>
+                </View>
+
+                <View
+                  style={[
+                    styles.metricCard,
+                    { backgroundColor: colors.surfaceMuted, borderRadius: radii.md },
+                  ]}
+                >
+                  <Text variant="caption" style={{ color: colors.textSecondary }}>
+                    WIN RATE
+                  </Text>
+                  <Text variant="title" style={{ color: colors.runner, marginTop: 2 }}>
+                    {recap.winRatePercent}%
+                  </Text>
+                </View>
+
+                <View
+                  style={[
+                    styles.metricCard,
+                    { backgroundColor: colors.surfaceMuted, borderRadius: radii.md },
+                  ]}
+                >
+                  <Text variant="caption" style={{ color: colors.textSecondary }}>
+                    DISTANCE
+                  </Text>
+                  <Text variant="title" style={{ marginTop: 2 }}>
+                    {distanceKm} km
+                  </Text>
+                </View>
+
+                <View
+                  style={[
+                    styles.metricCard,
+                    { backgroundColor: colors.surfaceMuted, borderRadius: radii.md },
+                  ]}
+                >
+                  <Text variant="caption" style={{ color: colors.textSecondary }}>
+                    TOP SPEED
+                  </Text>
+                  <Text variant="title" style={{ marginTop: 2 }}>
+                    {recap.topSpeedKmh > 0 ? `${recap.topSpeedKmh} km/h` : '--'}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Tactical Breakdown */}
+              <View
+                style={[
+                  styles.detailsCard,
+                  { backgroundColor: colors.surfaceElevated, borderRadius: radii.md },
+                ]}
+              >
+                <View style={styles.detailRow}>
+                  <Text variant="caption" style={{ color: colors.textSecondary }}>
+                    Favorite Mode:
+                  </Text>
+                  <Text variant="sub" style={{ fontWeight: '700' }}>
+                    {recap.favoriteModeName}
+                  </Text>
+                </View>
+
+                <View style={[styles.detailRow, { marginTop: spacing.xs }]}>
+                  <Text variant="caption" style={{ color: colors.textSecondary }}>
+                    Victories:
+                  </Text>
+                  <Text variant="sub">
+                    {recap.runnerWins} Runner / {recap.hunterWins} Hunter
+                  </Text>
+                </View>
+              </View>
+
+              {/* Badges Commended */}
+              {recap.badgesUnlocked.length > 0 && (
+                <View style={{ marginTop: spacing.md }}>
+                  <Text variant="label" style={{ marginBottom: spacing.xs }}>
+                    Badges ({recap.badgesUnlocked.length})
+                  </Text>
+                  <View style={styles.badgesRow}>
+                    {recap.badgesUnlocked.map((badgeId) => {
+                      const meta = BADGE_CATALOG.find((b) => b.id === badgeId);
+                      return (
+                        <View
+                          key={badgeId}
+                          style={[
+                            styles.badgePill,
+                            {
+                              backgroundColor: colors.surfaceMuted,
+                              borderColor: colors.borderLight,
+                            },
+                          ]}
+                        >
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                            <Ionicons name="star" size={12} color={colors.primary} />
+                            <Text
+                              variant="caption"
+                              style={{ fontWeight: '700', color: colors.primary }}
+                            >
+                              {meta ? meta.title : badgeId}
+                            </Text>
+                          </View>
+                        </View>
+                      );
+                    })}
+                  </View>
+                </View>
+              )}
+
+              {/* Action Buttons */}
+              <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
+                <Button title="Share Season Recap" onPress={handleShare} variant="primary" />
+                <Button title="Dismiss" onPress={handleClose} variant="ghost" />
+              </View>
+            </ScrollView>
+          </View>
         </Animated.View>
       </View>
     </Modal>

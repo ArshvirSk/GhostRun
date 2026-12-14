@@ -47,7 +47,7 @@ const GEO_FETCH_HEADERS = {
 export function buildOverpassPoiQuery(
   centerLat: number,
   centerLng: number,
-  radiusMeters: number
+  radiusMeters: number,
 ): string {
   const safeRadius = Math.min(750, Math.max(100, Math.round(radiusMeters)));
   return `[out:json][timeout:10];
@@ -70,7 +70,7 @@ export function parseOverpassPoiElements(
   elements: OverpassElement[],
   centerLat: number,
   centerLng: number,
-  radiusMeters: number
+  radiusMeters: number,
 ): ParsedPoiCandidate[] {
   const results: ParsedPoiCandidate[] = [];
   const seenCoords = new Set<string>();
@@ -82,7 +82,7 @@ export function parseOverpassPoiElements(
 
     const dist = distanceM(
       { latitude: centerLat, longitude: centerLng },
-      { latitude: lat, longitude: lng }
+      { latitude: lat, longitude: lng },
     );
     if (dist > radiusMeters) continue;
 
@@ -135,7 +135,7 @@ export function parseOverpassPoiElements(
 export function selectSpacedPois(
   candidates: ParsedPoiCandidate[],
   count: number,
-  minSpacingM = 40
+  minSpacingM = 40,
 ): ParsedPoiCandidate[] {
   if (candidates.length <= count) return candidates.slice(0, count);
 
@@ -146,8 +146,8 @@ export function selectSpacedPois(
       (s) =>
         distanceM(
           { latitude: s.latitude, longitude: s.longitude },
-          { latitude: cand.latitude, longitude: cand.longitude }
-        ) < minSpacingM
+          { latitude: cand.latitude, longitude: cand.longitude },
+        ) < minSpacingM,
     );
     if (!tooClose) {
       selected.push(cand);
@@ -186,7 +186,7 @@ export async function fetchPhotonRealPlaces(params: {
     const res = await fetch(url, { signal: controller.signal, headers: GEO_FETCH_HEADERS });
     if (!res.ok) return [];
     const json = (await res.json()) as {
-      features?: Array<{
+      features?: {
         geometry?: { coordinates?: [number, number] };
         properties?: {
           osm_id?: number;
@@ -197,7 +197,7 @@ export async function fetchPhotonRealPlaces(params: {
           street?: string;
           type?: string;
         };
-      }>;
+      }[];
     };
     const namedSpots: ParsedPoiCandidate[] = [];
     const streets: ParsedPoiCandidate[] = [];
@@ -211,7 +211,7 @@ export async function fetchPhotonRealPlaces(params: {
       const lat = coords[1];
       const dist = distanceM(
         { latitude: params.centerLat, longitude: params.centerLng },
-        { latitude: lat, longitude: lng }
+        { latitude: lat, longitude: lng },
       );
       if (dist > params.radiusM) continue;
       const title = p.name || p.street;
@@ -246,12 +246,16 @@ export async function fetchPhotonRealPlaces(params: {
  * Optionally resolves real street-level imagery via Google Street View or Mapillary
  * when EXPO_PUBLIC_GOOGLE_MAPS_API_KEY or EXPO_PUBLIC_MAPILLARY_TOKEN is set.
  */
-async function resolveStreetLevelPhoto(lat: number, lng: number, heading: number): Promise<string | null> {
+async function resolveStreetLevelPhoto(
+  lat: number,
+  lng: number,
+  heading: number,
+): Promise<string | null> {
   const gKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
   if (gKey) {
     try {
       const metaRes = await fetch(
-        `https://maps.googleapis.com/maps/api/streetview/metadata?location=${lat},${lng}&radius=80&key=${encodeURIComponent(gKey)}`
+        `https://maps.googleapis.com/maps/api/streetview/metadata?location=${lat},${lng}&radius=80&key=${encodeURIComponent(gKey)}`,
       );
       if (metaRes.ok) {
         const meta = (await metaRes.json()) as { status?: string };
@@ -270,10 +274,10 @@ async function resolveStreetLevelPhoto(lat: number, lng: number, heading: number
       const delta = 0.0012;
       const bbox = `${lng - delta},${lat - delta},${lng + delta},${lat + delta}`;
       const mRes = await fetch(
-        `https://graph.mapillary.com/images?access_token=${encodeURIComponent(mToken)}&fields=id,thumb_1024_url,compass_angle&bbox=${bbox}&limit=5`
+        `https://graph.mapillary.com/images?access_token=${encodeURIComponent(mToken)}&fields=id,thumb_1024_url,compass_angle&bbox=${bbox}&limit=5`,
       );
       if (mRes.ok) {
-        const mj = (await mRes.json()) as { data?: Array<{ thumb_1024_url?: string }> };
+        const mj = (await mRes.json()) as { data?: { thumb_1024_url?: string }[] };
         const img = mj.data?.find((d) => Boolean(d.thumb_1024_url))?.thumb_1024_url;
         if (img) return img;
       }
@@ -290,7 +294,7 @@ async function resolveStreetLevelPhoto(lat: number, lng: number, heading: number
  */
 export async function resolveVerifiedPoiPhotoUrl(
   poi: ParsedPoiCandidate,
-  heading = 0
+  heading = 0,
 ): Promise<string | null> {
   const tags = poi.tags || {};
 
@@ -312,7 +316,7 @@ export async function resolveVerifiedPoiPhotoUrl(
       const pageTitle = (titleParts.length > 0 ? titleParts.join(':') : langRaw).trim();
       if (pageTitle) {
         const res = await fetch(
-          `https://${encodeURIComponent(lang)}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(pageTitle)}`
+          `https://${encodeURIComponent(lang)}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(pageTitle)}`,
         );
         if (res.ok) {
           const summary = (await res.json()) as {
@@ -345,14 +349,16 @@ export async function resolveVerifiedPoiPhotoUrl(
         query?: {
           pages?: Record<
             string,
-            { title?: string; imageinfo?: Array<{ thumburl?: string; url?: string }> }
+            { title?: string; imageinfo?: { thumburl?: string; url?: string }[] }
           >;
         };
       };
       const titleTokens = poi.title
         .toLowerCase()
         .split(/[^a-z0-9]+/)
-        .filter((w) => w.length >= 4 && !['landmark', 'point', 'road', 'street', 'marg'].includes(w));
+        .filter(
+          (w) => w.length >= 4 && !['landmark', 'point', 'road', 'street', 'marg'].includes(w),
+        );
       const pages = Object.values(json.query?.pages || {});
       for (const page of pages) {
         const imgTitle = (page.title || '').toLowerCase();
@@ -389,14 +395,18 @@ export async function fetchWikimediaGeoPois(params: {
   centerLat: number;
   centerLng: number;
   radiusM: number;
-}): Promise<Array<ParsedPoiCandidate & { photoUrl: string }>> {
+}): Promise<(ParsedPoiCandidate & { photoUrl: string })[]> {
   const safeRadius = Math.min(10000, Math.max(150, Math.round(params.radiusM)));
-  const wpFound: Array<ParsedPoiCandidate & { photoUrl: string }> = [];
-  const commonsFound: Array<ParsedPoiCandidate & { photoUrl: string }> = [];
+  const wpFound: (ParsedPoiCandidate & { photoUrl: string })[] = [];
+  const commonsFound: (ParsedPoiCandidate & { photoUrl: string })[] = [];
 
   const isUsefulTitleAndImage = (title: string, url: string) => {
     const t = title.toLowerCase();
-    if (/(logo|icon|emblem|flag|seal|map|diagram|coat_of_arms|food|dish|meal|recipe|dessert|sweet|snack|puri|dabeli|laadu|laddu|bhog|kadubu|holige|selfie|portrait|receipt|menu|flower|fistula)/.test(t)) {
+    if (
+      /(logo|icon|emblem|flag|seal|map|diagram|coat_of_arms|food|dish|meal|recipe|dessert|sweet|snack|puri|dabeli|laadu|laddu|bhog|kadubu|holige|selfie|portrait|receipt|menu|flower|fistula)/.test(
+        t,
+      )
+    ) {
       return false;
     }
     return url.startsWith('https://') && /\.(jpe?g|png|webp)(\?|$)/i.test(url);
@@ -426,7 +436,7 @@ export async function fetchWikimediaGeoPois(params: {
             {
               pageid?: number;
               title?: string;
-              coordinates?: Array<{ lat: number; lon: number }>;
+              coordinates?: { lat: number; lon: number }[];
               thumbnail?: { source?: string };
             }
           >;
@@ -439,7 +449,7 @@ export async function fetchWikimediaGeoPois(params: {
         if (!coord || !thumb || !isUsefulTitleAndImage(title, thumb)) continue;
         const dist = distanceM(
           { latitude: params.centerLat, longitude: params.centerLng },
-          { latitude: coord.lat, longitude: coord.lon }
+          { latitude: coord.lat, longitude: coord.lon },
         );
         if (dist > params.radiusM) continue;
         wpFound.push({
@@ -476,8 +486,8 @@ export async function fetchWikimediaGeoPois(params: {
             {
               pageid?: number;
               title?: string;
-              coordinates?: Array<{ lat: number; lon: number }>;
-              imageinfo?: Array<{ thumburl?: string; url?: string }>;
+              coordinates?: { lat: number; lon: number }[];
+              imageinfo?: { thumburl?: string; url?: string }[];
             }
           >;
         };
@@ -493,7 +503,7 @@ export async function fetchWikimediaGeoPois(params: {
         if (!hasPinpointCoords(coord.lat, coord.lon)) continue;
         const dist = distanceM(
           { latitude: params.centerLat, longitude: params.centerLng },
-          { latitude: coord.lat, longitude: coord.lon }
+          { latitude: coord.lat, longitude: coord.lon },
         );
         if (dist > params.radiusM) continue;
         commonsFound.push({
@@ -583,7 +593,7 @@ export async function fetchMapPoiRounds(params: {
     overpassElements,
     params.centerLat,
     params.centerLng,
-    params.radiusM
+    params.radiusM,
   );
   const namedOsm = parsedOsm.filter((p) => Boolean(p.tags?.name));
   const genericOsm = parsedOsm.filter((p) => !p.tags?.name);
@@ -591,7 +601,7 @@ export async function fetchMapPoiRounds(params: {
   const commonsWiki = wikiCandidates.filter((c) => !c.id.startsWith('wp-'));
 
   // Rank curated Wikipedia landmarks & named OSM landmarks first, then Photon OSM spots, then Commons files
-  const combinedCandidates: Array<ParsedPoiCandidate & { photoUrl?: string }> = [
+  const combinedCandidates: (ParsedPoiCandidate & { photoUrl?: string })[] = [
     ...wpWiki,
     ...namedOsm,
     ...photonCandidates,
@@ -599,17 +609,17 @@ export async function fetchMapPoiRounds(params: {
     ...commonsWiki,
   ];
 
-  const picked = selectSpacedPois(combinedCandidates, params.totalRounds) as Array<
-    ParsedPoiCandidate & { photoUrl?: string }
-  >;
+  const picked = selectSpacedPois(combinedCandidates, params.totalRounds) as (ParsedPoiCandidate & {
+    photoUrl?: string;
+  })[];
 
   if (picked.length > 0) {
     const resolvedUrls = await Promise.all(
       picked.map((poi, idx) =>
         poi.photoUrl
           ? Promise.resolve(poi.photoUrl)
-          : resolveVerifiedPoiPhotoUrl(poi, (idx * 90 + 30) % 360)
-      )
+          : resolveVerifiedPoiPhotoUrl(poi, (idx * 90 + 30) % 360),
+      ),
     );
     const rounds: LivePinpointRound[] = picked.map((poi, idx) => {
       const realUrl = resolvedUrls[idx];

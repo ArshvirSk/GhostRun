@@ -8,14 +8,8 @@
  * 4. AntidoteNearbyBannerWidget: Tactical overlay guiding runners toward nearby antidote drops.
  */
 
-import React, { memo, useState, useEffect } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import React, { memo, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../../ui/Text';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -23,21 +17,14 @@ import { triggerHaptic } from '../../motion/haptics';
 import { GeoJSONSource, Layer } from '../../lib/map';
 import { circleRing, type PointCollection } from '../../lib/geo';
 import type { HudWidget, HudWidgetProps } from '../types';
-import {
-  AbilityType,
-  CoinPowerupId,
-  OUTBREAK_ABILITIES,
-  OUTBREAK_COIN_POWERUPS,
-} from './types';
+import { AbilityType, CoinPowerupId, OUTBREAK_ABILITIES, OUTBREAK_COIN_POWERUPS } from './types';
 import { haversineDistanceM } from './zoneEngine';
 
 /**
  * 1. BioHealthBarWidget (Top Banner Slot)
  * Displays real-time bio-lifespan countdown and biological distress status.
  */
-export const BioHealthBarWidget = memo(function BioHealthBarWidget({
-  state,
-}: HudWidgetProps) {
+export const BioHealthBarWidget = memo(function BioHealthBarWidget({ state }: HudWidgetProps) {
   const { colors, radii } = useTheme();
 
   // Extract outbreak state or fallback to default
@@ -45,17 +32,15 @@ export const BioHealthBarWidget = memo(function BioHealthBarWidget({
   const bioHealthSeconds = modeData?.bio_health_seconds ?? 300;
   const maxHealth = modeData?.max_health_seconds ?? 360;
   const healthPercent = Math.min(100, Math.max(0, (bioHealthSeconds / maxHealth) * 100));
-  const powerupsEnabled = Boolean((state?.game?.mode_params as any)?.outbreak_horde?.powerups_enabled);
+  const powerupsEnabled = Boolean(
+    (state?.game?.mode_params as any)?.outbreak_horde?.powerups_enabled,
+  );
   const myCoins = state?.players?.find((p) => p.id === state?.my_player_id)?.coins ?? 0;
 
   const isDistressed = bioHealthSeconds < 60;
   const isCritical = bioHealthSeconds < 30;
 
-  const barColor = isCritical
-    ? colors.danger
-    : isDistressed
-      ? colors.warning
-      : colors.accent;
+  const barColor = isCritical ? colors.danger : isDistressed ? colors.warning : colors.accent;
 
   return (
     <View
@@ -75,26 +60,32 @@ export const BioHealthBarWidget = memo(function BioHealthBarWidget({
             size={14}
             color={barColor}
           />
-          <Text
-            variant="label"
-            style={[styles.healthTitle, { color: barColor }]}
-          >
+          <Text variant="label" style={[styles.healthTitle, { color: barColor }]}>
             {isDistressed ? 'BIO-DISTRESS ACTIVE' : 'BIO-LIFESPAN'}
           </Text>
         </View>
         <View style={styles.healthMetricsRow}>
           {powerupsEnabled && (
-            <View style={[styles.coinPill, { backgroundColor: 'rgba(245, 158, 11, 0.16)', borderColor: colors.warning, borderRadius: radii.pill }]}>
+            <View
+              style={[
+                styles.coinPill,
+                {
+                  backgroundColor: 'rgba(245, 158, 11, 0.16)',
+                  borderColor: colors.warning,
+                  borderRadius: radii.pill,
+                },
+              ]}
+            >
               <Ionicons name="cash-outline" size={12} color={colors.warning} />
-              <Text variant="label" style={{ color: colors.warning, fontSize: 11, fontWeight: '800' }}>
+              <Text
+                variant="label"
+                style={{ color: colors.warning, fontSize: 11, fontWeight: '800' }}
+              >
                 {myCoins}
               </Text>
             </View>
           )}
-          <Text
-            variant="label"
-            style={[styles.healthValue, { color: colors.text }]}
-          >
+          <Text variant="label" style={[styles.healthValue, { color: colors.text }]}>
             {Math.ceil(bioHealthSeconds)}s
           </Text>
         </View>
@@ -119,10 +110,7 @@ export const BioHealthBarWidget = memo(function BioHealthBarWidget({
       </View>
 
       {isDistressed && (
-        <Text
-          variant="caption"
-          style={[styles.distressNotice, { color: colors.danger }]}
-        >
+        <Text variant="caption" style={[styles.distressNotice, { color: colors.danger }]}>
           Distress ping broadcasting to nearby zombies. Find an antidote station.
         </Text>
       )}
@@ -144,7 +132,9 @@ export const AbilityDrawerWidget = memo(function AbilityDrawerWidget({
 
   const modeData = (state?.game as any)?.mode_data;
   const currentHealth = modeData?.bio_health_seconds ?? 300;
-  const powerupsEnabled = Boolean((state?.game?.mode_params as any)?.outbreak_horde?.powerups_enabled);
+  const powerupsEnabled = Boolean(
+    (state?.game?.mode_params as any)?.outbreak_horde?.powerups_enabled,
+  );
   const myCoins = state?.players?.find((p) => p.id === state?.my_player_id)?.coins ?? 0;
 
   const abilityConfigs: {
@@ -220,9 +210,12 @@ export const AbilityDrawerWidget = memo(function AbilityDrawerWidget({
       (actions as any).deductBioHealth(ability.costHp);
     }
     setActiveAbility(cfg.type);
-    setTimeout(() => {
-      setActiveAbility(null);
-    }, Math.max(2, ability.durationS) * 1000);
+    setTimeout(
+      () => {
+        setActiveAbility(null);
+      },
+      Math.max(2, ability.durationS) * 1000,
+    );
   };
 
   return (
@@ -231,7 +224,9 @@ export const AbilityDrawerWidget = memo(function AbilityDrawerWidget({
         const coinDef = OUTBREAK_COIN_POWERUPS[cfg.coinId];
         const hpDef = OUTBREAK_ABILITIES[cfg.type];
         const isActive = activeAbility === cfg.type || buyingCoinId === cfg.coinId;
-        const canAfford = powerupsEnabled ? myCoins >= coinDef.costCoins : currentHealth > hpDef.costHp;
+        const canAfford = powerupsEnabled
+          ? myCoins >= coinDef.costCoins
+          : currentHealth > hpDef.costHp;
         const costSuffix = powerupsEnabled ? `${coinDef.costCoins}C` : `-${hpDef.costHp}s`;
 
         return (
@@ -268,11 +263,7 @@ export const AbilityDrawerWidget = memo(function AbilityDrawerWidget({
               style={[
                 styles.abilityText,
                 {
-                  color: isActive
-                    ? cfg.activeColor
-                    : !canAfford
-                      ? colors.textMuted
-                      : colors.text,
+                  color: isActive ? cfg.activeColor : !canAfford ? colors.textMuted : colors.text,
                 },
               ]}
             >
@@ -337,8 +328,13 @@ export const AntidoteNearbyBannerWidget = memo(function AntidoteNearbyBannerWidg
   const modeData = (state?.game as any)?.mode_data;
   const nearestAntidoteDistM = modeData?.nearest_antidote_m ?? null;
 
-  const coinCaches: { id: string; latitude: number; longitude: number; radius_m?: number; coin_value?: number }[] =
-    (state?.game as any)?.outbreak_coins || modeData?.coin_caches || [];
+  const coinCaches: {
+    id: string;
+    latitude: number;
+    longitude: number;
+    radius_m?: number;
+    coin_value?: number;
+  }[] = (state?.game as any)?.outbreak_coins || modeData?.coin_caches || [];
 
   let nearbyCoin: (typeof coinCaches)[number] | null = null;
   let nearbyCoinDistM = Infinity;
@@ -346,7 +342,7 @@ export const AntidoteNearbyBannerWidget = memo(function AntidoteNearbyBannerWidg
     for (const c of coinCaches) {
       const dist = haversineDistanceM(
         { latitude: ownFix.latitude, longitude: ownFix.longitude },
-        { latitude: c.latitude, longitude: c.longitude }
+        { latitude: c.latitude, longitude: c.longitude },
       );
       if (dist <= Math.max(25, c.radius_m || 20) && dist < nearbyCoinDistM) {
         nearbyCoin = c;
@@ -448,7 +444,8 @@ export const OutbreakZonesMapLayer = memo(function OutbreakZonesMapLayer({
             },
           ],
         };
-        const color = z.type === 'antidote' ? '#10B981' : z.type === 'coin_cache' ? '#F59E0B' : '#00F0FF';
+        const color =
+          z.type === 'antidote' ? '#10B981' : z.type === 'coin_cache' ? '#F59E0B' : '#00F0FF';
         const keyPrefix = `outbreak-zone-${z.id || idx}`;
 
         return (

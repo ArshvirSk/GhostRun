@@ -40,12 +40,14 @@ export async function listMyBlocks(): Promise<BlockItem[]> {
   try {
     const { data, error } = await supabase.rpc('list_my_blocks');
     if (error || !data) return [];
-    return (data as Array<{
-      blocked_user_id: string;
-      display_name: string;
-      handle: string | null;
-      blocked_at: string;
-    }>).map((item) => ({
+    return (
+      data as {
+        blocked_user_id: string;
+        display_name: string;
+        handle: string | null;
+        blocked_at: string;
+      }[]
+    ).map((item) => ({
       blockedUserId: item.blocked_user_id,
       displayName: item.display_name,
       handle: item.handle,
@@ -103,23 +105,25 @@ export async function getAdminReports(status?: string): Promise<ReportItem[]> {
       p_status: status ?? null,
     });
     if (error || !data) return [];
-    return (data as Array<{
-      id: string;
-      reporter_id: string;
-      reporter_name?: string;
-      reporter_handle?: string;
-      reported_id: string;
-      reported_name?: string;
-      reported_handle?: string;
-      game_id?: string | null;
-      message_id?: string | null;
-      context: ReportContext;
-      reason: ReportReason;
-      details?: string | null;
-      status: 'pending' | 'reviewed' | 'actioned' | 'dismissed';
-      action_taken?: string | null;
-      created_at: string;
-    }>).map((item) => ({
+    return (
+      data as {
+        id: string;
+        reporter_id: string;
+        reporter_name?: string;
+        reporter_handle?: string;
+        reported_id: string;
+        reported_name?: string;
+        reported_handle?: string;
+        game_id?: string | null;
+        message_id?: string | null;
+        context: ReportContext;
+        reason: ReportReason;
+        details?: string | null;
+        status: 'pending' | 'reviewed' | 'actioned' | 'dismissed';
+        action_taken?: string | null;
+        created_at: string;
+      }[]
+    ).map((item) => ({
       id: item.id,
       reporterId: item.reporter_id,
       reporterName: item.reporter_name,

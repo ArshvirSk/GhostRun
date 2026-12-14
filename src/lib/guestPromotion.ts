@@ -4,10 +4,7 @@ import {
   isAnonymousUser,
   validatePromotionCredentials,
   formatPromotionError,
-  createDefaultGuestProfile,
   type AccountStatus,
-  type PromotionValidationResult,
-  type MinimalUser,
 } from './guestPromotionCore';
 
 export * from './guestPromotionCore';
@@ -27,7 +24,9 @@ export async function getAccountStatus(): Promise<AccountStatus> {
   }
 
   try {
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
     if (!session?.user) {
       return { isGuest: false, id: null, email: null, isConfirmed: false };
     }
@@ -53,7 +52,7 @@ export async function getAccountStatus(): Promise<AccountStatus> {
  */
 export async function promoteGuestWithEmail(
   email: string,
-  password: string
+  password: string,
 ): Promise<PromotionResult> {
   const validation = validatePromotionCredentials(email, password);
   if (!validation.valid) {
@@ -65,7 +64,10 @@ export async function promoteGuestWithEmail(
   }
 
   try {
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
     if (userError || !user) {
       return { success: false, error: 'No active session found to promote.' };
     }

@@ -1,11 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Animated,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { triggerHaptic } from '../motion/haptics';
@@ -113,9 +107,7 @@ export function UpdateAvailableBanner({ onUpdateApplied }: UpdateAvailableBanner
             pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
           ]}
         >
-          <Text style={styles.applyBtnText}>
-            {isApplying ? 'RELOADING' : 'RESTART'}
-          </Text>
+          <Text style={styles.applyBtnText}>{isApplying ? 'RELOADING' : 'RESTART'}</Text>
         </Pressable>
 
         <Pressable

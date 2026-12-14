@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Image, StyleSheet, View, ViewStyle } from 'react-native';
+import React, { useEffect } from 'react';
+import { Animated, Easing, StyleSheet, View, ViewStyle, useAnimatedValue } from 'react-native';
 import { useReducedMotion } from '../../motion/reduced-motion';
 
 export interface ProximityRadialBloomProps {
@@ -41,7 +41,7 @@ export function ProximityRadialBloom({
   style,
 }: ProximityRadialBloomProps): React.JSX.Element {
   const reducedMotion = useReducedMotion();
-  const pulseAnim = useRef(new Animated.Value(0)).current;
+  const pulseAnim = useAnimatedValue(0);
 
   // Calculate distance factor [0.0 = very far, 1.0 = right on top of player]
   const clampedDist = Math.max(0, distanceM);
@@ -49,8 +49,8 @@ export function ProximityRadialBloom({
     clampedDist <= dangerThresholdM
       ? 1.0
       : clampedDist >= maxRangeM
-      ? 0.0
-      : 1.0 - (clampedDist - dangerThresholdM) / (maxRangeM - dangerThresholdM);
+        ? 0.0
+        : 1.0 - (clampedDist - dangerThresholdM) / (maxRangeM - dangerThresholdM);
 
   // Dynamic diameter: smoothly scales from minSize to maxSize based on proximity
   const dynamicSize = Math.round(minSize + normalizedFactor * (maxSize - minSize));
@@ -81,7 +81,7 @@ export function ProximityRadialBloom({
           easing: Easing.inOut(Easing.quad),
           useNativeDriver: true,
         }),
-      ])
+      ]),
     );
 
     loop.start();

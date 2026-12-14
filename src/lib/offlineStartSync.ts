@@ -26,7 +26,7 @@ export async function loadActiveOfflineBundle(): Promise<OfflineMatchBundle | nu
 }
 
 export async function appendOfflineTag(
-  record: OfflineTagRecord
+  record: OfflineTagRecord,
 ): Promise<OfflineMatchBundle | null> {
   const existing = await loadActiveOfflineBundle();
   if (!existing) return null;
@@ -36,7 +36,7 @@ export async function appendOfflineTag(
   const duplicate = prior.some(
     (t) =>
       t.targetName.toLowerCase() === record.targetName.toLowerCase() &&
-      Math.abs(t.taggedAtMs - record.taggedAtMs) < 30_000
+      Math.abs(t.taggedAtMs - record.taggedAtMs) < 30_000,
   );
   if (duplicate) return existing;
 

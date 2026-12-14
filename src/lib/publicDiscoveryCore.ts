@@ -91,8 +91,10 @@ export function validateSavedArenaInput(
   name: string,
   lat: number,
   lng: number,
-  radiusM: number
-): { ok: true; name: string; lat: number; lng: number; radiusM: number } | { ok: false; error: string } {
+  radiusM: number,
+):
+  | { ok: true; name: string; lat: number; lng: number; radiusM: number }
+  | { ok: false; error: string } {
   const cleanName = name.trim();
   if (cleanName.length < 2 || cleanName.length > 64) {
     return { ok: false, error: 'Arena name must be between 2 and 64 characters.' };
@@ -146,7 +148,7 @@ export function normalizeSavedArenas(raw: unknown): SavedArena[] {
 export function computeRallyRemainingS(
   rallyStartedAtMs: number | null,
   endRallyS: number,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): number {
   if (!rallyStartedAtMs || !Number.isFinite(endRallyS) || endRallyS <= 0) return 0;
   return Math.max(0, Math.ceil((rallyStartedAtMs + endRallyS * 1000 - nowMs) / 1000));
@@ -160,7 +162,7 @@ export function formatReturnBearing(
   fromLng: number,
   toLat: number,
   toLng: number,
-  distanceMeters: number
+  distanceMeters: number,
 ): string {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const dLng = toRad(toLng - fromLng);

@@ -66,9 +66,7 @@ export function LobbyPrivacyModal({
             </Pressable>
           </View>
 
-          <Text style={[styles.description, { marginTop: 4 }]}>
-            Show your route in replay?
-          </Text>
+          <Text style={[styles.description, { marginTop: 4 }]}>Show your route in replay?</Text>
 
           {/* Choice Cards */}
           <View style={styles.optionsList}>
@@ -103,9 +101,7 @@ export function LobbyPrivacyModal({
                 <Text style={[styles.optionTitle, !shareWithCrew && { color: '#A3E635' }]}>
                   Keep Private
                 </Text>
-                <Text style={styles.optionSubtitle}>
-                  Only you see route
-                </Text>
+                <Text style={styles.optionSubtitle}>Only you see route</Text>
               </View>
               <Ionicons
                 name={!shareWithCrew ? 'checkmark-circle' : 'ellipse-outline'}
@@ -145,9 +141,7 @@ export function LobbyPrivacyModal({
                 <Text style={[styles.optionTitle, shareWithCrew && { color: '#A3E635' }]}>
                   Share with Crew
                 </Text>
-                <Text style={styles.optionSubtitle}>
-                  Visible in match replay
-                </Text>
+                <Text style={styles.optionSubtitle}>Visible in match replay</Text>
               </View>
               <Ionicons
                 name={shareWithCrew ? 'checkmark-circle' : 'ellipse-outline'}

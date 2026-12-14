@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { PinpointScoreBreakdown } from '../modes/pinpoint/types';
-import { getPinpointGradeBadge, getHeadingCompassLabel } from '../modes/pinpoint/engine';
+import { getPinpointGradeBadge } from '../modes/pinpoint/engine';
 import { PinpointPhotoComparisonModal } from './PinpointPhotoComparisonModal';
 import { triggerHaptic } from '../motion/haptics';
 
@@ -57,10 +57,13 @@ export const PinpointResultCard: React.FC<PinpointResultCardProps> = ({
             </Text>
           </View>
 
-          <View style={[styles.badgePill, { backgroundColor: badge.accentColor, borderColor: badge.color }]}>
-            <Text style={[styles.badgeText, { color: badge.color }]}>
-              {badge.title}
-            </Text>
+          <View
+            style={[
+              styles.badgePill,
+              { backgroundColor: badge.accentColor, borderColor: badge.color },
+            ]}
+          >
+            <Text style={[styles.badgeText, { color: badge.color }]}>{badge.title}</Text>
           </View>
         </View>
 
@@ -138,13 +141,17 @@ export const PinpointResultCard: React.FC<PinpointResultCardProps> = ({
           <View style={styles.deltaItem}>
             <Text style={[styles.deltaLabel]}>DISTANCE OFF</Text>
             <Text style={[styles.deltaVal, isBullseye ? styles.textLime : styles.textCyan]}>
-              {isBullseye ? `${distanceErrorM.toFixed(1)}m (BULLSEYE)` : `${distanceErrorM.toFixed(1)}m`}
+              {isBullseye
+                ? `${distanceErrorM.toFixed(1)}m (BULLSEYE)`
+                : `${distanceErrorM.toFixed(1)}m`}
             </Text>
           </View>
           <View style={styles.deltaSep} />
           <View style={styles.deltaItem}>
             <Text style={styles.deltaLabel}>ANGLE OFF</Text>
-            <Text style={[styles.deltaVal, headingErrorDeg < 15 ? styles.textLime : styles.textAmber]}>
+            <Text
+              style={[styles.deltaVal, headingErrorDeg < 15 ? styles.textLime : styles.textAmber]}
+            >
               {headingErrorDeg.toFixed(1)}°
             </Text>
           </View>

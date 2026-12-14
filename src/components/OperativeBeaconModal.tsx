@@ -1,13 +1,5 @@
 import React, { useMemo } from 'react';
-import {
-  Modal,
-  View,
-  StyleSheet,
-  Pressable,
-  Image,
-  Share,
-  Animated,
-} from 'react-native';
+import { Modal, View, StyleSheet, Pressable, Image, Share, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../ui/Text';
@@ -96,7 +88,9 @@ export function OperativeBeaconModal({
             },
           ]}
         >
-          <View style={[styles.grabHandle, { backgroundColor: colors.borderDark || colors.border }]} />
+          <View
+            style={[styles.grabHandle, { backgroundColor: colors.borderDark || colors.border }]}
+          />
           {/* Top Bar with Close button */}
           <View style={styles.topBar}>
             <View style={styles.headerLeft}>
@@ -120,12 +114,7 @@ export function OperativeBeaconModal({
 
           {/* Operative Header Info */}
           <View style={styles.operativeInfoRow}>
-            <View
-              style={[
-                styles.avatarCircle,
-                { backgroundColor: avatarColor || colors.primary },
-              ]}
-            >
+            <View style={[styles.avatarCircle, { backgroundColor: avatarColor || colors.primary }]}>
               <Text style={styles.avatarInitial}>{initial}</Text>
             </View>
             <View style={{ flex: 1 }}>

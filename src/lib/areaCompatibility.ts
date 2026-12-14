@@ -35,7 +35,7 @@ export interface PacingProfile {
  */
 export function evaluateAreaCompatibility(
   radiusM: number,
-  durationMinutes: number
+  durationMinutes: number,
 ): AreaCompatibilityResult {
   const safeRadius = Math.max(50, radiusM || 500);
   const safeDurationMin = Math.max(1, durationMinutes || 15);
@@ -81,10 +81,7 @@ export function evaluateAreaCompatibility(
 /**
  * Estimates the pacing classification for a given radius and duration.
  */
-export function estimatePacingProfile(
-  radiusM: number,
-  durationMinutes: number
-): PacingProfile {
+export function estimatePacingProfile(radiusM: number, durationMinutes: number): PacingProfile {
   const safeRadius = Math.max(50, radiusM || 500);
   const safeDurationMin = Math.max(1, durationMinutes || 15);
   const durationSec = safeDurationMin * 60;
@@ -111,7 +108,7 @@ export function estimatePacingProfile(
  */
 export function computeRecommendedDurationMinutes(
   radiusM: number,
-  pacing: TacticalPacing = 'balanced'
+  pacing: TacticalPacing = 'balanced',
 ): number {
   const safeRadius = Math.max(MIN_PLAYABLE_RADIUS_M, Math.min(MAX_PLAYABLE_RADIUS_M, radiusM));
   const diameterM = safeRadius * 2;
@@ -129,9 +126,12 @@ export function computeRecommendedDurationMinutes(
  */
 export function computeRecommendedRadiusM(
   durationMinutes: number,
-  pacing: TacticalPacing = 'balanced'
+  pacing: TacticalPacing = 'balanced',
 ): number {
-  const safeDurationMin = Math.max(MIN_PLAYABLE_DURATION_MIN, Math.min(MAX_PLAYABLE_DURATION_MIN, durationMinutes));
+  const safeDurationMin = Math.max(
+    MIN_PLAYABLE_DURATION_MIN,
+    Math.min(MAX_PLAYABLE_DURATION_MIN, durationMinutes),
+  );
   const durationSec = safeDurationMin * 60;
 
   const targetSpeedMps = pacing === 'fast' ? 2.5 : pacing === 'endurance' ? 0.8 : 1.5;

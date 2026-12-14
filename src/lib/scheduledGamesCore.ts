@@ -42,7 +42,7 @@ export interface ValidationResult {
  */
 export function validateScheduledGameInput(
   input: CreateScheduledGameInput,
-  now: Date = new Date()
+  now: Date = new Date(),
 ): ValidationResult {
   const trimmedTitle = (input.title || '').trim();
   if (trimmedTitle.length < 3) {
@@ -83,17 +83,11 @@ export function validateScheduledGameInput(
 /**
  * Build an iCalendar .ics string for a scheduled game
  */
-export function buildGameIcsContent(
-  game: ScheduledGame,
-  durationMinutes: number = 60
-): string {
+export function buildGameIcsContent(game: ScheduledGame, durationMinutes: number = 60): string {
   const startTime = new Date(game.scheduled_at);
   const endTime = new Date(startTime.getTime() + durationMinutes * 60 * 1000);
 
-  const descParts: string[] = [
-    `GhostRun Tactical Operation`,
-    `Mode: ${game.mode_id}`,
-  ];
+  const descParts: string[] = [`GhostRun Tactical Operation`, `Mode: ${game.mode_id}`];
 
   if (game.area_name) {
     descParts.push(`Rendezvous: ${game.area_name}`);
@@ -148,10 +142,7 @@ export function summarizeRsvps(rsvps: ScheduledGameRsvp[]): {
 /**
  * Calculates the exact timestamp for a 15-minute lobby warmup reminder alarm.
  */
-export function calculateWarmupAlarmTime(
-  scheduledAt: Date,
-  warmupMinutes: number = 15
-): Date {
+export function calculateWarmupAlarmTime(scheduledAt: Date, warmupMinutes: number = 15): Date {
   return new Date(scheduledAt.getTime() - warmupMinutes * 60 * 1000);
 }
 
@@ -164,7 +155,7 @@ export function getScheduledGamePhase(
   scheduledAt: Date,
   now: Date = new Date(),
   durationMinutes: number = 60,
-  warmupMinutes: number = 15
+  warmupMinutes: number = 15,
 ): ScheduledGamePhase {
   const schedMs = scheduledAt.getTime();
   const nowMs = now.getTime();
@@ -183,7 +174,7 @@ export function getScheduledGamePhase(
 export function calculateNextRecurringOccurrence(
   frequency: 'daily' | 'weekly' | 'biweekly',
   baseDate: Date,
-  afterDate: Date = new Date()
+  afterDate: Date = new Date(),
 ): Date {
   const stepMs =
     frequency === 'daily'
@@ -204,7 +195,7 @@ export function calculateNextRecurringOccurrence(
  */
 export function buildScheduledGameNotification(
   game: ScheduledGame,
-  type: 'warmup' | 'starting'
+  type: 'warmup' | 'starting',
 ): { title: string; body: string; data: { gameId: string; type: string } } {
   const locationText = game.area_name ? ` at ${game.area_name}` : '';
   if (type === 'warmup') {

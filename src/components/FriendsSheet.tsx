@@ -23,8 +23,6 @@ import {
   FriendProfile,
   FriendRequest,
   FriendSettings,
-  formatFriendInviteUrl,
-  formatFriendDeepLink,
   formatFriendWebInviteUrl,
 } from '../lib/friendsCore';
 import { useUserStore } from '../stores/userStore';
@@ -45,8 +43,10 @@ interface FriendsSheetProps {
 }
 
 export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
-  const { colors, spacing, radii } = useTheme();
-  const { mounted, fadeAnim, slideAnim, handleClose } = useSheetModalAnimation(visible, onClose, { slideDistance: 600 });
+  const { colors, radii } = useTheme();
+  const { mounted, fadeAnim, slideAnim, handleClose } = useSheetModalAnimation(visible, onClose, {
+    slideDistance: 600,
+  });
 
   const [activeTab, setActiveTab] = useState<'friends' | 'requests' | 'add' | 'privacy'>('friends');
   const [loading, setLoading] = useState(false);
@@ -90,7 +90,10 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
 
   useEffect(() => {
     if (visible) {
-      void loadData();
+      const rafId = requestAnimationFrame(() => {
+        void loadData();
+      });
+      return () => cancelAnimationFrame(rafId);
     }
   }, [visible]);
 
@@ -168,8 +171,8 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
     const tag = userProfile?.handle
       ? `@${userProfile.handle}`
       : userProfile?.display_name
-      ? `@${userProfile.display_name}`
-      : 'Operative';
+        ? `@${userProfile.display_name}`
+        : 'Operative';
     const myIdentifier = userProfile?.handle || userProfile?.display_name || 'Operative';
     const webInviteUrl = formatFriendWebInviteUrl(myIdentifier);
 
@@ -237,10 +240,10 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                 tab === 'friends'
                   ? `Friends (${friends.length})`
                   : tab === 'requests'
-                  ? `Requests (${incomingRequests.length})`
-                  : tab === 'add'
-                  ? 'Add'
-                  : 'Privacy';
+                    ? `Requests (${incomingRequests.length})`
+                    : tab === 'add'
+                      ? 'Add'
+                      : 'Privacy';
               return (
                 <Pressable
                   key={tab}
@@ -293,11 +296,16 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                         style={[styles.friendCard, { borderColor: colors.border, marginBottom: 8 }]}
                       >
                         <View style={styles.friendRow}>
-                          <View style={[styles.avatar, { backgroundColor: f.color || colors.primary }]}>
+                          <View
+                            style={[styles.avatar, { backgroundColor: f.color || colors.primary }]}
+                          >
                             <Ionicons name="person" size={16} color="#FFF" />
                           </View>
                           <View style={{ flex: 1, marginLeft: 12 }}>
-                            <Text variant="body" style={{ fontWeight: '600', color: colors.textPrimary }}>
+                            <Text
+                              variant="body"
+                              style={{ fontWeight: '600', color: colors.textPrimary }}
+                            >
                               {f.displayName}
                             </Text>
                             <Text variant="caption" style={{ color: colors.textSecondary }}>
@@ -306,8 +314,13 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                           </View>
                           {f.showPresence && (
                             <View style={styles.presenceBadge}>
-                              <View style={[styles.presenceDot, { backgroundColor: colors.success }]} />
-                              <Text variant="caption" style={{ color: colors.success, fontSize: 10 }}>
+                              <View
+                                style={[styles.presenceDot, { backgroundColor: colors.success }]}
+                              />
+                              <Text
+                                variant="caption"
+                                style={{ color: colors.success, fontSize: 10 }}
+                              >
                                 Live
                               </Text>
                             </View>
@@ -316,7 +329,11 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                             onPress={() => handleRemoveFriend(f.userId, f.displayName)}
                             style={styles.unfriendBtn}
                           >
-                            <Ionicons name="person-remove-outline" size={18} color={colors.danger} />
+                            <Ionicons
+                              name="person-remove-outline"
+                              size={18}
+                              color={colors.danger}
+                            />
                           </Pressable>
                         </View>
                       </Card>
@@ -332,7 +349,10 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                     INCOMING REQUESTS
                   </Text>
                   {incomingRequests.length === 0 ? (
-                    <Text variant="caption" style={{ color: colors.textSecondary, marginBottom: 16 }}>
+                    <Text
+                      variant="caption"
+                      style={{ color: colors.textSecondary, marginBottom: 16 }}
+                    >
                       No incoming requests.
                     </Text>
                   ) : (
@@ -343,7 +363,10 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                       >
                         <View style={styles.friendRow}>
                           <View style={{ flex: 1 }}>
-                            <Text variant="body" style={{ fontWeight: '600', color: colors.textPrimary }}>
+                            <Text
+                              variant="body"
+                              style={{ fontWeight: '600', color: colors.textPrimary }}
+                            >
                               {req.displayName}
                             </Text>
                             <Text variant="caption" style={{ color: colors.textSecondary }}>
@@ -374,13 +397,19 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
 
                   {outgoingRequests.length > 0 && (
                     <View style={{ marginTop: 16 }}>
-                      <Text variant="label" style={{ color: colors.textSecondary, marginBottom: 8 }}>
+                      <Text
+                        variant="label"
+                        style={{ color: colors.textSecondary, marginBottom: 8 }}
+                      >
                         OUTGOING PENDING
                       </Text>
                       {outgoingRequests.map((out) => (
                         <Card
                           key={out.targetId}
-                          style={[styles.friendCard, { borderColor: colors.border, marginBottom: 8 }]}
+                          style={[
+                            styles.friendCard,
+                            { borderColor: colors.border, marginBottom: 8 },
+                          ]}
                         >
                           <View style={styles.friendRow}>
                             <View style={{ flex: 1 }}>
@@ -406,7 +435,7 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                     ADD BY HANDLE
                   </Text>
                   <Text variant="caption" style={{ color: colors.textSecondary, marginBottom: 12 }}>
-                    Enter a friend's exact @handle to send a request.
+                    Enter a friend&apos;s exact @handle to send a request.
                   </Text>
                   <View style={styles.inputRow}>
                     <TextInput

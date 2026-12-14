@@ -35,7 +35,7 @@ export async function setAnalyticsOptIn(optIn: boolean): Promise<void> {
  */
 export async function logAnalyticsEvent(
   event: AnalyticsEventType,
-  payload: Record<string, any> = {}
+  payload: Record<string, any> = {},
 ): Promise<boolean> {
   const isOptedIn = await getAnalyticsOptIn();
   if (!isOptedIn) {

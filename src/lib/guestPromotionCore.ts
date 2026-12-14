@@ -37,7 +37,10 @@ export function isAnonymousUser(user: MinimalUser | null | undefined): boolean {
 /**
  * Validates email and password requirements before attempting account promotion.
  */
-export function validatePromotionCredentials(email: string, password: string): PromotionValidationResult {
+export function validatePromotionCredentials(
+  email: string,
+  password: string,
+): PromotionValidationResult {
   const trimmedEmail = (email || '').trim().toLowerCase();
   const trimmedPassword = password || '';
 
@@ -65,7 +68,11 @@ export function formatPromotionError(error: unknown): string {
   if (!error) return 'An unknown error occurred during account promotion.';
   const msg = typeof error === 'string' ? error : (error as { message?: string })?.message || '';
 
-  if (msg.includes('already registered') || msg.includes('email_exists') || msg.includes('User already registered')) {
+  if (
+    msg.includes('already registered') ||
+    msg.includes('email_exists') ||
+    msg.includes('User already registered')
+  ) {
     return 'An account with this email already exists. Sign in instead.';
   }
 
@@ -79,7 +86,11 @@ export function formatPromotionError(error: unknown): string {
 /**
  * Generates an operative profile payload for newly instantiated anonymous guests.
  */
-export function createDefaultGuestProfile(userId: string): { id: string; display_name: string; color: string } {
+export function createDefaultGuestProfile(userId: string): {
+  id: string;
+  display_name: string;
+  color: string;
+} {
   const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
   return {
     id: userId,

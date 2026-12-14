@@ -1,10 +1,5 @@
 import React from 'react';
-import {
-  Modal,
-  StyleSheet,
-  View,
-  Animated,
-} from 'react-native';
+import { Modal, StyleSheet, View, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Button } from '../ui/Button';
@@ -31,11 +26,7 @@ export function SafetyCheckinModal({
   const progressPercent = Math.max(0, Math.min(100, (countdownSeconds / 60) * 100));
 
   return (
-    <Modal
-      animationType="none"
-      transparent
-      visible={mounted}
-    >
+    <Modal animationType="none" transparent visible={mounted}>
       <View style={styles.backdrop}>
         <Animated.View
           style={[
@@ -43,7 +34,9 @@ export function SafetyCheckinModal({
             { backgroundColor: 'rgba(5,7,9,0.92)', opacity: fadeAnim },
           ]}
         />
-        <Animated.View style={[styles.container, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
+        <Animated.View
+          style={[styles.container, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}
+        >
           <Card
             style={[
               styles.card,
@@ -67,7 +60,10 @@ export function SafetyCheckinModal({
             </View>
 
             <Text
-              style={[styles.title, { color: colors.textPrimary, textAlign: 'center', marginTop: 10 }]}
+              style={[
+                styles.title,
+                { color: colors.textPrimary, textAlign: 'center', marginTop: 10 },
+              ]}
               variant="headline"
             >
               Are you OK?
@@ -101,19 +97,9 @@ export function SafetyCheckinModal({
 
             {/* Actions */}
             <View style={[styles.actionColumn, { gap: spacing.md, marginTop: spacing.xl }]}>
-              <Button
-                onPress={onConfirmOk}
-                size="lg"
-                title="I'M OK"
-                variant="primary"
-              />
+              <Button onPress={onConfirmOk} size="lg" title="I'M OK" variant="primary" />
 
-              <Button
-                onPress={onTriggerSos}
-                size="md"
-                title="EMERGENCY SOS"
-                variant="danger"
-              />
+              <Button onPress={onTriggerSos} size="md" title="EMERGENCY SOS" variant="danger" />
             </View>
           </Card>
         </Animated.View>

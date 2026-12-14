@@ -73,7 +73,7 @@ export function rotatePlayerRoles(players: PlayerAssignment[]): PlayerAssignment
  */
 export function randomizeTeams(
   players: PlayerAssignment[],
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
 ): PlayerAssignment[] {
   if (players.length === 0) return [];
   const targetHunters = computeHunterCount(players.length);
@@ -104,7 +104,7 @@ export function randomizeTeams(
  */
 export function rotatePlayerRolesWithHistory(
   players: PlayerAssignment[],
-  hunterCountHistory: Record<string, number> = {}
+  hunterCountHistory: Record<string, number> = {},
 ): PlayerAssignment[] {
   if (players.length < 2) return players.map((p) => ({ ...p }));
 

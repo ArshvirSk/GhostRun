@@ -38,8 +38,17 @@ export interface TeamMessage {
 
 // Basic profane words filter list for field comms
 const BLOCKED_WORDS = [
-  'fuck', 'shit', 'asshole', 'bitch', 'cunt', 'dick', 'nigger', 'faggot',
-  'whore', 'bastard', 'slut'
+  'fuck',
+  'shit',
+  'asshole',
+  'bitch',
+  'cunt',
+  'dick',
+  'nigger',
+  'faggot',
+  'whore',
+  'bastard',
+  'slut',
 ];
 
 /**
@@ -106,7 +115,7 @@ export function sanitizeRadioMessage(raw: string): {
  */
 export function checkRadioRateLimit(
   recentTimestamps: number[],
-  now = Date.now()
+  now = Date.now(),
 ): { allowed: boolean; reason?: 'second' | 'minute'; waitMs: number } {
   // Sort descending
   const sorted = [...recentTimestamps].sort((a, b) => b - a);
@@ -143,7 +152,7 @@ export function checkRadioRateLimit(
  */
 export function filterBlockedMessages(
   messages: TeamMessage[],
-  blockedUserIds: Set<string>
+  blockedUserIds: Set<string>,
 ): TeamMessage[] {
   if (!blockedUserIds || blockedUserIds.size === 0) return messages;
   return messages.filter((m) => !blockedUserIds.has(m.sender_user_id));
@@ -154,7 +163,7 @@ export function filterBlockedMessages(
  */
 export function filterReportedMessages(
   messages: TeamMessage[],
-  reportedMessageIds: Set<string>
+  reportedMessageIds: Set<string>,
 ): TeamMessage[] {
   if (!reportedMessageIds || reportedMessageIds.size === 0) return messages;
   return messages.filter((m) => !reportedMessageIds.has(m.id));

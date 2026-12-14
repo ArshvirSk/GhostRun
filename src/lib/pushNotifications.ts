@@ -13,7 +13,7 @@ export * from './pushNotificationsCore';
  * Registers device push token with Supabase backend.
  */
 export async function syncPushTokenWithServer(
-  preferences?: PushNotificationPreferences
+  preferences?: PushNotificationPreferences,
 ): Promise<{ success: boolean; token?: string; error?: string }> {
   if (!supabase) return { success: false, error: 'Supabase unconfigured' };
 

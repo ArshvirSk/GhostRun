@@ -1,9 +1,5 @@
 import { Platform } from 'react-native';
-import {
-  APP_VERSION,
-  SUPPORT_EMAIL,
-  DiagnosticBundle,
-} from './diagnosticsCore';
+import { APP_VERSION, SUPPORT_EMAIL, DiagnosticBundle } from './diagnosticsCore';
 
 export * from './diagnosticsCore';
 
@@ -11,7 +7,7 @@ export * from './diagnosticsCore';
  * Builds a diagnostic payload with zero coordinates or personal data.
  */
 export function buildDiagnosticBundle(
-  permissions?: DiagnosticBundle['permissions']
+  permissions?: DiagnosticBundle['permissions'],
 ): DiagnosticBundle {
   return {
     app_version: APP_VERSION,
@@ -28,7 +24,7 @@ export function buildDiagnosticBundle(
  */
 export function formatSupportEmailUrl(
   subject = 'GhostRun Technical Support',
-  userMessage = ''
+  userMessage = '',
 ): string {
   const osInfo = `${Platform.OS} ${Platform.Version}`;
   const body = [

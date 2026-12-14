@@ -20,7 +20,7 @@ export * from './crewsCore';
  */
 export async function createCrewOnServer(
   name: string,
-  customCode?: string
+  customCode?: string,
 ): Promise<{ success: boolean; crewId?: string; error?: string }> {
   const nameVal = validateCrewName(name);
   if (!nameVal.valid) return { success: false, error: nameVal.error };
@@ -49,7 +49,7 @@ export async function createCrewOnServer(
  * Joins an existing crew using a unique join code
  */
 export async function joinCrewOnServer(
-  code: string
+  code: string,
 ): Promise<{ success: boolean; crewId?: string; error?: string }> {
   const cleanCode = normalizeCrewCode(code);
   const codeVal = validateCrewCode(cleanCode);
@@ -73,7 +73,7 @@ export async function joinCrewOnServer(
  * Leaves or disbands a crew
  */
 export async function leaveCrewOnServer(
-  crewId: string
+  crewId: string,
 ): Promise<{ success: boolean; error?: string }> {
   if (!supabase) return { success: false, error: 'Database unconfigured' };
 
@@ -129,7 +129,7 @@ export async function fetchMyCrews(): Promise<{
  * Fetches members belonging to a crew
  */
 export async function fetchCrewMembers(
-  crewId: string
+  crewId: string,
 ): Promise<{ success: boolean; members: CrewMember[]; error?: string }> {
   if (!supabase) return { success: false, members: [], error: 'Database unconfigured' };
 

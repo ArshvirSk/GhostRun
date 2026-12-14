@@ -8,7 +8,6 @@ import {
   evaluateHostingEntitlement,
   EntitlementResult,
   FEATURE_MONETISATION_DEFAULT,
-  getMonetisationStatus,
 } from './monetisationCore';
 import { fetchRemoteConfigFlags } from './admin';
 

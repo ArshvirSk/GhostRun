@@ -67,9 +67,9 @@ export function getTintedDarkColors(accentHex: string): ColorTokens {
   const surfaceElevated = rgbToHex(elevR, elevG, elevB);
 
   // Muted Surface (chips, unselected tabs)
-  const mutR = Math.round(28 + r * 0.20);
-  const mutG = Math.round(28 + g * 0.20);
-  const mutB = Math.round(32 + b * 0.20);
+  const mutR = Math.round(28 + r * 0.2);
+  const mutG = Math.round(28 + g * 0.2);
+  const mutB = Math.round(32 + b * 0.2);
   const surfaceMuted = rgbToHex(mutR, mutG, mutB);
 
   // Luminous Borders

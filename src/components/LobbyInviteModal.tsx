@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { triggerHaptic } from '../motion/haptics';
 import { useSheetModalAnimation } from '../motion';
 import { buildInvitePayload, normalizeRoomCode } from '../lib/invite';
-import { getCachedQrUri, getOrCreateQrUri, pregenerateQrUri } from '../lib/qrCache';
+import { getOrCreateQrUri } from '../lib/qrCache';
 import { buildOfflineStartUrl, type OfflineMatchBundle } from '../lib/offlineStartSyncCore';
 
 interface LobbyInviteModalProps {
@@ -50,12 +50,14 @@ export function LobbyInviteModal({
   });
   const cleanCode = normalizeRoomCode(code);
   const [activeTab, setActiveTab] = useState<'join' | 'start'>(
-    initialTab === 'start' && startBundle ? 'start' : 'join'
+    initialTab === 'start' && startBundle ? 'start' : 'join',
   );
 
   useEffect(() => {
     if (visible) {
-      setActiveTab(initialTab === 'start' && startBundle ? 'start' : 'join');
+      const nextTab = initialTab === 'start' && startBundle ? 'start' : 'join';
+      const rafId = requestAnimationFrame(() => setActiveTab(nextTab));
+      return () => cancelAnimationFrame(rafId);
     }
   }, [visible, initialTab, startBundle]);
 
@@ -70,18 +72,9 @@ export function LobbyInviteModal({
     activeTab === 'start' && startBundle ? buildOfflineStartUrl(startBundle) : payload.webLink;
 
   // Pre-load or synchronously generate QR code with 0ms delay (no waiting or spinner)
-  const [qrUri, setQrUri] = useState<string | null>(() => {
-    return activeQrTarget ? getOrCreateQrUri(activeQrTarget) : null;
-  });
+  const qrUri = activeQrTarget ? getOrCreateQrUri(activeQrTarget) : null;
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-
-  useEffect(() => {
-    if (activeQrTarget) {
-      const uri = getOrCreateQrUri(activeQrTarget);
-      if (uri) setQrUri(uri);
-    }
-  }, [activeQrTarget]);
 
   async function handleShare() {
     triggerHaptic('buttonTap');
@@ -100,11 +93,7 @@ export function LobbyInviteModal({
     triggerHaptic('buttonTap');
     const textToShare = type === 'code' ? cleanCode : payload.webLink;
 
-    if (
-      Platform.OS === 'web' &&
-      typeof navigator !== 'undefined' &&
-      navigator.clipboard
-    ) {
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
       try {
         await navigator.clipboard.writeText(textToShare);
         if (type === 'code') {
@@ -178,148 +167,161 @@ export function LobbyInviteModal({
                 accessibilityRole="button"
                 accessibilityLabel="Close invite modal"
                 onPress={handleClose}
-              style={[styles.closeBtn, { backgroundColor: colors.surfaceElevated }]}
-            >
-              <Ionicons name="close" size={20} color={colors.textMuted} />
-            </Pressable>
-          </View>
-
-          {startBundle && (
-            <View style={[styles.tabSwitcherRow, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  triggerHaptic('buttonTap');
-                  setActiveTab('join');
-                }}
-                style={[
-                  styles.tabSwitchBtn,
-                  activeTab === 'join' && { backgroundColor: colors.primary },
-                ]}
+                style={[styles.closeBtn, { backgroundColor: colors.surfaceElevated }]}
               >
-                <Text
-                  variant="label"
-                  style={{
-                    fontSize: 11,
-                    color: activeTab === 'join' ? '#000' : colors.textMuted,
-                    fontWeight: '800',
-                  }}
-                >
-                  JOIN CODE
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  triggerHaptic('buttonTap');
-                  setActiveTab('start');
-                }}
-                style={[
-                  styles.tabSwitchBtn,
-                  activeTab === 'start' && { backgroundColor: colors.warning },
-                ]}
-              >
-                <Text
-                  variant="label"
-                  style={{
-                    fontSize: 11,
-                    color: activeTab === 'start' ? '#000' : colors.textMuted,
-                    fontWeight: '800',
-                  }}
-                >
-                  START CODE (OFFLINE)
-                </Text>
+                <Ionicons name="close" size={20} color={colors.textMuted} />
               </Pressable>
             </View>
-          )}
 
-          {/* Code Banner */}
-          <View
-            style={[
-              styles.codeBox,
-              {
-                backgroundColor: colors.surfaceElevated,
-                borderColor: colors.borderDark,
-                borderRadius: radii.md,
-                marginTop: spacing.md,
-              },
-            ]}
-          >
-            <View>
-              <Text variant="label" style={{ color: colors.textMuted, fontSize: 10 }}>
-                ROOM CODE
-              </Text>
-              <Text variant="display" style={{ color: colors.text, letterSpacing: 4 }}>
-                {cleanCode}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Share room code"
-              onPress={() => void handleCopyOrShare('code')}
+            {startBundle && (
+              <View
+                style={[
+                  styles.tabSwitcherRow,
+                  { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
+                ]}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    triggerHaptic('buttonTap');
+                    setActiveTab('join');
+                  }}
+                  style={[
+                    styles.tabSwitchBtn,
+                    activeTab === 'join' && { backgroundColor: colors.primary },
+                  ]}
+                >
+                  <Text
+                    variant="label"
+                    style={{
+                      fontSize: 11,
+                      color: activeTab === 'join' ? '#000' : colors.textMuted,
+                      fontWeight: '800',
+                    }}
+                  >
+                    JOIN CODE
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    triggerHaptic('buttonTap');
+                    setActiveTab('start');
+                  }}
+                  style={[
+                    styles.tabSwitchBtn,
+                    activeTab === 'start' && { backgroundColor: colors.warning },
+                  ]}
+                >
+                  <Text
+                    variant="label"
+                    style={{
+                      fontSize: 11,
+                      color: activeTab === 'start' ? '#000' : colors.textMuted,
+                      fontWeight: '800',
+                    }}
+                  >
+                    START CODE (OFFLINE)
+                  </Text>
+                </Pressable>
+              </View>
+            )}
+
+            {/* Code Banner */}
+            <View
               style={[
-                styles.copyBtn,
+                styles.codeBox,
                 {
-                  backgroundColor: copiedCode ? colors.primary : colors.surfaceElevated,
+                  backgroundColor: colors.surfaceElevated,
                   borderColor: colors.borderDark,
+                  borderRadius: radii.md,
+                  marginTop: spacing.md,
                 },
               ]}
             >
-              <Ionicons
-                name={copiedCode ? 'checkmark' : 'share-outline'}
-                size={16}
-                color={copiedCode ? '#000' : colors.text}
-              />
-              <Text
-                variant="label"
-                style={{
-                  color: copiedCode ? '#000' : colors.text,
-                  marginLeft: 4,
-                  fontSize: 11,
-                }}
-              >
-                {copiedCode ? 'COPIED' : 'CODE'}
-              </Text>
-            </Pressable>
-          </View>
-
-          {/* QR Code Container */}
-          <View style={[styles.qrContainer, { marginTop: spacing.md }]}>
-            {qrUri ? (
-              <View style={[styles.qrWrapper, { borderRadius: radii.md }]}>
-                <Image source={{ uri: qrUri }} style={styles.qrImage} />
-              </View>
-            ) : (
-              <View style={[styles.qrLoading, { backgroundColor: colors.surfaceElevated, borderRadius: radii.md }]}>
-                <ActivityIndicator color={colors.primary} size="large" />
-                <Text variant="body" style={{ color: colors.textMuted, marginTop: 8 }}>
-                  Generating QR Code…
+              <View>
+                <Text variant="label" style={{ color: colors.textMuted, fontSize: 10 }}>
+                  ROOM CODE
+                </Text>
+                <Text variant="display" style={{ color: colors.text, letterSpacing: 4 }}>
+                  {cleanCode}
                 </Text>
               </View>
-            )}
-            <Text variant="body" style={{ color: colors.textMuted, fontSize: 12, marginTop: 8, textAlign: 'center' }}>
-              {activeTab === 'start'
-                ? 'Offline phones scan this Start Code when the game starts to sync timers and geofence locally.'
-                : 'Scan QR to join'}
-            </Text>
-          </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Share room code"
+                onPress={() => void handleCopyOrShare('code')}
+                style={[
+                  styles.copyBtn,
+                  {
+                    backgroundColor: copiedCode ? colors.primary : colors.surfaceElevated,
+                    borderColor: colors.borderDark,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={copiedCode ? 'checkmark' : 'share-outline'}
+                  size={16}
+                  color={copiedCode ? '#000' : colors.text}
+                />
+                <Text
+                  variant="label"
+                  style={{
+                    color: copiedCode ? '#000' : colors.text,
+                    marginLeft: 4,
+                    fontSize: 11,
+                  }}
+                >
+                  {copiedCode ? 'COPIED' : 'CODE'}
+                </Text>
+              </Pressable>
+            </View>
 
-          {/* Action Buttons */}
-          <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
-            <Button
-              title="Share Full Invite Sheet"
-              variant="primary"
-              size="lg"
-              onPress={() => void handleShare()}
-            />
-            <Button
-              title={copiedLink ? 'Link Copied!' : 'Share Direct Join Link'}
-              variant="secondary"
-              size="md"
-              onPress={() => void handleCopyOrShare('link')}
-            />
-          </View>
-        </Card>
+            {/* QR Code Container */}
+            <View style={[styles.qrContainer, { marginTop: spacing.md }]}>
+              {qrUri ? (
+                <View style={[styles.qrWrapper, { borderRadius: radii.md }]}>
+                  <Image source={{ uri: qrUri }} style={styles.qrImage} />
+                </View>
+              ) : (
+                <View
+                  style={[
+                    styles.qrLoading,
+                    { backgroundColor: colors.surfaceElevated, borderRadius: radii.md },
+                  ]}
+                >
+                  <ActivityIndicator color={colors.primary} size="large" />
+                  <Text variant="body" style={{ color: colors.textMuted, marginTop: 8 }}>
+                    Generating QR Code…
+                  </Text>
+                </View>
+              )}
+              <Text
+                variant="body"
+                style={{ color: colors.textMuted, fontSize: 12, marginTop: 8, textAlign: 'center' }}
+              >
+                {activeTab === 'start'
+                  ? 'Offline phones scan this Start Code when the game starts to sync timers and geofence locally.'
+                  : 'Scan QR to join'}
+              </Text>
+            </View>
+
+            {/* Action Buttons */}
+            <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
+              <Button
+                title="Share Full Invite Sheet"
+                variant="primary"
+                size="lg"
+                onPress={() => void handleShare()}
+              />
+              <Button
+                title={copiedLink ? 'Link Copied!' : 'Share Direct Join Link'}
+                variant="secondary"
+                size="md"
+                onPress={() => void handleCopyOrShare('link')}
+              />
+            </View>
+          </Card>
         </Animated.View>
       </View>
     </Modal>

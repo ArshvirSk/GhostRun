@@ -75,12 +75,14 @@ export function calculateHighlightAccolade(params: {
       ? {
           code: 'MOLE',
           title: 'UNDETECTED MOLE',
-          description: 'Secretly coordinated intelligence with runner squad without being unmasked by tribunal.',
+          description:
+            'Secretly coordinated intelligence with runner squad without being unmasked by tribunal.',
         }
       : {
           code: 'TRB',
           title: 'TRIBUNAL JUSTICE',
-          description: 'Unmasked by emergency hunter tribunal and neutralized prior to runner extraction.',
+          description:
+            'Unmasked by emergency hunter tribunal and neutralized prior to runner extraction.',
         };
   }
 
@@ -89,12 +91,14 @@ export function calculateHighlightAccolade(params: {
       ? {
           code: 'VIP',
           title: 'HIGH-VALUE EXTRACTION',
-          description: 'Protected VIP successfully reached extraction target zone under squad escort.',
+          description:
+            'Protected VIP successfully reached extraction target zone under squad escort.',
         }
       : {
           code: 'VIP',
           title: 'ESCORT COMPROMISED',
-          description: 'Hunters penetrated squad perimeter and neutralized high-value operative asset.',
+          description:
+            'Hunters penetrated squad perimeter and neutralized high-value operative asset.',
         };
   }
 
@@ -102,7 +106,8 @@ export function calculateHighlightAccolade(params: {
     return {
       code: 'GRD',
       title: 'SECRET SERVICE',
-      description: 'Absorbed hunter focus and tactical role-swaps to ensure team mission survivability.',
+      description:
+        'Absorbed hunter focus and tactical role-swaps to ensure team mission survivability.',
     };
   }
 
@@ -112,7 +117,8 @@ export function calculateHighlightAccolade(params: {
         ? {
             code: 'PNT',
             title: 'OPENGUESSR APEX',
-            description: 'Aligned camera perspective and scored precision bullseye within geofence.',
+            description:
+              'Aligned camera perspective and scored precision bullseye within geofence.',
           }
         : {
             code: 'PNT',
@@ -125,7 +131,8 @@ export function calculateHighlightAccolade(params: {
         ? {
             code: 'BIO',
             title: 'IMMUNE EXTRACTION',
-            description: 'Outran infection swarm and preserved biological lifespan to extraction buzzer.',
+            description:
+              'Outran infection swarm and preserved biological lifespan to extraction buzzer.',
           }
         : {
             code: 'BIO',
@@ -146,17 +153,19 @@ export function calculateHighlightAccolade(params: {
           };
     case 'jailbreak':
       return isVictory
-        ? (team === 'hunter'
-            ? {
-                code: 'WRD',
-                title: 'IRON WARDEN',
-                description: 'Maintained holding cell containment and eliminated runner extraction potential.',
-              }
-            : {
-                code: 'BRK',
-                title: 'LOCKSMITH HERO',
-                description: 'Completed stealth lockpick holds and freed captured cellmates from holding.',
-              })
+        ? team === 'hunter'
+          ? {
+              code: 'WRD',
+              title: 'IRON WARDEN',
+              description:
+                'Maintained holding cell containment and eliminated runner extraction potential.',
+            }
+          : {
+              code: 'BRK',
+              title: 'LOCKSMITH HERO',
+              description:
+                'Completed stealth lockpick holds and freed captured cellmates from holding.',
+            }
         : {
             code: 'BRK',
             title: 'HOLDING CELL HERO',
@@ -164,17 +173,19 @@ export function calculateHighlightAccolade(params: {
           };
     case 'relay_heist':
       return isVictory
-        ? (team === 'runner'
-            ? {
-                code: 'RLY',
-                title: 'ENCRYPTED COURIER',
-                description: 'Maintained package handoffs and reached extraction point with carrier payload.',
-              }
-            : {
-                code: 'RLY',
-                title: 'VAULT INTERCEPTOR',
-                description: 'Intercepted runner package carrier and secured vault telemetry for squad victory.',
-              })
+        ? team === 'runner'
+          ? {
+              code: 'RLY',
+              title: 'ENCRYPTED COURIER',
+              description:
+                'Maintained package handoffs and reached extraction point with carrier payload.',
+            }
+          : {
+              code: 'RLY',
+              title: 'VAULT INTERCEPTOR',
+              description:
+                'Intercepted runner package carrier and secured vault telemetry for squad victory.',
+            }
         : {
             code: 'RLY',
             title: 'RELAY CONTESTER',
@@ -185,12 +196,14 @@ export function calculateHighlightAccolade(params: {
         ? {
             code: 'ASN',
             title: 'LONE PREDATOR',
-            description: 'Fulfilled contract chain to emerge as sole surviving operative in the ring.',
+            description:
+              'Fulfilled contract chain to emerge as sole surviving operative in the ring.',
           }
         : {
             code: 'ASN',
             title: 'TACTICAL CONTRACTOR',
-            description: 'Tracked assigned prey across proximity pulses before contract reassignment.',
+            description:
+              'Tracked assigned prey across proximity pulses before contract reassignment.',
           };
     default:
       if (team === 'hunter') {
@@ -204,7 +217,8 @@ export function calculateHighlightAccolade(params: {
         ? {
             code: 'GST',
             title: 'GHOST STEP',
-            description: 'Successfully evaded hunter proximity vectors and completed operational run.',
+            description:
+              'Successfully evaded hunter proximity vectors and completed operational run.',
           }
         : {
             code: 'VAL',
@@ -245,7 +259,7 @@ export function determineRankTier(totalRounds: number, winRate: number): RankTie
 export function calculateSeasonRecap(
   rounds: RoundHistoryEntry[],
   badges: string[] = [],
-  periodName: string = 'Current Season'
+  periodName: string = 'Current Season',
 ): SeasonRecapData {
   if (!rounds || rounds.length === 0) {
     return {

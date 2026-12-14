@@ -1,11 +1,5 @@
 import React, { memo } from 'react';
-import {
-  LayoutAnimation,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LayoutAnimation, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../ui/Text';
 import { useTheme } from '../theme/ThemeProvider';
@@ -49,7 +43,6 @@ export const HudFrame = memo(function HudFrame({
   extraChips,
 }: HudFrameProps) {
   const { tokens } = useTheme();
-  const insets = useSafeAreaInsets();
   const timerValue = selectTimerValue(state, serverNow);
   const timerLabel = selectTimerLabel(state);
   const nextPingIn = selectNextPingIn(state, serverNow);
@@ -216,7 +209,10 @@ export const HudFrame = memo(function HudFrame({
                 <Text variant="label" style={{ color: tokens.colors.textMuted, fontSize: 10 }}>
                   {isPinpoint ? 'MATCH TIME' : timerLabel}
                 </Text>
-                <Text variant="display" style={{ color: tokens.colors.text, fontSize: 24, lineHeight: 28 }}>
+                <Text
+                  variant="display"
+                  style={{ color: tokens.colors.text, fontSize: 24, lineHeight: 28 }}
+                >
                   {formatClock(timerValue)}
                 </Text>
               </View>
@@ -272,11 +268,7 @@ export const HudFrame = memo(function HudFrame({
             )}
           </View>
 
-          {extraChips && (
-            <View style={{ marginTop: 4 }}>
-              {extraChips}
-            </View>
-          )}
+          {extraChips && <View style={{ marginTop: 4 }}>{extraChips}</View>}
         </View>
       )}
     </Pressable>

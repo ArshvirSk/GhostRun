@@ -4,7 +4,8 @@ export const relayHeistMode: ModeModule = {
   id: 'relay_heist',
   layer: 'base',
   name: 'Relay Heist',
-  tagline: 'Carry and pass contraband between runners to reach extraction before hunters intercept.',
+  tagline:
+    'Carry and pass contraband between runners to reach extraction before hunters intercept.',
   minPlayers: 3,
   idealPlayers: '6–20 players',
   difficulty: 2,

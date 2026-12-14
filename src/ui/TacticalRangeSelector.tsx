@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import {
   View,
   StyleSheet,
@@ -7,6 +7,7 @@ import {
   PanResponder,
   ViewStyle,
   LayoutChangeEvent,
+  useAnimatedValue,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -43,12 +44,14 @@ export function TacticalRangeSelector({
   const safeInitialIdx = initialIdx !== -1 ? initialIdx : 4; // default to 600m
 
   const currentIndexRef = useRef(safeInitialIdx);
+  const [isDragging, setIsDragging] = useState(false);
   const [displayIndex, setDisplayIndex] = useState(safeInitialIdx);
 
-  const animX = useRef(new Animated.Value(0)).current;
-  const isDraggingRef = useRef(false);
-  const dragStartOffsetRef = useRef(0);
-  const windowWidthRef = useRef(0);
+  useEffect(() => {
+    currentIndexRef.current = displayIndex;
+  }, [displayIndex]);
+
+  const animX = useAnimatedValue(0);
 
   const accentBg = isDark ? 'rgba(184, 163, 255, 0.20)' : 'rgba(102, 80, 164, 0.16)';
   const dialBg = isDark ? '#111318' : '#EAEDF2';
@@ -64,19 +67,18 @@ export function TacticalRangeSelector({
 
   // Calculates exact translateX so item at index `idx` is dead-center in the window
   const getOffsetForIndex = useCallback(
-    (idx: number, w: number = windowWidthRef.current) => {
+    (idx: number, w: number = windowWidth) => {
       if (w <= 0) return 0;
       const centerPadding = (w - ITEM_WIDTH) / 2;
       return centerPadding - idx * ITEM_WIDTH;
     },
-    []
+    [windowWidth],
   );
 
   // Smoothly spring to a target index with tactile feedback
   const snapToIndex = useCallback(
     (idx: number, notify = true, animated = true) => {
       const clamped = Math.max(0, Math.min(DIAL_STEPS.length - 1, idx));
-      currentIndexRef.current = clamped;
       setDisplayIndex(clamped);
 
       const targetX = getOffsetForIndex(clamped);
@@ -96,101 +98,80 @@ export function TacticalRangeSelector({
         onChange(DIAL_STEPS[clamped]);
       }
     },
-    [animX, clampedRadius, getOffsetForIndex, onChange]
+    [animX, clampedRadius, getOffsetForIndex, onChange],
   );
-
-  const snapToIndexRef = useRef(snapToIndex);
-  snapToIndexRef.current = snapToIndex;
 
   const handleLayout = (e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
-    if (w > 0) {
-      windowWidthRef.current = w;
-      if (w !== windowWidth) {
-        setWindowWidth(w);
-        const targetX = (w - ITEM_WIDTH) / 2 - currentIndexRef.current * ITEM_WIDTH;
-        animX.setValue(targetX);
-      }
+    if (w > 0 && w !== windowWidth) {
+      setWindowWidth(w);
+      const targetX = (w - ITEM_WIDTH) / 2 - currentIndexRef.current * ITEM_WIDTH;
+      animX.setValue(targetX);
     }
   };
 
   // Sync with external radius changes (when not dragging)
   useEffect(() => {
-    if (isDraggingRef.current) return;
+    if (isDragging) return;
     const idx = DIAL_STEPS.findIndex((s) => s === clampedRadius);
     if (idx !== -1 && idx !== currentIndexRef.current) {
-      snapToIndex(idx, false, true);
+      const rafId = requestAnimationFrame(() => snapToIndex(idx, false, true));
+      return () => cancelAnimationFrame(rafId);
     }
-  }, [clampedRadius, snapToIndex]);
+  }, [clampedRadius, isDragging, snapToIndex]);
 
   // PanResponder for 120fps direct finger tracking, auto-snapping & anti-stuck physics
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => false,
-      onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 4,
-      onPanResponderGrant: () => {
-        isDraggingRef.current = true;
-        animX.stopAnimation((currentVal) => {
-          dragStartOffsetRef.current = currentVal;
-        });
-      },
-      onPanResponderMove: (_, gesture) => {
-        const w = windowWidthRef.current;
-        if (w <= 0) return;
-        const centerPadding = (w - ITEM_WIDTH) / 2;
-        let newOffset = dragStartOffsetRef.current + gesture.dx;
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => false,
+        onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 4,
+        onPanResponderGrant: () => {
+          setIsDragging(true);
+          animX.extractOffset();
+        },
+        onPanResponderMove: (_, gesture) => {
+          if (windowWidth <= 0) return;
+          animX.setValue(gesture.dx);
+        },
+        onPanResponderRelease: (_, gesture) => {
+          setIsDragging(false);
+          animX.flattenOffset();
+          if (windowWidth <= 0) return;
 
-        // Over-scroll boundary resistance
-        const minOffset = centerPadding - (DIAL_STEPS.length - 1) * ITEM_WIDTH;
-        const maxOffset = centerPadding;
-        if (newOffset > maxOffset) {
-          newOffset = maxOffset + (newOffset - maxOffset) * 0.25;
-        } else if (newOffset < minOffset) {
-          newOffset = minOffset + (newOffset - minOffset) * 0.25;
-        }
+          const centerPadding = (windowWidth - ITEM_WIDTH) / 2;
+          animX.stopAnimation((currentVal) => {
+            const projectedOffset = currentVal + gesture.vx * 30;
+            const targetIdx = Math.round((centerPadding - projectedOffset) / ITEM_WIDTH);
+            const finalIdx = Math.max(0, Math.min(DIAL_STEPS.length - 1, targetIdx));
+            triggerHaptic('buttonTap');
+            snapToIndex(finalIdx, true, true);
+          });
+        },
+        onPanResponderTerminate: () => {
+          setIsDragging(false);
+          animX.flattenOffset();
+          if (windowWidth <= 0) return;
 
-        animX.setValue(newOffset);
-
-        // Calculate current closest index for header & haptic ticks
-        const rawIdx = Math.round((centerPadding - newOffset) / ITEM_WIDTH);
-        const clamped = Math.max(0, Math.min(DIAL_STEPS.length - 1, rawIdx));
-        if (clamped !== currentIndexRef.current) {
-          currentIndexRef.current = clamped;
-          setDisplayIndex(clamped);
-          triggerHaptic('buttonTap');
-        }
-      },
-      onPanResponderRelease: (_, gesture) => {
-        isDraggingRef.current = false;
-        const w = windowWidthRef.current;
-        if (w <= 0) return;
-
-        const centerPadding = (w - ITEM_WIDTH) / 2;
-        // Include flick velocity to feel natural and weighted
-        const projectedOffset =
-          dragStartOffsetRef.current + gesture.dx + gesture.vx * 30;
-
-        // Snaps to the closest size based on distance
-        const targetIdx = Math.round((centerPadding - projectedOffset) / ITEM_WIDTH);
-        const finalIdx = Math.max(0, Math.min(DIAL_STEPS.length - 1, targetIdx));
-
-        snapToIndexRef.current(finalIdx, true, true);
-      },
-      onPanResponderTerminate: () => {
-        isDraggingRef.current = false;
-        snapToIndexRef.current(currentIndexRef.current, true, true);
-      },
-    })
-  ).current;
+          const centerPadding = (windowWidth - ITEM_WIDTH) / 2;
+          animX.stopAnimation((currentVal) => {
+            const targetIdx = Math.round((centerPadding - currentVal) / ITEM_WIDTH);
+            const finalIdx = Math.max(0, Math.min(DIAL_STEPS.length - 1, targetIdx));
+            snapToIndex(finalIdx, true, true);
+          });
+        },
+      }),
+    [animX, snapToIndex, windowWidth],
+  );
 
   const handleDecrement = () => {
-    if (currentIndexRef.current <= 0) return;
-    snapToIndex(currentIndexRef.current - 1, true, true);
+    if (displayIndex <= 0) return;
+    snapToIndex(displayIndex - 1, true, true);
   };
 
   const handleIncrement = () => {
-    if (currentIndexRef.current >= DIAL_STEPS.length - 1) return;
-    snapToIndex(currentIndexRef.current + 1, true, true);
+    if (displayIndex >= DIAL_STEPS.length - 1) return;
+    snapToIndex(displayIndex + 1, true, true);
   };
 
   const canDecrement = displayIndex > 0;
@@ -217,12 +198,7 @@ export function TacticalRangeSelector({
         </View>
 
         <View style={styles.readoutGroup}>
-          <Text
-            style={[
-              styles.readoutMain,
-              { color: colors.accent },
-            ]}
-          >
+          <Text style={[styles.readoutMain, { color: colors.accent }]}>
             {formatDistance(currentRadius)}
           </Text>
           <Text style={[styles.readoutDiameter, { color: colors.textMuted }]}>
@@ -248,11 +224,7 @@ export function TacticalRangeSelector({
             },
           ]}
         >
-          <Ionicons
-            name="remove"
-            size={18}
-            color={canDecrement ? colors.text : colors.textMuted}
-          />
+          <Ionicons name="remove" size={18} color={canDecrement ? colors.text : colors.textMuted} />
         </Pressable>
 
         {/* Dial Tape Window with Reticle, Gradients & Direct Finger Tracking */}
@@ -352,11 +324,7 @@ export function TacticalRangeSelector({
             },
           ]}
         >
-          <Ionicons
-            name="add"
-            size={18}
-            color={canIncrement ? colors.text : colors.textMuted}
-          />
+          <Ionicons name="add" size={18} color={canIncrement ? colors.text : colors.textMuted} />
         </Pressable>
       </View>
     </View>

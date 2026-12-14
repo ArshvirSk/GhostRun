@@ -162,7 +162,8 @@ export const CORE_TOUR_SCRIPT: TourScript = {
       label: 'THE SQUEEZE',
       category: 'THE SQUEEZE',
       title: 'The zone shrinks every 5 minutes.',
-      subtitle: "Stay outside it for 30 seconds and hunters see you live. 2 minutes and you're out.",
+      subtitle:
+        "Stay outside it for 30 seconds and hunters see you live. 2 minutes and you're out.",
       viewMode: 'runners',
       hudLeftLabel: 'Time left',
       hudLeftValue: '25:00',
@@ -204,7 +205,8 @@ export const CORE_TOUR_SCRIPT: TourScript = {
       category: 'TAG',
       badgeText: "HUNTERS' MAP",
       title: 'Tag them for real.',
-      subtitle: "Hunters win by catching everyone. Runners win if anyone's still free when time runs out.",
+      subtitle:
+        "Hunters win by catching everyone. Runners win if anyone's still free when time runs out.",
       viewMode: 'hunters',
       hudLeftLabel: 'Time left',
       hudLeftValue: '24:19',

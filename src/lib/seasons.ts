@@ -69,7 +69,7 @@ export async function fetchActiveSeasonAndBanners(): Promise<{
         banners: filterActiveBanners(banners),
       },
     };
-  } catch (err: any) {
+  } catch {
     return { success: true, data: fallbackData };
   }
 }

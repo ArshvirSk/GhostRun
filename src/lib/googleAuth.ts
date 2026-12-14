@@ -1,8 +1,5 @@
 import { Platform } from 'react-native';
-import {
-  GoogleSignin,
-  statusCodes,
-} from '@react-native-google-signin/google-signin';
+import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { supabase, isSupabaseConfigured } from './supabase';
@@ -104,14 +101,13 @@ export async function signInWithGoogle(): Promise<GoogleAuthResult> {
     WebBrowser.maybeCompleteAuthSession();
     const redirectUrl = Linking.createURL('/signin');
 
-    const { data: oauthData, error: oauthError } =
-      await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: redirectUrl,
-          skipBrowserRedirect: true,
-        },
-      });
+    const { data: oauthData, error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: redirectUrl,
+        skipBrowserRedirect: true,
+      },
+    });
 
     if (oauthError) {
       return {
@@ -128,10 +124,7 @@ export async function signInWithGoogle(): Promise<GoogleAuthResult> {
       };
     }
 
-    const authResult = await WebBrowser.openAuthSessionAsync(
-      oauthData.url,
-      redirectUrl
-    );
+    const authResult = await WebBrowser.openAuthSessionAsync(oauthData.url, redirectUrl);
 
     if (authResult.type === 'cancel' || authResult.type === 'dismiss') {
       return { success: false, cancelled: true };
@@ -163,11 +156,10 @@ export async function signInWithGoogle(): Promise<GoogleAuthResult> {
       }
 
       if (parsed.accessToken && parsed.refreshToken) {
-        const { data: setSessionData, error: setSessionError } =
-          await supabase.auth.setSession({
-            access_token: parsed.accessToken,
-            refresh_token: parsed.refreshToken,
-          });
+        const { data: setSessionData, error: setSessionError } = await supabase.auth.setSession({
+          access_token: parsed.accessToken,
+          refresh_token: parsed.refreshToken,
+        });
 
         if (setSessionError) {
           return {

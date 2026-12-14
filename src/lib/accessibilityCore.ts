@@ -108,7 +108,7 @@ export function getHighContrastOverlay(isSunlightMode: boolean): {
  */
 export function formatA11yRoleBriefing(
   role: 'runner' | 'hunter' | 'spectator' | 'operator',
-  modeName: string
+  modeName: string,
 ): string {
   switch (role) {
     case 'runner':
@@ -133,7 +133,8 @@ export function formatA11yHudAnnouncement(event: {
 }): string {
   switch (event.type) {
     case 'ping': {
-      const dist = event.distanceMeters !== undefined ? `${event.distanceMeters} meters away` : 'nearby';
+      const dist =
+        event.distanceMeters !== undefined ? `${event.distanceMeters} meters away` : 'nearby';
       const clock = event.directionClock ? ` at ${event.directionClock} o'clock` : '';
       return `Radar ping detected: opponent ${dist}${clock}.`;
     }

@@ -3,9 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../../ui/Text';
 import type { HudWidget, HudWidgetProps } from '../types';
 
-export const NoiseMeterBar = memo(function NoiseMeterBar({
-  state,
-}: HudWidgetProps) {
+export const NoiseMeterBar = memo(function NoiseMeterBar({ state }: HudWidgetProps) {
   // If noise meter is active, render runner noise indicator
   const noise = (state as any)?.modifiers_status?.noise ?? (state as any)?.noise ?? 15;
   const isHigh = noise >= 60;
@@ -24,7 +22,9 @@ export const NoiseMeterBar = memo(function NoiseMeterBar({
         </Text>
       </View>
       <View style={styles.track}>
-        <View style={[styles.fill, { width: `${Math.min(100, noise)}%`, backgroundColor: barColor }]} />
+        <View
+          style={[styles.fill, { width: `${Math.min(100, noise)}%`, backgroundColor: barColor }]}
+        />
       </View>
     </View>
   );

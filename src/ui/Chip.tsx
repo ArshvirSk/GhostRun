@@ -67,12 +67,12 @@ export function Chip({
           };
         case 'accent':
         case 'warning':
-        return {
-          bg: colors.surfaceElevated,
-          border: colors.borderDark,
-          text: colors.warning,
-        };
-      case 'default':
+          return {
+            bg: colors.surfaceElevated,
+            border: colors.borderDark,
+            text: colors.warning,
+          };
+        case 'default':
         default:
           return {
             bg: 'rgba(61, 255, 162, 0.15)',

@@ -35,7 +35,7 @@ export interface EmergencySosPayload {
  */
 export function isCurfewExpired(
   curfewIso: string | null | undefined,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): boolean {
   if (!curfewIso) return false;
   const curfewMs = Date.parse(curfewIso);
@@ -48,7 +48,7 @@ export function isCurfewExpired(
  */
 export function getCurfewRemainingSeconds(
   curfewIso: string | null | undefined,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): number | null {
   if (!curfewIso) return null;
   const curfewMs = Date.parse(curfewIso);
@@ -65,7 +65,7 @@ export function getCurfewRemainingSeconds(
  */
 export function resolveCheckinIntervalMinutes(
   safetyParams: SafetyParams | undefined,
-  isNight: boolean
+  isNight: boolean,
 ): number {
   if (safetyParams?.checkin_interval_m && safetyParams.checkin_interval_m > 0) {
     return safetyParams.checkin_interval_m;
@@ -80,7 +80,7 @@ export function resolveCheckinIntervalMinutes(
  */
 export function getMissedCheckinAudience(
   modeId: string,
-  playerTeam: 'runner' | 'hunter' | string
+  playerTeam: 'runner' | 'hunter' | string,
 ): 'runner' | 'hunter' | 'all' {
   if (['ghost_duel', 'assassin_ring'].includes(modeId)) {
     return 'all';
@@ -97,7 +97,7 @@ export function buildMissedCheckinPayload(
   team: string,
   lat: number,
   lng: number,
-  recordedAt: string = new Date().toISOString()
+  recordedAt: string = new Date().toISOString(),
 ): CheckinMissedPayload {
   return {
     player_id: playerId,
@@ -119,7 +119,7 @@ export function buildEmergencySosPayload(
   team: string,
   lat: number,
   lng: number,
-  recordedAt: string = new Date().toISOString()
+  recordedAt: string = new Date().toISOString(),
 ): EmergencySosPayload {
   return {
     player_id: playerId,
@@ -139,7 +139,7 @@ export function buildEmergencySosPayload(
 export function calculateCheckinCountdownRemaining(
   startedAtMs: number,
   timeoutSeconds: number = 60,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): number {
   const elapsed = Math.floor((nowMs - startedAtMs) / 1000);
   return Math.max(0, timeoutSeconds - elapsed);

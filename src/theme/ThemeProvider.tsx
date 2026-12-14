@@ -1,18 +1,7 @@
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {
-  ThemeTokens,
-  getThemeTokens,
-  tokens as defaultTokens,
-} from './tokens';
+import { ThemeTokens, getThemeTokens, tokens as defaultTokens } from './tokens';
 import { getTintedDarkColors, getTintedLightColors } from './colorTint';
 import { useUserStore } from '../stores/userStore';
 
@@ -76,7 +65,11 @@ export function ThemeProvider({
     (async () => {
       try {
         const stored = await AsyncStorage.getItem(THEME_STORAGE_KEY);
-        if (stored && isMounted && (stored === 'system' || stored === 'light' || stored === 'dark')) {
+        if (
+          stored &&
+          isMounted &&
+          (stored === 'system' || stored === 'light' || stored === 'dark')
+        ) {
           setThemeModeState(stored as ThemeMode);
         }
 
@@ -174,7 +167,7 @@ export function ThemeProvider({
       accentColor,
       setAccentColor,
     }),
-    [activeTokens, isDark, themeMode, setThemeMode, accentColor, setAccentColor]
+    [activeTokens, isDark, themeMode, setThemeMode, accentColor, setAccentColor],
   );
 
   return <ThemeContext.Provider value={contextValue}>{children}</ThemeContext.Provider>;

@@ -85,17 +85,29 @@ export function validateCommunityRulePack(input: unknown): RulePackValidationRes
   }
 
   // Ping interval: 10s to 120s
-  if (typeof r.pingIntervalSeconds !== 'number' || r.pingIntervalSeconds < 10 || r.pingIntervalSeconds > 120) {
+  if (
+    typeof r.pingIntervalSeconds !== 'number' ||
+    r.pingIntervalSeconds < 10 ||
+    r.pingIntervalSeconds > 120
+  ) {
     errors.push('pingIntervalSeconds must be between 10 and 120 seconds.');
   }
 
   // Head start: 0s to 300s
-  if (typeof r.headStartSeconds !== 'number' || r.headStartSeconds < 0 || r.headStartSeconds > 300) {
+  if (
+    typeof r.headStartSeconds !== 'number' ||
+    r.headStartSeconds < 0 ||
+    r.headStartSeconds > 300
+  ) {
     errors.push('headStartSeconds must be between 0 and 300 seconds.');
   }
 
   // Boundary radius: 100m to 2000m
-  if (typeof r.boundaryRadiusMeters !== 'number' || r.boundaryRadiusMeters < 100 || r.boundaryRadiusMeters > 2000) {
+  if (
+    typeof r.boundaryRadiusMeters !== 'number' ||
+    r.boundaryRadiusMeters < 100 ||
+    r.boundaryRadiusMeters > 2000
+  ) {
     errors.push('boundaryRadiusMeters must be between 100 and 2000 meters.');
   }
 
@@ -106,7 +118,11 @@ export function validateCommunityRulePack(input: unknown): RulePackValidationRes
 
   // Curfew interval (optional)
   if (r.curfewIntervalSeconds !== undefined) {
-    if (typeof r.curfewIntervalSeconds !== 'number' || r.curfewIntervalSeconds < 300 || r.curfewIntervalSeconds > 1800) {
+    if (
+      typeof r.curfewIntervalSeconds !== 'number' ||
+      r.curfewIntervalSeconds < 300 ||
+      r.curfewIntervalSeconds > 1800
+    ) {
       errors.push('curfewIntervalSeconds must be between 300s (5m) and 1800s (30m).');
     }
   }

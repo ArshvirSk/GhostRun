@@ -8,7 +8,7 @@
  * 4. Antidote capture detection and charge consumption.
  */
 
-import { DynamicZone, OutbreakPresetConfig, ZoneLifecycle, ZoneType } from './types';
+import { DynamicZone, OutbreakPresetConfig, ZoneType } from './types';
 
 const EARTH_RADIUS_METERS = 6371000;
 
@@ -40,7 +40,7 @@ export function haversineDistanceM(from: LatLng, to: LatLng): number {
 export function metersToCoordDelta(
   metersX: number,
   metersY: number,
-  latitude: number
+  latitude: number,
 ): { dLat: number; dLng: number } {
   const dLat = (metersY / EARTH_RADIUS_METERS) * (180 / Math.PI);
   const dLng =
@@ -51,10 +51,7 @@ export function metersToCoordDelta(
 /**
  * Converts coordinate delta (dLat, dLng) to meters (dx, dy).
  */
-export function coordDeltaToMeters(
-  from: LatLng,
-  to: LatLng
-): { dx: number; dy: number } {
+export function coordDeltaToMeters(from: LatLng, to: LatLng): { dx: number; dy: number } {
   const dLatRad = ((to.latitude - from.latitude) * Math.PI) / 180;
   const dLngRad = ((to.longitude - from.longitude) * Math.PI) / 180;
   const dy = dLatRad * EARTH_RADIUS_METERS;
@@ -70,7 +67,7 @@ export function generateProceduralZones(
   arenaRadiusM: number,
   count: number = 3,
   preset: OutbreakPresetConfig,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): DynamicZone[] {
   const zones: DynamicZone[] = [];
 
@@ -130,7 +127,7 @@ export function updateZonePhysics(
   arenaCenter: LatLng,
   arenaRadiusM: number,
   deltaS: number,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): { updatedZone: DynamicZone; isDepleted: boolean } {
   let { latitude, longitude, radius_m, velocity_mps } = zone;
 
@@ -176,8 +173,8 @@ export function updateZonePhysics(
       }
 
       // Clamp position strictly onto the perimeter boundary
-      nextDx = (-nx) * maxAllowedDist;
-      nextDy = (-ny) * maxAllowedDist;
+      nextDx = -nx * maxAllowedDist;
+      nextDy = -ny * maxAllowedDist;
     }
 
     const { dLat, dLng } = metersToCoordDelta(nextDx, nextDy, arenaCenter.latitude);
@@ -204,7 +201,7 @@ export function updateZonePhysics(
 export function attemptClaimAntidote(
   playerCoord: LatLng,
   zone: DynamicZone,
-  boostHp: number
+  boostHp: number,
 ): {
   success: boolean;
   healthAwarded: number;
@@ -262,7 +259,7 @@ export function attemptClaimAntidote(
 export function attemptClaimCoin(
   playerCoord: LatLng,
   zone: DynamicZone,
-  coinValue: number = 50
+  coinValue: number = 50,
 ): {
   success: boolean;
   coinsAwarded: number;

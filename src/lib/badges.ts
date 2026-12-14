@@ -75,9 +75,7 @@ export function getBadgeDefinition(id: string): BadgeDefinition | undefined {
 /**
  * Returns all badges belonging to a specific tactical category.
  */
-export function getBadgesByCategory(
-  category: BadgeDefinition['category']
-): BadgeDefinition[] {
+export function getBadgesByCategory(category: BadgeDefinition['category']): BadgeDefinition[] {
   return BADGE_CATALOG.filter((b) => b.category === category);
 }
 
@@ -97,7 +95,7 @@ export interface MatchBadgeEvaluationInput {
  */
 export function evaluateEarnedBadges(
   input: MatchBadgeEvaluationInput,
-  alreadyEarnedBadgeIds: Set<string> = new Set()
+  alreadyEarnedBadgeIds: Set<string> = new Set(),
 ): string[] {
   const newEarned: string[] = [];
 
@@ -117,24 +115,16 @@ export function evaluateEarnedBadges(
   if (typeof input.closestCallMeters === 'number') {
     check(
       'closest_call',
-      input.role === 'runner' &&
-        input.closestCallMeters > 0 &&
-        input.closestCallMeters <= 15
+      input.role === 'runner' && input.closestCallMeters > 0 && input.closestCallMeters <= 15,
     );
   }
 
   // 4. Ghost Whisperer (un-tagged victorious runner)
-  check(
-    'ghost_whisperer',
-    input.role === 'runner' && input.isVictory && !input.isTagged
-  );
+  check('ghost_whisperer', input.role === 'runner' && input.isVictory && !input.isTagged);
 
   // 5. Silent Step
   if (typeof input.loudestNoiseDb === 'number') {
-    check(
-      'silent_step',
-      input.loudestNoiseDb > 0 && input.loudestNoiseDb <= 60
-    );
+    check('silent_step', input.loudestNoiseDb > 0 && input.loudestNoiseDb <= 60);
   }
 
   // 6. Clean Sweep
@@ -173,12 +163,15 @@ export function updatePersonalRecords(
     speedKmh?: number;
     distanceMeters?: number;
     isVictory?: boolean;
-  }
+  },
 ): { updated: PersonalRecords; newRecords: string[] } {
   const updated: PersonalRecords = { ...current };
   const newRecords: string[] = [];
 
-  if (typeof match.evadedSeconds === 'number' && match.evadedSeconds > current.longestEvadedSeconds) {
+  if (
+    typeof match.evadedSeconds === 'number' &&
+    match.evadedSeconds > current.longestEvadedSeconds
+  ) {
     updated.longestEvadedSeconds = match.evadedSeconds;
     newRecords.push('longest_evasion');
   }

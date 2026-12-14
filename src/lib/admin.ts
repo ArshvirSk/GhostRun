@@ -3,13 +3,7 @@
  */
 
 import { supabase } from './supabase';
-import {
-  RemoteConfigFlag,
-  SystemHealthMetrics,
-  DEFAULT_REMOTE_CONFIG,
-  isVersionSupported,
-  isModeDisabled,
-} from './adminCore';
+import { SystemHealthMetrics, DEFAULT_REMOTE_CONFIG } from './adminCore';
 
 export * from './adminCore';
 
@@ -37,7 +31,7 @@ export async function fetchRemoteConfigFlags(): Promise<{
     }
 
     return { success: true, flags };
-  } catch (err: any) {
+  } catch {
     return { success: true, flags: DEFAULT_REMOTE_CONFIG };
   }
 }
@@ -62,7 +56,7 @@ export async function checkIsAdmin(): Promise<boolean> {
 export async function updateRemoteConfigFlag(
   key: string,
   value: any,
-  description?: string
+  description?: string,
 ): Promise<{ success: boolean; error?: string }> {
   if (!supabase) return { success: false, error: 'Database unconfigured' };
 

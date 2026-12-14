@@ -32,7 +32,8 @@ export const LOCAL_PATCH_NOTES: PatchNotesPayload = {
     {
       id: 'holo-badges',
       title: '3D Volume Hologram Badges',
-      description: 'Inspect unlocked badges on a tiltable 3D Volume Hologram card and share them directly.',
+      description:
+        'Inspect unlocked badges on a tiltable 3D Volume Hologram card and share them directly.',
       category: 'tactical',
     },
     {
@@ -50,7 +51,8 @@ export const LOCAL_PATCH_NOTES: PatchNotesPayload = {
     {
       id: 'audio-immersion',
       title: 'Voice Cues & Watch Support',
-      description: 'Clear audio ping alerts, smoother GPS tracking, and Wear OS companion watch support.',
+      description:
+        'Clear audio ping alerts, smoother GPS tracking, and Wear OS companion watch support.',
       category: 'audio',
     },
   ],

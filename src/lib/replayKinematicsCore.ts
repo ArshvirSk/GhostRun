@@ -99,7 +99,7 @@ export function formatTacticalSpeed(speedMps: number): string {
 export function interpolatePlayerPosition(
   points: RawTrailPoint[],
   cursorMs: number,
-  fallbackPosition?: LngLat | null
+  fallbackPosition?: LngLat | null,
 ): {
   longitude: number;
   latitude: number;
@@ -128,7 +128,7 @@ export function interpolatePlayerPosition(
     if (points.length > 1) {
       heading = bearingDeg(
         { longitude: p0.longitude, latitude: p0.latitude },
-        { longitude: points[1].longitude, latitude: points[1].latitude }
+        { longitude: points[1].longitude, latitude: points[1].latitude },
       );
     }
     return {
@@ -148,7 +148,7 @@ export function interpolatePlayerPosition(
     if (points.length > 1) {
       heading = bearingDeg(
         { longitude: points[lastIdx - 1].longitude, latitude: points[lastIdx - 1].latitude },
-        { longitude: pLast.longitude, latitude: pLast.latitude }
+        { longitude: pLast.longitude, latitude: pLast.latitude },
       );
     }
     return {
@@ -227,7 +227,7 @@ export function buildVelocityVector(
     isTagged: boolean;
   },
   minSpeedMps: number = 0.7,
-  maxVectorLenM: number = 22.0
+  maxVectorLenM: number = 22.0,
 ): VelocityVector | null {
   if (operative.isTagged || operative.speedMps < minSpeedMps) {
     return null; // Stationary or eliminated operatives display no velocity vector
@@ -330,7 +330,15 @@ export function extractReplayClimaxes(params: {
   winner?: string | null;
   endReason?: string | null;
 }): ReplayClimax[] {
-  const { liveAtMs, durationS, tags = [], tagCoords = new Map(), target, winner, endReason } = params;
+  const {
+    liveAtMs,
+    durationS,
+    tags = [],
+    tagCoords = new Map(),
+    target,
+    winner,
+    endReason,
+  } = params;
   const climaxes: ReplayClimax[] = [];
 
   if (Number.isNaN(liveAtMs) || durationS <= 0) return climaxes;
@@ -356,7 +364,11 @@ export function extractReplayClimaxes(params: {
   }
 
   // 2. Extraction Climax Event (if runners won via extraction)
-  if (winner === 'runners' && (endReason === 'target_reached' || endReason === 'extraction_complete') && target) {
+  if (
+    winner === 'runners' &&
+    (endReason === 'target_reached' || endReason === 'extraction_complete') &&
+    target
+  ) {
     climaxes.push({
       id: 'extraction-victory',
       kind: 'extraction',
@@ -379,7 +391,7 @@ export function extractReplayClimaxes(params: {
 export function findNearestClimaxEvent(
   climaxes: ReplayClimax[],
   cursorS: number,
-  maxToleranceS: number = 4.0
+  maxToleranceS: number = 4.0,
 ): ReplayClimax | null {
   let nearest: ReplayClimax | null = null;
   let minDelta = Infinity;

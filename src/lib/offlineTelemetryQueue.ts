@@ -132,7 +132,7 @@ export async function getDeadZoneQueue(): Promise<DeadZoneTelemetryItem[]> {
  */
 export async function drainDeadZoneQueue(
   transmitter: (item: DeadZoneTelemetryItem) => Promise<boolean>,
-  batchLimit: number = 20
+  batchLimit: number = 20,
 ): Promise<{ transmitted: number; failed: number }> {
   if (isDraining) return { transmitted: 0, failed: 0 };
   isDraining = true;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Modal,
   View,
@@ -9,7 +9,7 @@ import {
   Alert,
   Animated,
 } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../ui/Text';
 import { Card } from '../ui/Card';
@@ -22,10 +22,7 @@ import {
   HOW_ECHO_WORKS_EXPLAINER,
   getBoardEmptyStateMessage,
 } from '../lib/friendsBoardCore';
-import {
-  fetchFriendsBoard,
-  fetchHeadToHead,
-} from '../lib/friendsBoard';
+import { fetchFriendsBoard, fetchHeadToHead } from '../lib/friendsBoard';
 import { updateFriendSettings } from '../lib/friends';
 
 interface FriendsBoardModalProps {
@@ -34,8 +31,10 @@ interface FriendsBoardModalProps {
 }
 
 export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) {
-  const { colors, spacing, radii } = useTheme();
-  const { mounted, fadeAnim, slideAnim, handleClose } = useSheetModalAnimation(visible, onClose, { slideDistance: 650 });
+  const { colors, radii } = useTheme();
+  const { mounted, fadeAnim, slideAnim, handleClose } = useSheetModalAnimation(visible, onClose, {
+    slideDistance: 650,
+  });
 
   const [loading, setLoading] = useState(false);
   const [boardEntries, setBoardEntries] = useState<FriendsBoardEntry[]>([]);
@@ -46,9 +45,8 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
   // Modals inside
   const [explainerVisible, setExplainerVisible] = useState(false);
   const [h2hStats, setH2hStats] = useState<HeadToHeadStats | null>(null);
-  const [loadingH2h, setLoadingH2h] = useState(false);
 
-  const loadBoard = async () => {
+  const loadBoard = useCallback(async () => {
     setLoading(true);
     try {
       const currentMonth = new Date().toISOString().slice(0, 7);
@@ -64,23 +62,23 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedSeason]);
 
   useEffect(() => {
     if (visible) {
-      void loadBoard();
+      const rafId = requestAnimationFrame(() => {
+        void loadBoard();
+      });
+      return () => cancelAnimationFrame(rafId);
     }
-  }, [visible, selectedSeason]);
+  }, [visible, loadBoard]);
 
   const handleInspectFriend = async (friendId: string) => {
-    setLoadingH2h(true);
     try {
       const stats = await fetchHeadToHead(friendId);
       setH2hStats(stats);
     } catch {
       Alert.alert('Error', 'Could not load head-to-head records');
-    } finally {
-      setLoadingH2h(false);
     }
   };
 
@@ -232,7 +230,10 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
           ) : boardEntries.length === 0 ? (
             <View style={styles.emptyContainer}>
               <Ionicons name="trophy-outline" size={40} color={colors.textSecondary} />
-              <Text variant="body" style={{ color: colors.textPrimary, fontWeight: '600', marginTop: 12 }}>
+              <Text
+                variant="body"
+                style={{ color: colors.textPrimary, fontWeight: '600', marginTop: 12 }}
+              >
                 {getBoardEmptyStateMessage(boardEntries.length).title}
               </Text>
               <Text
@@ -254,9 +255,7 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
                       styles.entryCard,
                       {
                         borderColor: entry.isSelf ? colors.primary : colors.border,
-                        backgroundColor: entry.isSelf
-                          ? 'rgba(0, 229, 255, 0.08)'
-                          : colors.surface,
+                        backgroundColor: entry.isSelf ? 'rgba(0, 229, 255, 0.08)' : colors.surface,
                       },
                     ]}
                   >
@@ -286,7 +285,10 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
                             {entry.displayName}
                           </Text>
                           {entry.isSelf && (
-                            <Text variant="caption" style={{ color: colors.primary, marginLeft: 6 }}>
+                            <Text
+                              variant="caption"
+                              style={{ color: colors.primary, marginLeft: 6 }}
+                            >
                               (You)
                             </Text>
                           )}
@@ -307,7 +309,10 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
                         >
                           {entry.seasonEcho}
                         </Text>
-                        <Text variant="caption" style={{ color: colors.textSecondary, fontSize: 10 }}>
+                        <Text
+                          variant="caption"
+                          style={{ color: colors.textSecondary, fontSize: 10 }}
+                        >
                           {entry.avgGhost}% Ghost · {entry.avgCash}% Cash
                         </Text>
                       </View>
@@ -374,7 +379,10 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
                       <Text variant="caption" style={{ color: colors.textSecondary }}>
                         {ex.context}
                       </Text>
-                      <Text variant="caption" style={{ color: colors.textMuted, fontStyle: 'italic', marginTop: 2 }}>
+                      <Text
+                        variant="caption"
+                        style={{ color: colors.textMuted, fontStyle: 'italic', marginTop: 2 }}
+                      >
                         Formula: {ex.formula}
                       </Text>
                     </Card>
@@ -405,7 +413,8 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
                         HEAD TO HEAD
                       </Text>
                       <Text variant="caption" style={{ color: colors.textSecondary }}>
-                        Versus {h2hStats.friendName} {h2hStats.friendHandle ? `(@${h2hStats.friendHandle})` : ''}
+                        Versus {h2hStats.friendName}{' '}
+                        {h2hStats.friendHandle ? `(@${h2hStats.friendHandle})` : ''}
                       </Text>
                     </View>
                     <Pressable onPress={() => setH2hStats(null)}>
@@ -418,7 +427,15 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
                       <Text variant="label" style={{ color: colors.textSecondary }}>
                         OPPOSITE ROLES PLAYED
                       </Text>
-                      <Text variant="title" style={{ fontSize: 28, fontWeight: '800', color: colors.textPrimary, marginVertical: 4 }}>
+                      <Text
+                        variant="title"
+                        style={{
+                          fontSize: 28,
+                          fontWeight: '800',
+                          color: colors.textPrimary,
+                          marginVertical: 4,
+                        }}
+                      >
                         {h2hStats.oppositeRounds} Matches
                       </Text>
                       <Text variant="caption" style={{ color: colors.textSecondary }}>
@@ -427,11 +444,16 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
                     </Card>
 
                     <View style={{ flexDirection: 'row', marginBottom: 12 }}>
-                      <Card style={{ flex: 1, padding: 12, borderColor: colors.border, marginRight: 8 }}>
+                      <Card
+                        style={{ flex: 1, padding: 12, borderColor: colors.border, marginRight: 8 }}
+                      >
                         <Text variant="label" style={{ color: colors.success }}>
                           YOUR WINS
                         </Text>
-                        <Text variant="title" style={{ fontSize: 24, fontWeight: '800', color: colors.success }}>
+                        <Text
+                          variant="title"
+                          style={{ fontSize: 24, fontWeight: '800', color: colors.success }}
+                        >
                           {h2hStats.myWins}
                         </Text>
                       </Card>
@@ -439,21 +461,32 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
                         <Text variant="label" style={{ color: colors.danger }}>
                           THEIR WINS
                         </Text>
-                        <Text variant="title" style={{ fontSize: 24, fontWeight: '800', color: colors.danger }}>
+                        <Text
+                          variant="title"
+                          style={{ fontSize: 24, fontWeight: '800', color: colors.danger }}
+                        >
                           {h2hStats.friendWins}
                         </Text>
                       </Card>
                     </View>
 
                     <View style={{ flexDirection: 'row' }}>
-                      <Card style={{ flex: 1, padding: 12, borderColor: colors.border, marginRight: 8 }}>
+                      <Card
+                        style={{ flex: 1, padding: 12, borderColor: colors.border, marginRight: 8 }}
+                      >
                         <Text variant="label" style={{ color: colors.primary }}>
                           PINGS GHOSTED
                         </Text>
-                        <Text variant="title" style={{ fontSize: 24, fontWeight: '800', color: colors.primary }}>
+                        <Text
+                          variant="title"
+                          style={{ fontSize: 24, fontWeight: '800', color: colors.primary }}
+                        >
                           {h2hStats.timesGhostedThem}
                         </Text>
-                        <Text variant="caption" style={{ color: colors.textSecondary, fontSize: 10 }}>
+                        <Text
+                          variant="caption"
+                          style={{ color: colors.textSecondary, fontSize: 10 }}
+                        >
                           Times you evaded their search
                         </Text>
                       </Card>
@@ -461,10 +494,16 @@ export function FriendsBoardModal({ visible, onClose }: FriendsBoardModalProps) 
                         <Text variant="label" style={{ color: colors.warning }}>
                           PINGS CASHED
                         </Text>
-                        <Text variant="title" style={{ fontSize: 24, fontWeight: '800', color: colors.warning }}>
+                        <Text
+                          variant="title"
+                          style={{ fontSize: 24, fontWeight: '800', color: colors.warning }}
+                        >
                           {h2hStats.timesTheyCashedMe}
                         </Text>
-                        <Text variant="caption" style={{ color: colors.textSecondary, fontSize: 10 }}>
+                        <Text
+                          variant="caption"
+                          style={{ color: colors.textSecondary, fontSize: 10 }}
+                        >
                           Times they tagged/intercepted you
                         </Text>
                       </Card>

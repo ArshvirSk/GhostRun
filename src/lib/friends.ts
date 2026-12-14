@@ -75,16 +75,18 @@ export async function listFriends(): Promise<FriendProfile[]> {
   try {
     const { data, error } = await supabase.rpc('list_friends');
     if (error || !data) return [];
-    return (data as Array<{
-      user_id: string;
-      display_name: string;
-      tagline: string | null;
-      handle: string | null;
-      color: string;
-      show_presence: boolean;
-      share_echo: boolean;
-      friends_since: string | null;
-    }>).map((item) => ({
+    return (
+      data as {
+        user_id: string;
+        display_name: string;
+        tagline: string | null;
+        handle: string | null;
+        color: string;
+        show_presence: boolean;
+        share_echo: boolean;
+        friends_since: string | null;
+      }[]
+    ).map((item) => ({
       userId: item.user_id,
       displayName: item.display_name,
       tagline: item.tagline,
@@ -108,22 +110,22 @@ export async function listFriendRequests(): Promise<{
     const { data, error } = await supabase.rpc('list_friend_requests');
     if (error || !data) return { incoming: [], outgoing: [] };
     const raw = data as {
-      incoming?: Array<{
+      incoming?: {
         requester_id: string;
         display_name: string;
         tagline: string | null;
         handle: string | null;
         color: string;
         requested_at: string;
-      }>;
-      outgoing?: Array<{
+      }[];
+      outgoing?: {
         target_id: string;
         display_name: string;
         tagline: string | null;
         handle: string | null;
         color: string;
         requested_at: string;
-      }>;
+      }[];
     };
     return {
       incoming: (raw.incoming ?? []).map((r) => ({
@@ -179,15 +181,17 @@ export async function getFriendsHosting(): Promise<HostPresence[]> {
   try {
     const { data, error } = await supabase.rpc('friends_hosting');
     if (error || !data) return [];
-    return (data as Array<{
-      host_id: string;
-      host_name: string;
-      host_handle: string | null;
-      game_id: string;
-      mode_id: string;
-      player_count: number;
-      expires_at: string;
-    }>).map((h) => ({
+    return (
+      data as {
+        host_id: string;
+        host_name: string;
+        host_handle: string | null;
+        game_id: string;
+        mode_id: string;
+        player_count: number;
+        expires_at: string;
+      }[]
+    ).map((h) => ({
       hostId: h.host_id,
       hostName: h.host_name,
       hostHandle: h.host_handle,
@@ -271,8 +275,8 @@ export async function fetchOperativeProfile(
   const cleanId = Array.isArray(targetId)
     ? targetId[0]
     : typeof targetId === 'string'
-    ? targetId.trim()
-    : '';
+      ? targetId.trim()
+      : '';
 
   if (!cleanId) {
     throw new Error('Operative ID is empty');
@@ -354,14 +358,16 @@ export async function searchOperatives(query: string): Promise<SearchedOperative
       p_query: clean,
     });
     if (error || !data) return [];
-    return (data as Array<{
-      id: string;
-      display_name: string;
-      tagline: string | null;
-      handle: string | null;
-      color: string;
-      relationship: 'friend' | 'pending_outgoing' | 'pending_incoming' | 'none';
-    }>).map((item) => ({
+    return (
+      data as {
+        id: string;
+        display_name: string;
+        tagline: string | null;
+        handle: string | null;
+        color: string;
+        relationship: 'friend' | 'pending_outgoing' | 'pending_incoming' | 'none';
+      }[]
+    ).map((item) => ({
       id: item.id,
       displayName: item.display_name,
       tagline: item.tagline ?? null,

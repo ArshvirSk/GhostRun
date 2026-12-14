@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View, ViewStyle } from 'react-native';
+import React, { useEffect } from 'react';
+import { Animated, Easing, StyleSheet, ViewStyle, useAnimatedValue } from 'react-native';
 import { useReducedMotion } from '../../motion/reduced-motion';
 
 export interface TacticalSonarArcProps {
@@ -37,7 +37,7 @@ export function TacticalSonarArc({
   style,
 }: TacticalSonarArcProps): React.JSX.Element {
   const reducedMotion = useReducedMotion();
-  const pulseAnim = useRef(new Animated.Value(0)).current;
+  const pulseAnim = useAnimatedValue(0);
 
   useEffect(() => {
     if (reducedMotion || !pulse) return;
@@ -56,7 +56,7 @@ export function TacticalSonarArc({
           easing: Easing.inOut(Easing.quad),
           useNativeDriver: true,
         }),
-      ])
+      ]),
     );
 
     loop.start();

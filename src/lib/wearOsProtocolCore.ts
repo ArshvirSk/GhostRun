@@ -49,7 +49,7 @@ export function calculateRadarClockHour(bearingDegrees: number): number {
  * Returns the wrist vibration pattern in milliseconds for wearable haptics.
  */
 export function getHapticPulseVibrationPattern(
-  pattern: WatchHapticPulsePayload['pattern']
+  pattern: WatchHapticPulsePayload['pattern'],
 ): number[] {
   switch (pattern) {
     case 'ping':
@@ -96,9 +96,7 @@ export function buildWatchHudPayload(params: {
     status: params.status,
     timeRemainingSec: Math.max(0, Math.floor(params.timeRemainingSec)),
     nearestDistanceM:
-      typeof params.nearestDistanceM === 'number'
-        ? Math.round(params.nearestDistanceM)
-        : undefined,
+      typeof params.nearestDistanceM === 'number' ? Math.round(params.nearestDistanceM) : undefined,
     radarClockHour,
     isLowPowerMode: Boolean(params.isLowPowerMode),
   };

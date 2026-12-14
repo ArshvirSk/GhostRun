@@ -73,22 +73,13 @@ export function TacticalDivider({
           <Text style={[styles.bracketText, { color: badgeAccent }]}>⌜</Text>
         )}
 
-        {icon && (
-          <Ionicons
-            name={icon}
-            size={11}
-            color={badgeAccent}
-            style={{ marginRight: 5 }}
-          />
-        )}
+        {icon && <Ionicons name={icon} size={11} color={badgeAccent} style={{ marginRight: 5 }} />}
 
-        <Text style={[styles.labelText, { color: colors.text }]}>
-          {label.toUpperCase()}
-        </Text>
+        <Text style={[styles.labelText, { color: colors.text }]}>{label.toUpperCase()}</Text>
 
         {sublabel && (
           <>
-            <Text style={[styles.separatorSlash, { color: lineColor }]}> //</Text>
+            <Text style={[styles.separatorSlash, { color: lineColor }]}>{' //'}</Text>
             <Text style={[styles.sublabelText, { color: badgeAccent }]}>
               {sublabel.toUpperCase()}
             </Text>

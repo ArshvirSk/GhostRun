@@ -7,9 +7,7 @@ import { HunterTagButton } from '../../game-shell/HunterTagButton';
 import type { HudWidget, HudWidgetProps } from '../types';
 import { formatClock } from '../../game-shell/HudFrame';
 
-export const TerritoryMapLayer = memo(function TerritoryMapLayer({
-  state,
-}: HudWidgetProps) {
+export const TerritoryMapLayer = memo(function TerritoryMapLayer({ state }: HudWidgetProps) {
   const tp = state.territory_pulse || state.game?.territory_pulse;
   const sectors = tp?.sectors ?? tp?.zones ?? [];
   if (sectors.length === 0) return null;
@@ -19,7 +17,7 @@ export const TerritoryMapLayer = memo(function TerritoryMapLayer({
       {sectors.map((sec: any) => {
         const ring = circleRing(
           { longitude: sec.longitude, latitude: sec.latitude },
-          sec.radius_m || 40
+          sec.radius_m || 40,
         );
         const color =
           sec.controller === 'runner'
@@ -103,15 +101,7 @@ export const TerritoryTopWidget = memo(function TerritoryTopWidget({
                 : sec?.controller === 'hunter'
                   ? '#EF4444'
                   : '#F59E0B';
-            return (
-              <View
-                key={idx}
-                style={[
-                  styles.dominanceSegment,
-                  { backgroundColor: color },
-                ]}
-              />
-            );
+            return <View key={idx} style={[styles.dominanceSegment, { backgroundColor: color }]} />;
           })}
         </View>
         <View style={styles.dominanceTextRow}>

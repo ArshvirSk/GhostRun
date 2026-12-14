@@ -1,8 +1,4 @@
-import React, {
-  forwardRef,
-  useImperativeHandle,
-  useRef,
-} from 'react';
+import React, { forwardRef, useImperativeHandle, useRef } from 'react';
 import {
   Animated,
   Image,
@@ -44,7 +40,7 @@ export const TacticalPullRefreshScrollView = forwardRef<
     onScroll,
     ...restProps
   },
-  ref
+  ref,
 ) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -129,10 +125,7 @@ export const TacticalPullRefreshScrollView = forwardRef<
     if (refreshStatusRef.current !== 'idle') return false;
     if (Date.now() - lastRefreshEndTimeRef.current < 500) return false;
     if (scrollYRef.current > 1) return false;
-    return (
-      gestureState.dy > 4 &&
-      gestureState.dy > Math.abs(gestureState.dx) * 1.35
-    );
+    return gestureState.dy > 4 && gestureState.dy > Math.abs(gestureState.dx) * 1.35;
   };
 
   const panResponder = useRef(
@@ -222,7 +215,7 @@ export const TacticalPullRefreshScrollView = forwardRef<
           });
         }
       },
-    })
+    }),
   ).current;
 
   const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {

@@ -23,7 +23,7 @@ export interface ClaimBountyResponse {
  */
 export async function fetchCityWorldState(
   lat: number,
-  lng: number
+  lng: number,
 ): Promise<{ ok: boolean; state?: CityWorldState; error?: string }> {
   if (!supabase) {
     return { ok: false, error: 'Database not initialized' };
@@ -56,7 +56,7 @@ export async function fetchCityWorldState(
           p_lat: lat,
           p_lng: lng,
           p_bounties: seeds,
-        }
+        },
       );
 
       if (!seedErr && seededData) {

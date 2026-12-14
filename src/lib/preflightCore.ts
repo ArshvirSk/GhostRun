@@ -46,7 +46,10 @@ export function classifyGpsAccuracy(accuracyM: number | null): {
   if (accuracyM === null || accuracyM === undefined || accuracyM > 30) {
     return {
       tier: 'unavailable',
-      label: accuracyM === null ? 'NO SATELLITE FIX' : `CRITICAL DRIFT (>30m: ±${Math.round(accuracyM)}m)`,
+      label:
+        accuracyM === null
+          ? 'NO SATELLITE FIX'
+          : `CRITICAL DRIFT (>30m: ±${Math.round(accuracyM)}m)`,
       color: '#FF8A75',
     };
   }

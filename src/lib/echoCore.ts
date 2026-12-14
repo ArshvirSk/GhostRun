@@ -47,7 +47,7 @@ export function calculateWindowW(pingIntervalS: number = 150): number {
  * Calculates D_min in meters: clamp(0.10 * zone_radius, 30m, 80m)
  */
 export function calculateDMin(zoneRadiusM: number = 600): number {
-  return Math.min(80, Math.max(30, 0.10 * zoneRadiusM));
+  return Math.min(80, Math.max(30, 0.1 * zoneRadiusM));
 }
 
 /**
@@ -80,7 +80,11 @@ export function calculateDifficultyD(
 /**
  * Calculates Bayesian smoothed yield Y: (count + k * 0.5) / (total + k) with k = 3
  */
-export function calculateSmoothedYield(hitCount: number, totalCount: number, k: number = 3): number {
+export function calculateSmoothedYield(
+  hitCount: number,
+  totalCount: number,
+  k: number = 3,
+): number {
   const numerator = hitCount + k * 0.5;
   const denominator = totalCount + k;
   return denominator > 0 ? numerator / denominator : 0.5;
@@ -115,7 +119,7 @@ export function calculateRoundEcho(input: EchoRoundInputs): EchoRoundResult {
   const d = calculateDifficultyD(input.role, input.hunterCount, input.runnerCount);
 
   // 5. Echo = 100 * (0.40 * O + 0.40 * Y + 0.20 * P) * D
-  const rawEcho = 100.0 * (0.40 * o + 0.40 * y + 0.20 * p) * d;
+  const rawEcho = 100.0 * (0.4 * o + 0.4 * y + 0.2 * p) * d;
   const echo = Math.round(rawEcho);
 
   return {
@@ -148,13 +152,13 @@ export function resolveEchoTier(averageBestEcho: number): EchoTier {
  * - 50% discount after round 3 with identical player group on same day
  */
 export function rollupSeasonEcho(
-  rounds: Array<{
+  rounds: {
     dateStr: string; // YYYY-MM-DD
     groupKey: string; // Hash of sorted player user IDs
     echo: number;
     ghostRate?: number;
     cashRate?: number;
-  }>,
+  }[],
 ): {
   seasonEcho: number;
   roundsCounted: number;

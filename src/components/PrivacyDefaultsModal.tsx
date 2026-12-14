@@ -1,20 +1,11 @@
 import React from 'react';
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  Animated,
-} from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../theme/ThemeProvider';
 import { triggerHaptic } from '../motion/haptics';
 import { useSheetModalAnimation } from '../motion';
-import { TACTICAL_GOLD } from '../theme/tokens';
 
 export const PRIVACY_DEFAULTS_ACK_KEY = '@ghostrun:privacy_defaults_ack_v1';
 
@@ -39,12 +30,7 @@ export function PrivacyDefaultsModal({ visible, onClose }: PrivacyDefaultsModalP
   };
 
   return (
-    <Modal
-      visible={mounted}
-      animationType="none"
-      transparent
-      onRequestClose={handleAcknowledge}
-    >
+    <Modal visible={mounted} animationType="none" transparent onRequestClose={handleAcknowledge}>
       <View style={styles.backdrop}>
         {/* Animated Dim Backdrop */}
         <Animated.View
@@ -101,54 +87,93 @@ export function PrivacyDefaultsModal({ visible, onClose }: PrivacyDefaultsModalP
           >
             {/* Title & Shield Icon */}
             <View style={styles.heroSection}>
-              <View style={[styles.iconShieldBox, { borderColor: colors.primary, backgroundColor: 'rgba(163, 230, 53, 0.12)' }]}>
+              <View
+                style={[
+                  styles.iconShieldBox,
+                  { borderColor: colors.primary, backgroundColor: 'rgba(163, 230, 53, 0.12)' },
+                ]}
+              >
                 <Ionicons name="shield-checkmark" size={32} color={colors.primary} />
               </View>
-              <Text style={[styles.title, { color: colors.text }]}>
-                Privacy Settings
-              </Text>
+              <Text style={[styles.title, { color: colors.text }]}>Privacy Settings</Text>
               <Text style={[styles.subtitle, { color: colors.textMuted }]}>
                 Change anytime in Settings &gt; Privacy.
               </Text>
             </View>
 
             {/* List of active features */}
-            <View style={[styles.featureList, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.03)', borderColor: colors.borderDark }]}>
+            <View
+              style={[
+                styles.featureList,
+                {
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.03)',
+                  borderColor: colors.borderDark,
+                },
+              ]}
+            >
               <View style={styles.featureItem}>
-                <Ionicons name="radio-outline" size={18} color={colors.primary} style={styles.featureIcon} />
+                <Ionicons
+                  name="radio-outline"
+                  size={18}
+                  color={colors.primary}
+                  style={styles.featureIcon}
+                />
                 <View style={styles.featureTextCol}>
                   <Text style={[styles.featureTitle, { color: colors.text }]}>Online Status</Text>
-                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Visible when hosting</Text>
+                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>
+                    Visible when hosting
+                  </Text>
                 </View>
               </View>
 
               <View style={[styles.featureDivider, { backgroundColor: colors.borderDark }]} />
 
               <View style={styles.featureItem}>
-                <Ionicons name="person-add-outline" size={18} color={colors.primary} style={styles.featureIcon} />
+                <Ionicons
+                  name="person-add-outline"
+                  size={18}
+                  color={colors.primary}
+                  style={styles.featureIcon}
+                />
                 <View style={styles.featureTextCol}>
                   <Text style={[styles.featureTitle, { color: colors.text }]}>Friend Invites</Text>
-                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Search &amp; QR code</Text>
+                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>
+                    Search &amp; QR code
+                  </Text>
                 </View>
               </View>
 
               <View style={[styles.featureDivider, { backgroundColor: colors.borderDark }]} />
 
               <View style={styles.featureItem}>
-                <Ionicons name="git-branch-outline" size={18} color={colors.primary} style={styles.featureIcon} />
+                <Ionicons
+                  name="git-branch-outline"
+                  size={18}
+                  color={colors.primary}
+                  style={styles.featureIcon}
+                />
                 <View style={styles.featureTextCol}>
                   <Text style={[styles.featureTitle, { color: colors.text }]}>Ghost Routes</Text>
-                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Trimmed solo replays</Text>
+                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>
+                    Trimmed solo replays
+                  </Text>
                 </View>
               </View>
 
               <View style={[styles.featureDivider, { backgroundColor: colors.borderDark }]} />
 
               <View style={styles.featureItem}>
-                <Ionicons name="trophy-outline" size={18} color={colors.primary} style={styles.featureIcon} />
+                <Ionicons
+                  name="trophy-outline"
+                  size={18}
+                  color={colors.primary}
+                  style={styles.featureIcon}
+                />
                 <View style={styles.featureTextCol}>
                   <Text style={[styles.featureTitle, { color: colors.text }]}>Leaderboards</Text>
-                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>Score &amp; rank</Text>
+                  <Text style={[styles.featureDesc, { color: colors.textMuted }]}>
+                    Score &amp; rank
+                  </Text>
                 </View>
               </View>
             </View>

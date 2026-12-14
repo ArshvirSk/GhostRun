@@ -56,7 +56,10 @@ export const HunterTagButton = memo(function HunterTagButton({
         <View
           style={[
             styles.feedbackPill,
-            { backgroundColor: feedback.ok ? '#065F46' : '#7F1D1D', borderColor: feedback.ok ? '#10B981' : '#EF4444' },
+            {
+              backgroundColor: feedback.ok ? '#065F46' : '#7F1D1D',
+              borderColor: feedback.ok ? '#10B981' : '#EF4444',
+            },
           ]}
         >
           <Text variant="label" style={styles.feedbackText}>

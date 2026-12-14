@@ -1,5 +1,13 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Image, StyleSheet, View, ViewStyle } from 'react-native';
+import React, { useEffect } from 'react';
+import {
+  Animated,
+  Easing,
+  Image,
+  StyleSheet,
+  View,
+  ViewStyle,
+  useAnimatedValue,
+} from 'react-native';
 import { colors } from '../../theme/tokens';
 import { useReducedMotion } from '../../motion/reduced-motion';
 
@@ -20,8 +28,8 @@ export function AnimatedRadarPing({
   style,
 }: AnimatedRadarPingProps): React.JSX.Element {
   const reducedMotion = useReducedMotion();
-  const ring1 = useRef(new Animated.Value(0)).current;
-  const ring2 = useRef(new Animated.Value(0)).current;
+  const ring1 = useAnimatedValue(0);
+  const ring2 = useAnimatedValue(0);
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -41,7 +49,7 @@ export function AnimatedRadarPing({
             duration: 0,
             useNativeDriver: true,
           }),
-        ])
+        ]),
       );
     };
 

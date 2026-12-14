@@ -24,10 +24,7 @@ export function RulesCard({
 
   const difficultyStars = '★'.repeat(module.difficulty) + '☆'.repeat(3 - module.difficulty);
 
-  const layerBg =
-    module.layer === 'base'
-      ? colors.primaryLight
-      : colors.surfaceElevated;
+  const layerBg = module.layer === 'base' ? colors.primaryLight : colors.surfaceElevated;
 
   const layerColor =
     module.layer === 'base'
@@ -157,7 +154,12 @@ export function RulesCard({
                     SAFETY INTEL
                   </Text>
                   {module.safetyNotes.map((note, idx) => (
-                    <Text key={idx} color={colors.textMuted} style={styles.safetyItem} variant="body">
+                    <Text
+                      key={idx}
+                      color={colors.textMuted}
+                      style={styles.safetyItem}
+                      variant="body"
+                    >
                       • {note}
                     </Text>
                   ))}

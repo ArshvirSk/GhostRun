@@ -7,9 +7,7 @@ import { circleRing, distanceM, type PointCollection } from '../../lib/geo';
 import { HunterTagButton } from '../../game-shell/HunterTagButton';
 import type { HudWidget, HudWidgetProps } from '../types';
 
-export const JailbreakMapLayer = memo(function JailbreakMapLayer({
-  state,
-}: HudWidgetProps) {
+export const JailbreakMapLayer = memo(function JailbreakMapLayer({ state }: HudWidgetProps) {
   const jail = state.game.jail;
 
   const ring = useMemo(() => {
@@ -76,9 +74,12 @@ export const JailbreakRescueButton = memo(function JailbreakRescueButton({
   if (!jail || !ownFix) return null;
 
   const dist = distanceM(ownFix, { longitude: jail.longitude, latitude: jail.latitude });
-  const releaseRadius = ((state.game.mode_params?.jailbreak as any)?.release_radius_m as number) ?? 10;
+  const releaseRadius =
+    ((state.game.mode_params?.jailbreak as any)?.release_radius_m as number) ?? 10;
   const isNear = dist <= releaseRadius;
-  const jailedCount = state.players.filter((p) => p.team === 'runner' && p.status === 'jailed').length;
+  const jailedCount = state.players.filter(
+    (p) => p.team === 'runner' && p.status === 'jailed',
+  ).length;
 
   if (jailedCount === 0 || !isNear) return null;
 

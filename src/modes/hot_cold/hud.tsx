@@ -4,10 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text } from '../../ui/Text';
 import type { HudWidget, HudWidgetProps } from '../types';
 
-export const HeatProbeButton = memo(function HeatProbeButton({
-  state,
-  actions,
-}: HudWidgetProps) {
+export const HeatProbeButton = memo(function HeatProbeButton({ state, actions }: HudWidgetProps) {
   const [pressing, setPressing] = useState(false);
   const charges = state.heat_charges ?? 6;
 
@@ -39,9 +36,7 @@ export const HeatProbeButton = memo(function HeatProbeButton({
   );
 });
 
-export const HeatResultOverlay = memo(function HeatResultOverlay({
-  state,
-}: HudWidgetProps) {
+export const HeatResultOverlay = memo(function HeatResultOverlay({ state }: HudWidgetProps) {
   const latestMark = state.heat_marks?.[0];
   if (!latestMark) return null;
 

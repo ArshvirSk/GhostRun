@@ -306,9 +306,16 @@ export interface ShellActions {
   completeSecurePackage: () => Promise<{ ok: boolean; error?: string }>;
   cancelSecuringPackage: () => Promise<{ ok: boolean; error?: string }>;
   // Operator actions
-  placeMarker: (lat: number, lng: number, label?: string) => Promise<{ ok: boolean; error?: string }>;
+  placeMarker: (
+    lat: number,
+    lng: number,
+    label?: string,
+  ) => Promise<{ ok: boolean; error?: string }>;
   clearMarker: (markerId: string) => Promise<{ ok: boolean; error?: string }>;
-  operatorScan: (target?: { lat: number; lng: number }) => Promise<{ ok: boolean; data?: any; error?: string }>;
+  operatorScan: (target?: {
+    lat: number;
+    lng: number;
+  }) => Promise<{ ok: boolean; data?: any; error?: string }>;
   sendOperatorMessage: (message: string) => Promise<{ ok: boolean; error?: string }>;
   // Modifier actions
   heatPress: () => Promise<{ ok: boolean; result?: 'hot' | 'cold' | 'no_change'; error?: string }>;
@@ -334,8 +341,16 @@ export interface ShellActions {
   }) => Promise<{ ok: boolean; data?: any; error?: string }>;
   openPinpointViewfinder?: () => void;
   finishPinpointMatch?: () => Promise<{ ok: boolean; error?: string }>;
-  getPinpointRounds?: () => Promise<{ ok: boolean; exists?: boolean; roundDurationSeconds?: number; rounds?: any[]; error?: string }>;
-  initPinpointGame?: (rounds: any[]) => Promise<{ ok: boolean; roundDurationSeconds?: number; rounds?: any[]; error?: string }>;
+  getPinpointRounds?: () => Promise<{
+    ok: boolean;
+    exists?: boolean;
+    roundDurationSeconds?: number;
+    rounds?: any[];
+    error?: string;
+  }>;
+  initPinpointGame?: (
+    rounds: any[],
+  ) => Promise<{ ok: boolean; roundDurationSeconds?: number; rounds?: any[]; error?: string }>;
   latchPinpointScout?: (params: {
     roundId: string;
     photoUrl: string;

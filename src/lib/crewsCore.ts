@@ -82,7 +82,7 @@ export function formatCrewInviteText(crewName: string, crewCode: string): string
  */
 export function canUserPerformCrewAction(
   role: 'captain' | 'member' | undefined,
-  action: 'edit_name' | 'regenerate_code' | 'disband' | 'leave' | 'invite'
+  action: 'edit_name' | 'regenerate_code' | 'disband' | 'leave' | 'invite',
 ): boolean {
   if (!role) return false;
   if (action === 'invite') return true; // All members can invite

@@ -7,6 +7,7 @@ import {
   Animated,
   ActivityIndicator,
   Vibration,
+  useAnimatedValue,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -28,22 +29,24 @@ export function OperativeBeaconScannerModal({
   onClose,
   onOperativeScanned,
 }: OperativeBeaconScannerModalProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [feedback, setFeedback] = useState<{ success: boolean; message: string } | null>(null);
 
-  const scanLineAnim = useRef(new Animated.Value(0)).current;
+  const scanLineAnim = useAnimatedValue(0);
   const lastScannedRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!visible) {
-      setTorch(false);
-      setIsProcessing(false);
-      setFeedback(null);
       lastScannedRef.current = null;
-      return;
+      const rafId = requestAnimationFrame(() => {
+        setTorch(false);
+        setIsProcessing(false);
+        setFeedback(null);
+      });
+      return () => cancelAnimationFrame(rafId);
     }
 
     if (!permission?.granted) {
@@ -135,12 +138,7 @@ export function OperativeBeaconScannerModal({
   }
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent={false}
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
       <View style={[styles.container, { backgroundColor: '#000000' }]}>
         {/* Top Control Bar */}
         <View style={styles.topBar}>
@@ -187,9 +185,7 @@ export function OperativeBeaconScannerModal({
           <View style={styles.permissionCard}>
             <MaterialCommunityIcons name="camera-off-outline" size={54} color={colors.danger} />
             <Text style={styles.permissionTitle}>Camera Access Required</Text>
-            <Text style={styles.permissionDesc}>
-              Camera needed to scan friend QR.
-            </Text>
+            <Text style={styles.permissionDesc}>Camera needed to scan friend QR.</Text>
             <Button
               title="Grant Camera Access"
               variant="primary"
@@ -248,7 +244,7 @@ export function OperativeBeaconScannerModal({
                 </View>
               ) : (
                 <View style={styles.hintContainer}>
-                  <Text style={styles.hintText}>Point camera at a friend's QR code</Text>
+                  <Text style={styles.hintText}>Point camera at a friend&apos;s QR code</Text>
                   <Text style={styles.hintSubText}>Keep steady to scan automatically</Text>
                 </View>
               )}

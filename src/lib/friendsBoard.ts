@@ -3,10 +3,7 @@
  */
 
 import { supabase } from './supabase';
-import {
-  FriendsBoardResponse,
-  HeadToHeadStats,
-} from './friendsBoardCore';
+import { FriendsBoardResponse, HeadToHeadStats } from './friendsBoardCore';
 import { EchoTier } from './echoCore';
 
 export async function fetchFriendsBoard(
@@ -37,7 +34,7 @@ export async function fetchFriendsBoard(
     }
 
     const raw = data as Record<string, unknown>;
-    const rawBoard = (raw.board as Array<Record<string, unknown>>) ?? [];
+    const rawBoard = (raw.board as Record<string, unknown>[]) ?? [];
 
     const isExplicitlyDisabled = raw.can_view === false && raw.reason === 'share_echo_disabled';
 
@@ -68,9 +65,7 @@ export async function fetchFriendsBoard(
   }
 }
 
-export async function fetchHeadToHead(
-  friendId: string,
-): Promise<HeadToHeadStats> {
+export async function fetchHeadToHead(friendId: string): Promise<HeadToHeadStats> {
   if (!supabase) {
     return {
       available: false,

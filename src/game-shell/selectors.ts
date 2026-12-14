@@ -82,7 +82,7 @@ export function selectTeammates(state: RoundState | null) {
   if (!state) return [];
   const myTeam = state.my_team;
   return (state.positions ?? []).filter(
-    (pos) => pos.player_id !== state.my_player_id && pos.team === myTeam
+    (pos) => pos.player_id !== state.my_player_id && pos.team === myTeam,
   );
 }
 

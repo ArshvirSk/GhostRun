@@ -86,7 +86,7 @@ export function buildNotificationPayload(
   title: string,
   body: string,
   isSilent: boolean = true,
-  data?: Record<string, unknown>
+  data?: Record<string, unknown>,
 ): TacticalNotificationContent {
   const channel = getTacticalChannel(channelId);
   return {
