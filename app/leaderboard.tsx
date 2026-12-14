@@ -24,12 +24,8 @@ import {
   FriendsBoardEntry,
   HeadToHeadStats,
   HOW_ECHO_WORKS_EXPLAINER,
-  getBoardEmptyStateMessage,
 } from '../src/lib/friendsBoardCore';
-import {
-  fetchFriendsBoard,
-  fetchHeadToHead,
-} from '../src/lib/friendsBoard';
+import { fetchFriendsBoard } from '../src/lib/friendsBoard';
 import { updateFriendSettings } from '../src/lib/friends';
 
 type LeaderboardTabKey = 'current' | 'previous' | 'guide';
@@ -46,40 +42,42 @@ export default function LeaderboardScreen() {
   const [boardEntries, setBoardEntries] = useState<FriendsBoardEntry[]>([]);
   const [canView, setCanView] = useState(true);
   const [enablingEcho, setEnablingEcho] = useState(false);
-  const [currentSeason, setCurrentSeason] = useState('2026-11');
+  const [, setCurrentSeason] = useState('2026-11');
 
   // Head-to-Head inspection modal
   const [h2hStats, setH2hStats] = useState<HeadToHeadStats | null>(null);
-  const [loadingH2h, setLoadingH2h] = useState(false);
 
   const [refreshing, setRefreshing] = useState(false);
 
   const pagerRef = useRef<React.ElementRef<typeof ScrollView>>(null);
 
-  const loadBoard = useCallback(async (tab: LeaderboardTabKey, currentScope = scope) => {
-    setLoading(true);
-    try {
-      const now = new Date();
-      const currentMonth = now.toISOString().slice(0, 7);
-      const prevMonth = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 7);
-      const seasonToFetch = tab === 'previous' ? prevMonth : currentMonth;
-      setCurrentSeason(seasonToFetch);
+  const loadBoard = useCallback(
+    async (tab: LeaderboardTabKey, currentScope = scope) => {
+      setLoading(true);
+      try {
+        const now = new Date();
+        const currentMonth = now.toISOString().slice(0, 7);
+        const prevMonth = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 7);
+        const seasonToFetch = tab === 'previous' ? prevMonth : currentMonth;
+        setCurrentSeason(seasonToFetch);
 
-      const res = await fetchFriendsBoard(seasonToFetch, currentScope);
-      // Only lock the view if explicitly refused because share_echo is turned off by user
-      if (res.reason === 'share_echo_disabled') {
-        setCanView(false);
-      } else {
+        const res = await fetchFriendsBoard(seasonToFetch, currentScope);
+        // Only lock the view if explicitly refused because share_echo is turned off by user
+        if (res.reason === 'share_echo_disabled') {
+          setCanView(false);
+        } else {
+          setCanView(true);
+        }
+        setBoardEntries(res.board);
+      } catch {
+        setBoardEntries([]);
         setCanView(true);
+      } finally {
+        setLoading(false);
       }
-      setBoardEntries(res.board);
-    } catch {
-      setBoardEntries([]);
-      setCanView(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [scope]);
+    },
+    [scope],
+  );
 
   const handleScopeChange = (newScope: 'friends' | 'global') => {
     if (newScope === scope) return;
@@ -99,7 +97,10 @@ export default function LeaderboardScreen() {
 
   useEffect(() => {
     if (activeTab === 'current' || activeTab === 'previous') {
-      void loadBoard(activeTab);
+      const rafId = requestAnimationFrame(() => {
+        void loadBoard(activeTab);
+      });
+      return () => cancelAnimationFrame(rafId);
     }
   }, [activeTab, loadBoard]);
 
@@ -265,8 +266,8 @@ export default function LeaderboardScreen() {
                     ? 'rgba(199, 243, 107, 0.08)'
                     : 'rgba(85, 122, 34, 0.06)'
                   : isDark
-                  ? colors.surfaceElevated
-                  : colors.surface,
+                    ? colors.surfaceElevated
+                    : colors.surface,
                 borderColor: entry.isSelf ? colors.primary : colors.border,
               },
             ]}
@@ -281,7 +282,9 @@ export default function LeaderboardScreen() {
 
               {/* Operative Info */}
               <View style={styles.entryMeta}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
+                <View
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}
+                >
                   <Text
                     numberOfLines={1}
                     style={[
@@ -307,17 +310,15 @@ export default function LeaderboardScreen() {
                   )}
                 </View>
                 <Text numberOfLines={1} style={[styles.entrySub, { color: colors.textMuted }]}>
-                  Tier: {entry.tier} • {entry.roundsCounted} {entry.roundsCounted === 1 ? 'match' : 'matches'}
+                  Tier: {entry.tier} • {entry.roundsCounted}{' '}
+                  {entry.roundsCounted === 1 ? 'match' : 'matches'}
                 </Text>
               </View>
 
               {/* Season Echo Score */}
               <View style={{ alignItems: 'flex-end', minWidth: 72 }}>
                 <Text
-                  style={[
-                    styles.echoScore,
-                    { color: entry.isSelf ? colors.primary : colors.text },
-                  ]}
+                  style={[styles.echoScore, { color: entry.isSelf ? colors.primary : colors.text }]}
                 >
                   {entry.seasonEcho} <Text style={{ fontSize: 11, fontWeight: '700' }}>PTS</Text>
                 </Text>
@@ -356,7 +357,10 @@ export default function LeaderboardScreen() {
           </Text>
         </Pressable>
 
-        <Text variant="display" style={{ color: colors.text, marginTop: spacing.xs, marginBottom: spacing.sm }}>
+        <Text
+          variant="display"
+          style={{ color: colors.text, marginTop: spacing.xs, marginBottom: spacing.sm }}
+        >
           LEADERBOARD
         </Text>
 
@@ -376,10 +380,7 @@ export default function LeaderboardScreen() {
             onPress={() => handleScopeChange('friends')}
             style={[
               styles.scopeTab,
-              scope === 'friends' && [
-                styles.scopeTabActive,
-                { backgroundColor: colors.primary },
-              ],
+              scope === 'friends' && [styles.scopeTabActive, { backgroundColor: colors.primary }],
             ]}
           >
             <Ionicons
@@ -403,10 +404,7 @@ export default function LeaderboardScreen() {
             onPress={() => handleScopeChange('global')}
             style={[
               styles.scopeTab,
-              scope === 'global' && [
-                styles.scopeTabActive,
-                { backgroundColor: colors.primary },
-              ],
+              scope === 'global' && [styles.scopeTabActive, { backgroundColor: colors.primary }],
             ]}
           >
             <Ionicons
@@ -570,9 +568,7 @@ export default function LeaderboardScreen() {
             >
               <View style={styles.modalHeader}>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.modalTitle, { color: colors.text }]}>
-                    HEAD TO HEAD
-                  </Text>
+                  <Text style={[styles.modalTitle, { color: colors.text }]}>HEAD TO HEAD</Text>
                   <Text style={[styles.modalSub, { color: colors.textMuted }]}>
                     vs {h2hStats.friendName || 'Player'}
                   </Text>
@@ -647,12 +643,6 @@ export default function LeaderboardScreen() {
             </View>
           </View>
         </Modal>
-      )}
-
-      {loadingH2h && (
-        <View style={styles.loadingH2hOverlay}>
-          <ActivityIndicator size="small" color={colors.primary} />
-        </View>
       )}
     </View>
   );

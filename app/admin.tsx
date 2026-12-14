@@ -43,7 +43,7 @@ const GAME_MODES = [
 export default function AdminConsoleScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -108,7 +108,9 @@ export default function AdminConsoleScreen() {
   };
 
   const handleToggleMode = async (modeId: string) => {
-    const currentDisabled: string[] = Array.isArray(flags.disabled_modes) ? [...flags.disabled_modes] : [];
+    const currentDisabled: string[] = Array.isArray(flags.disabled_modes)
+      ? [...flags.disabled_modes]
+      : [];
     const isCurrentlyDisabled = currentDisabled.includes(modeId);
 
     const nextDisabled = isCurrentlyDisabled
@@ -147,8 +149,18 @@ export default function AdminConsoleScreen() {
   // Access Denied Screen
   if (!isAdmin) {
     return (
-      <View style={[styles.centerContainer, { backgroundColor: colors.background, paddingHorizontal: 24 }]}>
-        <View style={[styles.deniedIconBox, { borderColor: colors.danger, backgroundColor: `${colors.danger}15` }]}>
+      <View
+        style={[
+          styles.centerContainer,
+          { backgroundColor: colors.background, paddingHorizontal: 24 },
+        ]}
+      >
+        <View
+          style={[
+            styles.deniedIconBox,
+            { borderColor: colors.danger, backgroundColor: `${colors.danger}15` },
+          ]}
+        >
           <Ionicons name="shield-half-outline" size={36} color={colors.danger} />
         </View>
 
@@ -157,7 +169,8 @@ export default function AdminConsoleScreen() {
         </Text>
 
         <Text variant="body" style={[styles.deniedDesc, { color: colors.textMuted }]}>
-          GhostRun Command Console is restricted to authenticated administrators. Your operative ID does not hold Level 4 remote command clearance.
+          GhostRun Command Console is restricted to authenticated administrators. Your operative ID
+          does not hold Level 4 remote command clearance.
         </Text>
 
         <Button
@@ -171,7 +184,9 @@ export default function AdminConsoleScreen() {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+    <View
+      style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}
+    >
       {/* Top Header Bar */}
       <View style={[styles.headerBar, { borderBottomColor: colors.borderDark }]}>
         <Pressable
@@ -206,12 +221,26 @@ export default function AdminConsoleScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 20) + 24 }]}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 20) + 24 },
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.primary}
+          />
+        }
       >
         {/* Status Action Banner */}
         {actionMessage && (
-          <View style={[styles.bannerCard, { backgroundColor: `${colors.primary}15`, borderColor: colors.primary }]}>
+          <View
+            style={[
+              styles.bannerCard,
+              { backgroundColor: `${colors.primary}15`, borderColor: colors.primary },
+            ]}
+          >
             <Ionicons name="checkmark-circle-outline" size={16} color={colors.primary} />
             <Text style={[styles.bannerText, { color: colors.primary }]}>{actionMessage}</Text>
           </View>
@@ -222,7 +251,13 @@ export default function AdminConsoleScreen() {
           SYSTEM HEALTH TELEMETRY
         </Text>
 
-        <Card variant="elevated" style={[styles.metricsGridCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}>
+        <Card
+          variant="elevated"
+          style={[
+            styles.metricsGridCard,
+            { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
+          ]}
+        >
           <View style={styles.metricsRow}>
             <View style={styles.metricItem}>
               <Text style={[styles.metricValue, { color: colors.primary }]}>
@@ -250,18 +285,14 @@ export default function AdminConsoleScreen() {
               <Text style={[styles.metricValue, { color: colors.warning }]}>
                 {healthMetrics?.total_reports ?? 0}
               </Text>
-              <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
-                Open Reports
-              </Text>
+              <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Open Reports</Text>
             </View>
 
             <View style={styles.metricItem}>
               <Text style={[styles.metricValue, { color: colors.text }]}>
                 {healthMetrics?.active_push_tokens ?? 0}
               </Text>
-              <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
-                Push Tokens
-              </Text>
+              <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Push Tokens</Text>
             </View>
           </View>
 
@@ -277,7 +308,13 @@ export default function AdminConsoleScreen() {
           GLOBAL REMOTE CONFIG FLAGS
         </Text>
 
-        <Card variant="default" style={[styles.togglesCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
+        <Card
+          variant="default"
+          style={[
+            styles.togglesCard,
+            { backgroundColor: colors.surface, borderColor: colors.borderDark },
+          ]}
+        >
           {/* Monetisation Safeguard */}
           <View style={styles.toggleRow}>
             <View style={styles.toggleTextCol}>
@@ -290,7 +327,9 @@ export default function AdminConsoleScreen() {
             </View>
             <Switch
               value={Boolean(flags.monetisation_enabled)}
-              onValueChange={() => void handleToggleFlag('monetisation_enabled', Boolean(flags.monetisation_enabled))}
+              onValueChange={() =>
+                void handleToggleFlag('monetisation_enabled', Boolean(flags.monetisation_enabled))
+              }
               trackColor={{ false: colors.border, true: colors.primary }}
               thumbColor={flags.monetisation_enabled ? '#0A0A0C' : colors.textMuted}
             />
@@ -310,7 +349,12 @@ export default function AdminConsoleScreen() {
             </View>
             <Switch
               value={Boolean(flags.push_notifications_enabled)}
-              onValueChange={() => void handleToggleFlag('push_notifications_enabled', Boolean(flags.push_notifications_enabled))}
+              onValueChange={() =>
+                void handleToggleFlag(
+                  'push_notifications_enabled',
+                  Boolean(flags.push_notifications_enabled),
+                )
+              }
               trackColor={{ false: colors.border, true: colors.primary }}
               thumbColor={flags.push_notifications_enabled ? '#0A0A0C' : colors.textMuted}
             />
@@ -330,7 +374,12 @@ export default function AdminConsoleScreen() {
             </View>
             <Switch
               value={Boolean(flags.scheduled_games_enabled)}
-              onValueChange={() => void handleToggleFlag('scheduled_games_enabled', Boolean(flags.scheduled_games_enabled))}
+              onValueChange={() =>
+                void handleToggleFlag(
+                  'scheduled_games_enabled',
+                  Boolean(flags.scheduled_games_enabled),
+                )
+              }
               trackColor={{ false: colors.border, true: colors.primary }}
               thumbColor={flags.scheduled_games_enabled ? '#0A0A0C' : colors.textMuted}
             />
@@ -350,7 +399,9 @@ export default function AdminConsoleScreen() {
             </View>
             <Switch
               value={Boolean(flags.feature_event_mode)}
-              onValueChange={() => void handleToggleFlag('feature_event_mode', Boolean(flags.feature_event_mode))}
+              onValueChange={() =>
+                void handleToggleFlag('feature_event_mode', Boolean(flags.feature_event_mode))
+              }
               trackColor={{ false: colors.border, true: colors.primary }}
               thumbColor={flags.feature_event_mode ? '#0A0A0C' : colors.textMuted}
             />
@@ -362,18 +413,30 @@ export default function AdminConsoleScreen() {
           TACTICAL MODE KILL-SWITCHES
         </Text>
 
-        <Card variant="default" style={[styles.modesCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
+        <Card
+          variant="default"
+          style={[
+            styles.modesCard,
+            { backgroundColor: colors.surface, borderColor: colors.borderDark },
+          ]}
+        >
           {GAME_MODES.map((mode, index) => {
-            const isDisabled = Array.isArray(flags.disabled_modes) && flags.disabled_modes.includes(mode.id);
+            const isDisabled =
+              Array.isArray(flags.disabled_modes) && flags.disabled_modes.includes(mode.id);
             return (
               <View key={mode.id}>
-                {index > 0 && <View style={[styles.rowDivider, { backgroundColor: colors.borderDark }]} />}
+                {index > 0 && (
+                  <View style={[styles.rowDivider, { backgroundColor: colors.borderDark }]} />
+                )}
                 <View style={styles.modeRow}>
                   <View style={styles.modeTextCol}>
                     <Text variant="title" style={{ color: colors.text, fontSize: 14 }}>
                       {mode.name}
                     </Text>
-                    <Text variant="caption" style={{ color: isDisabled ? colors.danger : colors.primary }}>
+                    <Text
+                      variant="caption"
+                      style={{ color: isDisabled ? colors.danger : colors.primary }}
+                    >
                       {isDisabled ? 'DISABLED GLOBALLY' : 'OPERATIONAL'}
                     </Text>
                   </View>

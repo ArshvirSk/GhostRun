@@ -12,16 +12,20 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Camera, GeoJSONSource, Layer, Map as MapLibreMap, type CameraRef } from '../../src/lib/map';
+import {
+  Camera,
+  GeoJSONSource,
+  Layer,
+  Map as MapLibreMap,
+  type CameraRef,
+} from '../../src/lib/map';
 import { circleRing, distanceM } from '../../src/lib/geo';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { Text } from '../../src/ui/Text';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
-import { Chip } from '../../src/ui/Chip';
 import { TacticalRangeSelector } from '../../src/ui/TacticalRangeSelector';
-import { useHostStore, LAST_LOCATION_KEY } from '../../src/stores/hostStore';
+import { useHostStore } from '../../src/stores/hostStore';
 import { triggerHaptic } from '../../src/motion/haptics';
 import {
   listSavedArenasFromServer,
@@ -62,7 +66,6 @@ const SATELLITE_MAP_STYLE = {
   ],
 };
 
-
 const AREA_MAP_PADDING = { top: 275, bottom: 120, left: 24, right: 24 };
 
 /**
@@ -86,7 +89,6 @@ export default function HostAreaScreen() {
   const mode = useHostStore((s) => s.mode);
   const center = useHostStore((s) => s.center);
   const radius = useHostStore((s) => s.radius);
-  const rules = useHostStore((s) => s.rules);
   const placements = useHostStore((s) => s.placements);
   const setCenter = useHostStore((s) => s.setCenter);
   const setRadius = useHostStore((s) => s.setRadius);
@@ -121,7 +123,10 @@ export default function HostAreaScreen() {
   }, []);
 
   useEffect(() => {
-    void refreshSavedArenas();
+    const rafId = requestAnimationFrame(() => {
+      void refreshSavedArenas();
+    });
+    return () => cancelAnimationFrame(rafId);
   }, [refreshSavedArenas]);
 
   const applyCameraCenter = useCallback((coords: [number, number], animate = false) => {
@@ -130,7 +135,12 @@ export default function HostAreaScreen() {
     const targetZoom = getZoomForRadius(currentRadius);
     if (mapLoadedRef.current && cameraRef.current) {
       if (animate) {
-        cameraRef.current.easeTo({ center: coords, zoom: targetZoom, duration: 400, padding: AREA_MAP_PADDING });
+        cameraRef.current.easeTo({
+          center: coords,
+          zoom: targetZoom,
+          duration: 400,
+          padding: AREA_MAP_PADDING,
+        });
       } else {
         cameraRef.current.jumpTo({ center: coords, zoom: targetZoom, padding: AREA_MAP_PADDING });
       }
@@ -186,7 +196,11 @@ export default function HostAreaScreen() {
 
       try {
         const fastCoords = await getFastestGpsCoords();
-        if (fastCoords && active && (!instant || instant[0] !== fastCoords[0] || instant[1] !== fastCoords[1])) {
+        if (
+          fastCoords &&
+          active &&
+          (!instant || instant[0] !== fastCoords[0] || instant[1] !== fastCoords[1])
+        ) {
           setCenter(fastCoords, 'my_location');
           applyCameraCenter(fastCoords, false);
         }
@@ -211,7 +225,7 @@ export default function HostAreaScreen() {
             const currentCenter = useHostStore.getState().center;
             const dist = distanceM(
               { longitude: currentCenter[0], latitude: currentCenter[1] },
-              { longitude: coords[0], latitude: coords[1] }
+              { longitude: coords[0], latitude: coords[1] },
             );
             if (dist > 15) {
               setCenter(coords, 'my_location');
@@ -261,7 +275,7 @@ export default function HostAreaScreen() {
       if (needsTarget && placements.target) {
         const d = distanceM(
           { longitude: tapLng, latitude: tapLat },
-          { longitude: placements.target[0], latitude: placements.target[1] }
+          { longitude: placements.target[0], latitude: placements.target[1] },
         );
         if (d > radius * 0.85) {
           // Keep target safely inside the new zone
@@ -272,7 +286,7 @@ export default function HostAreaScreen() {
       if (needsJail && placements.jail) {
         const d = distanceM(
           { longitude: tapLng, latitude: tapLat },
-          { longitude: placements.jail[0], latitude: placements.jail[1] }
+          { longitude: placements.jail[0], latitude: placements.jail[1] },
         );
         if (d > radius * 0.85) {
           setPlacement('jail', [tapLng, tapLat + 0.0015]);
@@ -287,14 +301,14 @@ export default function HostAreaScreen() {
     // Case 2: Placing Target or Jail (must fall within active zone boundary)
     const distFromCenter = distanceM(
       { longitude: center[0], latitude: center[1] },
-      { longitude: tapLng, latitude: tapLat }
+      { longitude: tapLng, latitude: tapLat },
     );
 
     if (distFromCenter > radius) {
       setPlacementError(
         placementMode === 'target'
           ? 'Extraction target must be inside the play area boundary.'
-          : 'Jail facility must be inside the play area boundary.'
+          : 'Jail facility must be inside the play area boundary.',
       );
       triggerHaptic('error');
       return;
@@ -361,59 +375,63 @@ export default function HostAreaScreen() {
     }
 
     // Phase 2: Silent background live GPS refinement (non-blocking, never locks UI)
-    Location.getForegroundPermissionsAsync().then(async (perm) => {
-      if (!perm.granted && perm.canAskAgain) {
-        perm = await Location.requestForegroundPermissionsAsync();
-      }
-      if (!perm.granted) {
-        if (!snapped) {
-          setPlacementError('Location permission required to recenter on GPS.');
-          triggerHaptic('error');
+    Location.getForegroundPermissionsAsync()
+      .then(async (perm) => {
+        if (!perm.granted && perm.canAskAgain) {
+          perm = await Location.requestForegroundPermissionsAsync();
         }
-        return;
-      }
+        if (!perm.granted) {
+          if (!snapped) {
+            setPlacementError('Location permission required to recenter on GPS.');
+            triggerHaptic('error');
+          }
+          return;
+        }
 
-      try {
-        const livePos = await Promise.race([
-          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
-        ]);
+        try {
+          const livePos = await Promise.race([
+            Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+          ]);
 
-        if (livePos?.coords?.longitude && livePos?.coords?.latitude) {
-          const coords: [number, number] = [livePos.coords.longitude, livePos.coords.latitude];
-          updateCachedLocation(coords);
+          if (livePos?.coords?.longitude && livePos?.coords?.latitude) {
+            const coords: [number, number] = [livePos.coords.longitude, livePos.coords.latitude];
+            updateCachedLocation(coords);
 
-          // If no coordinate was known or distance drifted > 15m, smoothly ease camera
-          const currentCenter = useHostStore.getState().center;
-          const distDrift = distanceM(
-            { longitude: currentCenter[0], latitude: currentCenter[1] },
-            { longitude: coords[0], latitude: coords[1] }
-          );
+            // If no coordinate was known or distance drifted > 15m, smoothly ease camera
+            const currentCenter = useHostStore.getState().center;
+            const distDrift = distanceM(
+              { longitude: currentCenter[0], latitude: currentCenter[1] },
+              { longitude: coords[0], latitude: coords[1] },
+            );
 
-          if (!snapped || distDrift > 15) {
-            setCenter(coords, 'my_location');
-            const currentR = useHostStore.getState().radius;
-            cameraRef.current?.easeTo({
-              center: coords,
-              zoom: getZoomForRadius(currentR),
-              duration: 300,
-              padding: AREA_MAP_PADDING,
-            });
-            if (needsTarget) {
-              setPlacement('target', [coords[0] + 0.0018, coords[1] + 0.0018]);
-            }
-            if (needsJail) {
-              setPlacement('jail', [coords[0], coords[1] + 0.0018]);
+            if (!snapped || distDrift > 15) {
+              setCenter(coords, 'my_location');
+              const currentR = useHostStore.getState().radius;
+              cameraRef.current?.easeTo({
+                center: coords,
+                zoom: getZoomForRadius(currentR),
+                duration: 300,
+                padding: AREA_MAP_PADDING,
+              });
+              if (needsTarget) {
+                setPlacement('target', [coords[0] + 0.0018, coords[1] + 0.0018]);
+              }
+              if (needsJail) {
+                setPlacement('jail', [coords[0], coords[1] + 0.0018]);
+              }
             }
           }
+        } catch (err: unknown) {
+          if (!snapped) {
+            setPlacementError(
+              err instanceof Error ? err.message : 'Could not acquire GPS location.',
+            );
+            triggerHaptic('error');
+          }
         }
-      } catch (err: unknown) {
-        if (!snapped) {
-          setPlacementError(err instanceof Error ? err.message : 'Could not acquire GPS location.');
-          triggerHaptic('error');
-        }
-      }
-    }).catch(() => {});
+      })
+      .catch(() => {});
   };
 
   return (
@@ -581,8 +599,16 @@ export default function HostAreaScreen() {
       </MapLibreMap>
 
       {/* Top Floating Control Dock */}
-      <View style={[styles.topControls, { top: Math.max(insets.top, 16) + 8, left: spacing.md, right: spacing.md }]}>
-        <Card variant="default" style={{ padding: spacing.md, borderRadius: radii.card, elevation: 8 }}>
+      <View
+        style={[
+          styles.topControls,
+          { top: Math.max(insets.top, 16) + 8, left: spacing.md, right: spacing.md },
+        ]}
+      >
+        <Card
+          variant="default"
+          style={{ padding: spacing.md, borderRadius: radii.card, elevation: 8 }}
+        >
           <View style={styles.topBarRow}>
             <Pressable
               accessibilityRole="button"
@@ -738,7 +764,10 @@ export default function HostAreaScreen() {
               ]}
             >
               <Ionicons name="bookmark-outline" size={12} color={colors.primary} />
-              <Text variant="caption" style={{ color: colors.primary, fontSize: 10, fontWeight: '800' }}>
+              <Text
+                variant="caption"
+                style={{ color: colors.primary, fontSize: 10, fontWeight: '800' }}
+              >
                 SAVE ARENA
               </Text>
             </Pressable>
@@ -808,8 +837,8 @@ export default function HostAreaScreen() {
               {placementMode === 'zone'
                 ? 'Tap anywhere on the map to place the zone center.'
                 : needsTarget
-                ? 'Tap inside the boundary ring to place the extraction target.'
-                : 'Tap inside the boundary ring to place the jail facility.'}
+                  ? 'Tap inside the boundary ring to place the extraction target.'
+                  : 'Tap inside the boundary ring to place the jail facility.'}
             </Text>
           </View>
 
@@ -950,7 +979,7 @@ export default function HostAreaScreen() {
                       arenaNameInput,
                       center[1],
                       center[0],
-                      radius
+                      radius,
                     );
                     setSavingArena(false);
                     if (res.error || !res.arena) {

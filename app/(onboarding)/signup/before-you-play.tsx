@@ -4,13 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PRIVACY_SHORT_VERSION, PRIVACY_VERSION } from '../../../src/lib/privacy';
@@ -181,8 +175,8 @@ export default function SignupBeforeYouPlayScreen() {
                 consent_type: type,
                 granted: true,
                 policy_version: PRIVACY_VERSION,
-              })
-            )
+              }),
+            ),
           );
 
           // Update profile privacy columns to active defaults
@@ -263,7 +257,10 @@ export default function SignupBeforeYouPlayScreen() {
             </View>
             <Text style={styles.checkboxLabel} variant="body">
               I confirm I am{' '}
-              <Text style={styles.boldText}>18 or older, or playing under a guardian&apos;s supervision</Text>.
+              <Text style={styles.boldText}>
+                18 or older, or playing under a guardian&apos;s supervision
+              </Text>
+              .
             </Text>
           </Pressable>
         </Card>
@@ -359,12 +356,15 @@ export default function SignupBeforeYouPlayScreen() {
           style={styles.batteryToggle}
         >
           <Text style={styles.batteryTitle} variant="caption">
-            {batteryExpanded ? '▼ Hide Battery Optimization Advice' : '▶ Battery Optimization Advice'}
+            {batteryExpanded
+              ? '▼ Hide Battery Optimization Advice'
+              : '▶ Battery Optimization Advice'}
           </Text>
           {batteryExpanded ? (
             <Card style={styles.batteryCard} variant="default">
               <Text style={styles.batteryText} variant="caption">
-                Enable &quot;Allow all the time&quot; for location and exclude GhostRun from battery saver.
+                Enable &quot;Allow all the time&quot; for location and exclude GhostRun from battery
+                saver.
               </Text>
             </Card>
           ) : null}

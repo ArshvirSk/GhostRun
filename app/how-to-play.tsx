@@ -73,7 +73,10 @@ export default function HowToPlayScreen() {
         <Text variant="display" style={{ color: colors.text, marginTop: spacing.md }}>
           HOW TO PLAY
         </Text>
-        <Text variant="body" style={{ color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.lg }}>
+        <Text
+          variant="body"
+          style={{ color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.lg }}
+        >
           Game rules, roles, and tips for playing GhostRun.
         </Text>
 
@@ -81,7 +84,11 @@ export default function HowToPlayScreen() {
           variant="elevated"
           style={[
             styles.tourCard,
-            { backgroundColor: colors.surfaceElevated, borderColor: colors.borderAccent, marginBottom: spacing.lg },
+            {
+              backgroundColor: colors.surfaceElevated,
+              borderColor: colors.borderAccent,
+              marginBottom: spacing.lg,
+            },
           ]}
         >
           <View style={styles.tourHeader}>
@@ -90,7 +97,15 @@ export default function HowToPlayScreen() {
               Practice Tour
             </Text>
           </View>
-          <Text variant="body" style={{ color: colors.textMuted, marginVertical: spacing.sm, fontSize: 13, lineHeight: 18 }}>
+          <Text
+            variant="body"
+            style={{
+              color: colors.textMuted,
+              marginVertical: spacing.sm,
+              fontSize: 13,
+              lineHeight: 18,
+            }}
+          >
             Try out the live radar and game controls in a quick offline walkthrough.
           </Text>
           <Button
@@ -102,25 +117,38 @@ export default function HowToPlayScreen() {
         </Card>
 
         {sections.map((sec, idx) => (
-          <Card key={idx} variant="default" style={[styles.sectionCard, { marginBottom: spacing.md }]}>
+          <Card
+            key={idx}
+            variant="default"
+            style={[styles.sectionCard, { marginBottom: spacing.md }]}
+          >
             <View style={styles.sectionHeader}>
               <MaterialCommunityIcons name={sec.icon} size={20} color={sec.color} />
               <Text variant="label" style={{ color: sec.color, marginLeft: spacing.xs }}>
                 {sec.title}
               </Text>
             </View>
-            <Text variant="body" style={{ color: colors.text, marginTop: spacing.sm, lineHeight: 20 }}>
+            <Text
+              variant="body"
+              style={{ color: colors.text, marginTop: spacing.sm, lineHeight: 20 }}
+            >
               {sec.body}
             </Text>
           </Card>
         ))}
 
-        <View style={[styles.footerCard, { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.md }]}>
+        <View
+          style={[
+            styles.footerCard,
+            { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.md },
+          ]}
+        >
           <Text variant="label" style={{ color: colors.textMuted }}>
             SAFETY & FAIR PLAY
           </Text>
           <Text variant="caption" style={{ color: colors.textMuted, marginTop: 4, lineHeight: 18 }}>
-            Always put real-world safety first. Look up while moving, watch for traffic, and follow local laws.
+            Always put real-world safety first. Look up while moving, watch for traffic, and follow
+            local laws.
           </Text>
           <Pressable
             accessibilityRole="link"

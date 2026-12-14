@@ -1,13 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Image, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -47,7 +39,7 @@ export default function OfflineRoundScreen() {
 
   const [bundle, setBundle] = useState<OfflineMatchBundle | null>(null);
   const [loading, setLoading] = useState(true);
-  const [nowMs, setNowMs] = useState(Date.now());
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [ownFix, setOwnFix] = useState<{ latitude: number; longitude: number } | null>(null);
   const [passQrVisible, setPassQrVisible] = useState(false);
   const [scannerVisible, setScannerVisible] = useState(false);
@@ -80,7 +72,7 @@ export default function OfflineRoundScreen() {
           },
           (pos) => {
             setOwnFix({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
-          }
+          },
         );
       } catch {
         // Offline GPS optional fallback
@@ -138,10 +130,7 @@ export default function OfflineRoundScreen() {
   if (!bundle) {
     return (
       <View
-        style={[
-          styles.centerScreen,
-          { backgroundColor: colors.background, padding: spacing.xl },
-        ]}
+        style={[styles.centerScreen, { backgroundColor: colors.background, padding: spacing.xl }]}
       >
         <Ionicons name="cloud-offline-outline" size={44} color={colors.textMuted} />
         <Text variant="title" style={{ color: colors.text, marginTop: spacing.md }}>
@@ -162,14 +151,12 @@ export default function OfflineRoundScreen() {
   }
 
   const clock = computeOfflineMatchClock(bundle, nowMs);
-  const distFromCenter = ownFix
-    ? Math.round(distanceM(ownFix, bundle.area))
-    : null;
+  const distFromCenter = ownFix ? Math.round(distanceM(ownFix, bundle.area)) : null;
   const outOfBounds = distFromCenter !== null && distFromCenter > bundle.area.radiusM;
   const isOutbreak = bundle.modeId === 'outbreak_horde' && bundle.initialHealthS;
   const liveElapsedS = Math.max(
     0,
-    Math.floor((nowMs - bundle.startedAtMs) / 1000) - bundle.headStartS
+    Math.floor((nowMs - bundle.startedAtMs) / 1000) - bundle.headStartS,
   );
   const outbreakBioRemaining = isOutbreak
     ? Math.max(0, (bundle.initialHealthS || 360) - liveElapsedS)
@@ -259,11 +246,20 @@ export default function OfflineRoundScreen() {
               borderColor: outbreakBioRemaining < 60 ? colors.danger : colors.borderDark,
             }}
           >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
               <Text variant="label" style={{ color: colors.accent }}>
                 BIO-LIFESPAN (LOCAL CLOCK)
               </Text>
-              <Text variant="title" style={{ color: outbreakBioRemaining < 60 ? colors.danger : colors.text }}>
+              <Text
+                variant="title"
+                style={{ color: outbreakBioRemaining < 60 ? colors.danger : colors.text }}
+              >
                 {outbreakBioRemaining}s
               </Text>
             </View>
@@ -277,7 +273,10 @@ export default function OfflineRoundScreen() {
             borderColor: outOfBounds ? colors.danger : colors.borderDark,
           }}
         >
-          <Text variant="label" style={{ color: outOfBounds ? colors.danger : colors.primary, marginBottom: 6 }}>
+          <Text
+            variant="label"
+            style={{ color: outOfBounds ? colors.danger : colors.primary, marginBottom: 6 }}
+          >
             {outOfBounds ? 'OUT OF BOUNDS' : 'ARENA PERIMETER'}
           </Text>
           <Text variant="body" style={{ color: colors.text }}>
@@ -287,7 +286,7 @@ export default function OfflineRoundScreen() {
                   ownFix.longitude,
                   bundle.area.latitude,
                   bundle.area.longitude,
-                  distFromCenter
+                  distFromCenter,
                 )} from center • Limit ${bundle.area.radiusM}m`
               : `Center radius ${bundle.area.radiusM}m (awaiting local GPS fix)`}
           </Text>
@@ -355,7 +354,10 @@ export default function OfflineRoundScreen() {
         onRequestClose={() => setPassQrVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <Card variant="elevated" style={{ padding: spacing.xl, alignItems: 'center', width: '86%' }}>
+          <Card
+            variant="elevated"
+            style={{ padding: spacing.xl, alignItems: 'center', width: '86%' }}
+          >
             <Text variant="title" style={{ color: colors.text, marginBottom: spacing.sm }}>
               Player Tag Pass
             </Text>
@@ -364,7 +366,10 @@ export default function OfflineRoundScreen() {
                 <Image source={{ uri: passQrUri }} style={{ width: 190, height: 190 }} />
               </View>
             )}
-            <Text variant="caption" style={{ color: colors.textMuted, marginTop: spacing.sm, textAlign: 'center' }}>
+            <Text
+              variant="caption"
+              style={{ color: colors.textMuted, marginTop: spacing.sm, textAlign: 'center' }}
+            >
               Let a hunter scan this when tagged offline to verify your elimination locally.
             </Text>
             <Button

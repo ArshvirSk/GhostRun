@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Switch } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,7 +7,6 @@ import { useTheme } from '../../src/theme/ThemeProvider';
 import { Text } from '../../src/ui/Text';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
-import { Chip } from '../../src/ui/Chip';
 import { ParamField } from '../../src/ui/ParamField';
 import { getModeModule } from '../../src/modes/registry';
 import { useHostStore, PresetType, PRESET_VALUES } from '../../src/stores/hostStore';
@@ -46,9 +45,10 @@ export default function HostRulesScreen() {
     );
   };
 
-  const activePreset = (['casual', 'standard', 'hardcore', 'blackout'] as PresetType[]).find(
-    (pKey) => isPresetActive(pKey)
-  ) || null;
+  const activePreset =
+    (['casual', 'standard', 'hardcore', 'blackout'] as PresetType[]).find((pKey) =>
+      isPresetActive(pKey),
+    ) || null;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -112,7 +112,11 @@ export default function HostRulesScreen() {
               <View
                 style={[
                   styles.customBadge,
-                  { backgroundColor: 'rgba(255, 184, 0, 0.15)', borderColor: colors.warning, flexShrink: 0 },
+                  {
+                    backgroundColor: 'rgba(255, 184, 0, 0.15)',
+                    borderColor: colors.warning,
+                    flexShrink: 0,
+                  },
                 ]}
               >
                 <Text style={{ color: colors.warning, fontSize: 10, fontWeight: '800' }}>
@@ -142,7 +146,9 @@ export default function HostRulesScreen() {
                     style={[
                       styles.presetGridCard,
                       {
-                        backgroundColor: isSelected ? 'rgba(0, 240, 255, 0.12)' : colors.surfaceElevated,
+                        backgroundColor: isSelected
+                          ? 'rgba(0, 240, 255, 0.12)'
+                          : colors.surfaceElevated,
                         borderColor: isSelected ? colors.primary : colors.borderDark,
                       },
                     ]}
@@ -231,11 +237,18 @@ export default function HostRulesScreen() {
             </View>
           </View>
 
-          <Text variant="body" style={{ color: colors.textMuted, marginTop: spacing.sm, fontSize: 13, lineHeight: 18 }}>
-            {activePreset === 'casual' && 'Generous head start (4 min), longer round (60 min), and frequent 90s radar pings.'}
-            {activePreset === 'standard' && 'Balanced competitive defaults: 3 min head start, 45 min round, 150s ping interval.'}
-            {activePreset === 'hardcore' && 'High pressure: 90s head start, 30 min duration, delayed 240s pings, extra ping penalty.'}
-            {activePreset === 'blackout' && 'No map background — play using radar rings, proximity pulses, and objective arrows.'}
+          <Text
+            variant="body"
+            style={{ color: colors.textMuted, marginTop: spacing.sm, fontSize: 13, lineHeight: 18 }}
+          >
+            {activePreset === 'casual' &&
+              'Generous head start (4 min), longer round (60 min), and frequent 90s radar pings.'}
+            {activePreset === 'standard' &&
+              'Balanced competitive defaults: 3 min head start, 45 min round, 150s ping interval.'}
+            {activePreset === 'hardcore' &&
+              'High pressure: 90s head start, 30 min duration, delayed 240s pings, extra ping penalty.'}
+            {activePreset === 'blackout' &&
+              'No map background — play using radar rings, proximity pulses, and objective arrows.'}
             {!activePreset && 'Customized rules applied. Select a preset above to reset defaults.'}
           </Text>
         </Card>
@@ -243,7 +256,15 @@ export default function HostRulesScreen() {
         {/* Mode-Specific Parameters (From Registry) */}
         {modeModule && modeModule.params.length > 0 && (
           <Card variant="default" style={{ padding: spacing.md, marginBottom: spacing.lg }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: spacing.xs }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                marginBottom: spacing.xs,
+              }}
+            >
               <Text
                 variant="label"
                 numberOfLines={1}
@@ -251,38 +272,56 @@ export default function HostRulesScreen() {
                 minimumFontScale={0.8}
                 style={{ color: colors.accent, flex: 1, flexShrink: 1 }}
               >
-                {modeId === 'pinpoint' ? 'ROUND OPTIONS' : `${modeModule.name.toUpperCase()} OPTIONS`}
+                {modeId === 'pinpoint'
+                  ? 'ROUND OPTIONS'
+                  : `${modeModule.name.toUpperCase()} OPTIONS`}
               </Text>
               {modeId === 'pinpoint' && (
-                <Text variant="mono" style={{ color: colors.textMuted, fontSize: 11, flexShrink: 0 }}>
-                  {modeParams.pinpoint?.total_rounds ?? 3} RDS · {modeParams.pinpoint?.round_duration_s ?? 180}s
+                <Text
+                  variant="mono"
+                  style={{ color: colors.textMuted, fontSize: 11, flexShrink: 0 }}
+                >
+                  {modeParams.pinpoint?.total_rounds ?? 3} RDS ·{' '}
+                  {modeParams.pinpoint?.round_duration_s ?? 180}s
                 </Text>
               )}
             </View>
             {modeModule.params
               .filter((p) => !(modeId === 'pinpoint' && p.key === 'radius_meters'))
               .map((p) => {
-              const currentValue = modeParams[modeId]?.[p.key] !== undefined
-                ? modeParams[modeId][p.key]
-                : p.defaultValue;
-              return (
-                <ParamField
-                  key={p.key}
-                  param={p}
-                  value={currentValue}
-                  onChange={(key, val) => {
-                    setModeParam(modeId, key, val);
+                const currentValue =
+                  modeParams[modeId]?.[p.key] !== undefined
+                    ? modeParams[modeId][p.key]
+                    : p.defaultValue;
+                return (
+                  <ParamField
+                    key={p.key}
+                    param={p}
+                    value={currentValue}
+                    onChange={(key, val) => {
+                      setModeParam(modeId, key, val);
+                    }}
+                  />
+                );
+              })}
+            {modeId === 'pinpoint' &&
+              (modeParams.pinpoint?.photo_source ?? 'scout_and_swap') === 'map_poi' && (
+                <View
+                  style={{
+                    marginTop: spacing.xs,
+                    padding: 10,
+                    borderRadius: 8,
+                    backgroundColor: colors.surfaceAlt,
+                    borderWidth: 1,
+                    borderColor: colors.borderDark,
                   }}
-                />
-              );
-            })}
-            {modeId === 'pinpoint' && (modeParams.pinpoint?.photo_source ?? 'scout_and_swap') === 'map_poi' && (
-              <View style={{ marginTop: spacing.xs, padding: 10, borderRadius: 8, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.borderDark }}>
-                <Text variant="caption" style={{ color: colors.textMuted, lineHeight: 16 }}>
-                  Auto-Drop uses nearby real-world landmarks in your play area. Use Scout &amp; Swap or Host Pre-Drop to capture custom photo spots anywhere.
-                </Text>
-              </View>
-            )}
+                >
+                  <Text variant="caption" style={{ color: colors.textMuted, lineHeight: 16 }}>
+                    Auto-Drop uses nearby real-world landmarks in your play area. Use Scout &amp;
+                    Swap or Host Pre-Drop to capture custom photo spots anywhere.
+                  </Text>
+                </View>
+              )}
           </Card>
         )}
 
@@ -293,7 +332,10 @@ export default function HostRulesScreen() {
             triggerHaptic('buttonTap');
             setAdvancedOpen(!advancedOpen);
           }}
-          style={[styles.accordionHeader, { backgroundColor: colors.surface, borderRadius: radii.md, padding: spacing.md }]}
+          style={[
+            styles.accordionHeader,
+            { backgroundColor: colors.surface, borderRadius: radii.md, padding: spacing.md },
+          ]}
         >
           <View style={[styles.accordionTitleRow, { flex: 1, marginRight: spacing.sm }]}>
             <Ionicons name="options-outline" size={18} color={colors.accent} />
@@ -310,7 +352,10 @@ export default function HostRulesScreen() {
 
         {/* Advanced Parameter Fields */}
         {advancedOpen && (
-          <Card variant="elevated" style={{ marginTop: spacing.xs, padding: spacing.md, marginBottom: spacing.lg }}>
+          <Card
+            variant="elevated"
+            style={{ marginTop: spacing.xs, padding: spacing.md, marginBottom: spacing.lg }}
+          >
             {/* Head Start */}
             {!isGhostDuel && (
               <View style={styles.paramRow}>
@@ -327,16 +372,23 @@ export default function HostRulesScreen() {
                     onPress={() => setRule('headStartS', Math.max(0, rules.headStartS - 30))}
                     style={[styles.stepBtn, { backgroundColor: colors.surface }]}
                   >
-                    <Text variant="title" style={{ color: colors.text }}>-</Text>
+                    <Text variant="title" style={{ color: colors.text }}>
+                      -
+                    </Text>
                   </Pressable>
-                  <Text variant="mono" style={{ color: colors.accent, width: 50, textAlign: 'center' }}>
+                  <Text
+                    variant="mono"
+                    style={{ color: colors.accent, width: 50, textAlign: 'center' }}
+                  >
                     {rules.headStartS}s
                   </Text>
                   <Pressable
                     onPress={() => setRule('headStartS', Math.min(600, rules.headStartS + 30))}
                     style={[styles.stepBtn, { backgroundColor: colors.surface }]}
                   >
-                    <Text variant="title" style={{ color: colors.text }}>+</Text>
+                    <Text variant="title" style={{ color: colors.text }}>
+                      +
+                    </Text>
                   </Pressable>
                 </View>
               </View>
@@ -357,16 +409,23 @@ export default function HostRulesScreen() {
                   onPress={() => setRule('durationS', Math.max(300, rules.durationS - 300))}
                   style={[styles.stepBtn, { backgroundColor: colors.surface }]}
                 >
-                  <Text variant="title" style={{ color: colors.text }}>-</Text>
+                  <Text variant="title" style={{ color: colors.text }}>
+                    -
+                  </Text>
                 </Pressable>
-                <Text variant="mono" style={{ color: colors.accent, width: 60, textAlign: 'center' }}>
+                <Text
+                  variant="mono"
+                  style={{ color: colors.accent, width: 60, textAlign: 'center' }}
+                >
                   {Math.round(rules.durationS / 60)} min
                 </Text>
                 <Pressable
                   onPress={() => setRule('durationS', Math.min(14400, rules.durationS + 300))}
                   style={[styles.stepBtn, { backgroundColor: colors.surface }]}
                 >
-                  <Text variant="title" style={{ color: colors.text }}>+</Text>
+                  <Text variant="title" style={{ color: colors.text }}>
+                    +
+                  </Text>
                 </Pressable>
               </View>
             </View>
@@ -386,16 +445,23 @@ export default function HostRulesScreen() {
                   onPress={() => setRule('pingIntervalS', Math.max(30, rules.pingIntervalS - 30))}
                   style={[styles.stepBtn, { backgroundColor: colors.surface }]}
                 >
-                  <Text variant="title" style={{ color: colors.text }}>-</Text>
+                  <Text variant="title" style={{ color: colors.text }}>
+                    -
+                  </Text>
                 </Pressable>
-                <Text variant="mono" style={{ color: colors.radarScan, width: 50, textAlign: 'center' }}>
+                <Text
+                  variant="mono"
+                  style={{ color: colors.radarScan, width: 50, textAlign: 'center' }}
+                >
                   {rules.pingIntervalS}s
                 </Text>
                 <Pressable
                   onPress={() => setRule('pingIntervalS', Math.min(900, rules.pingIntervalS + 30))}
                   style={[styles.stepBtn, { backgroundColor: colors.surface }]}
                 >
-                  <Text variant="title" style={{ color: colors.text }}>+</Text>
+                  <Text variant="title" style={{ color: colors.text }}>
+                    +
+                  </Text>
                 </Pressable>
               </View>
             </View>
@@ -415,16 +481,23 @@ export default function HostRulesScreen() {
                   onPress={() => setRule('tagRadiusM', Math.max(5, rules.tagRadiusM - 5))}
                   style={[styles.stepBtn, { backgroundColor: colors.surface }]}
                 >
-                  <Text variant="title" style={{ color: colors.text }}>-</Text>
+                  <Text variant="title" style={{ color: colors.text }}>
+                    -
+                  </Text>
                 </Pressable>
-                <Text variant="mono" style={{ color: colors.warning, width: 50, textAlign: 'center' }}>
+                <Text
+                  variant="mono"
+                  style={{ color: colors.warning, width: 50, textAlign: 'center' }}
+                >
                   {rules.tagRadiusM}m
                 </Text>
                 <Pressable
                   onPress={() => setRule('tagRadiusM', Math.min(100, rules.tagRadiusM + 5))}
                   style={[styles.stepBtn, { backgroundColor: colors.surface }]}
                 >
-                  <Text variant="title" style={{ color: colors.text }}>+</Text>
+                  <Text variant="title" style={{ color: colors.text }}>
+                    +
+                  </Text>
                 </Pressable>
               </View>
             </View>
@@ -434,11 +507,23 @@ export default function HostRulesScreen() {
               <Text variant="title" style={{ color: colors.text, fontSize: 14 }}>
                 Out-of-Bounds Rule
               </Text>
-              <Text variant="caption" style={{ color: colors.textMuted, fontSize: 12, marginTop: 2, marginBottom: spacing.sm }}>
-                {rules.boundaryPenalty === 'warn' && 'Warning only; location stays hidden from hunters.'}
-                {rules.boundaryPenalty === 'extra_ping' && 'Sends an immediate location ping to hunters if grace time runs out.'}
-                {rules.boundaryPenalty === 'reveal_live' && 'Updates runner location every 5s until back inside the play area.'}
-                {rules.boundaryPenalty === 'auto_tag' && 'Runner is automatically eliminated after 120s outside the boundary.'}
+              <Text
+                variant="caption"
+                style={{
+                  color: colors.textMuted,
+                  fontSize: 12,
+                  marginTop: 2,
+                  marginBottom: spacing.sm,
+                }}
+              >
+                {rules.boundaryPenalty === 'warn' &&
+                  'Warning only; location stays hidden from hunters.'}
+                {rules.boundaryPenalty === 'extra_ping' &&
+                  'Sends an immediate location ping to hunters if grace time runs out.'}
+                {rules.boundaryPenalty === 'reveal_live' &&
+                  'Updates runner location every 5s until back inside the play area.'}
+                {rules.boundaryPenalty === 'auto_tag' &&
+                  'Runner is automatically eliminated after 120s outside the boundary.'}
               </Text>
 
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -486,7 +571,15 @@ export default function HostRulesScreen() {
               <Text variant="title" style={{ color: colors.text, fontSize: 14 }}>
                 Return-to-Start Timer
               </Text>
-              <Text variant="caption" style={{ color: colors.textMuted, fontSize: 12, marginTop: 2, marginBottom: spacing.sm }}>
+              <Text
+                variant="caption"
+                style={{
+                  color: colors.textMuted,
+                  fontSize: 12,
+                  marginTop: 2,
+                  marginBottom: spacing.sm,
+                }}
+              >
                 Optional meetup countdown guiding players back to the start point after the match.
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>

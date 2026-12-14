@@ -11,6 +11,7 @@ import {
   Platform,
   Vibration,
   Alert,
+  useAnimatedValue,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -83,7 +84,7 @@ export default function JoinGameScreen() {
   const [hasError, setHasError] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
 
-  const scanLineAnim = useRef(new Animated.Value(0)).current;
+  const scanLineAnim = useAnimatedValue(0);
   const lastScannedRef = useRef<string | null>(null);
 
   const loadNearbyOpenGames = async () => {
@@ -125,10 +126,13 @@ export default function JoinGameScreen() {
   };
 
   useEffect(() => {
-    void loadNearbyOpenGames();
-    void loadActiveOfflineBundle().then((b) => {
-      if (b) setOfflineRound(b);
+    const rafId = requestAnimationFrame(() => {
+      void loadNearbyOpenGames();
+      void loadActiveOfflineBundle().then((b) => {
+        if (b) setOfflineRound(b);
+      });
     });
+    return () => cancelAnimationFrame(rafId);
   }, []);
 
   // Animated laser sweep for camera viewfinder
@@ -174,15 +178,13 @@ export default function JoinGameScreen() {
     if (params.friend_invite) {
       const token = params.friend_invite.trim();
       if (!token) return;
-      setBusy(true);
-      void consumeFriendInvite(token).then((res) => {
-        setBusy(false);
-        if (res.success && res.owner) {
-          triggerHaptic('tagConfirmed');
-          Alert.alert(
-            'Friend Added',
-            `You are now friends with ${res.owner.displayName}.`,
-            [
+      const rafId = requestAnimationFrame(() => {
+        setBusy(true);
+        void consumeFriendInvite(token).then((res) => {
+          setBusy(false);
+          if (res.success && res.owner) {
+            triggerHaptic('tagConfirmed');
+            Alert.alert('Friend Added', `You are now friends with ${res.owner.displayName}.`, [
               {
                 text: 'View Profile',
                 onPress: () =>
@@ -199,14 +201,15 @@ export default function JoinGameScreen() {
                 text: 'Friends',
                 onPress: () => router.push('/friends'),
               },
-            ],
-          );
-        } else {
-          triggerHaptic('error');
-          setErrorMessage(res.error || 'Failed to accept friend invite.');
-          setHasError(true);
-        }
+            ]);
+          } else {
+            triggerHaptic('error');
+            setErrorMessage(res.error || 'Failed to accept friend invite.');
+            setHasError(true);
+          }
+        });
       });
+      return () => cancelAnimationFrame(rafId);
     }
   }, [params.friend_invite, router]);
 
@@ -253,7 +256,7 @@ export default function JoinGameScreen() {
               display_name: `GUEST-${guestSuffix}`,
               color: '#10B981',
             },
-            { onConflict: 'id' }
+            { onConflict: 'id' },
           );
         }
       }
@@ -465,7 +468,7 @@ export default function JoinGameScreen() {
             Join a Game
           </Text>
           <Text variant="body" style={[styles.heroSubtitle, { color: colors.textMuted }]}>
-            Enter the 4-character room code or scan your host's QR code to join.
+            Enter the 4-character room code or scan your host&apos;s QR code to join.
           </Text>
         </View>
 
@@ -728,7 +731,10 @@ export default function JoinGameScreen() {
                 <Text variant="label" style={{ color: colors.warning, fontSize: 11 }}>
                   ACTIVE OFFLINE MATCH • {offlineRound.code}
                 </Text>
-                <Text variant="body" style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>
+                <Text
+                  variant="body"
+                  style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}
+                >
                   {offlineRound.modeName} synced locally
                 </Text>
               </View>

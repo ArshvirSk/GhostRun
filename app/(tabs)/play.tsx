@@ -1,13 +1,5 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  Pressable,
-  RefreshControl,
-  Image,
-  Text,
-} from 'react-native';
+import React, { useEffect, useState, useCallback } from 'react';
+import { View, StyleSheet, Pressable, Image, Text } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -23,11 +15,18 @@ import { useUserStore } from '../../src/stores/userStore';
 import { useHostStore } from '../../src/stores/hostStore';
 import { startLocationPrewarm } from '../../src/lib/locationCache';
 import { CipherEventModal } from '../../src/components/CipherEventModal';
-import { PrivacyDefaultsModal, PRIVACY_DEFAULTS_ACK_KEY } from '../../src/components/PrivacyDefaultsModal';
+import {
+  PrivacyDefaultsModal,
+  PRIVACY_DEFAULTS_ACK_KEY,
+} from '../../src/components/PrivacyDefaultsModal';
 import { WhatsNewModal, PATCH_NOTES_LAST_SEEN_KEY } from '../../src/components/WhatsNewModal';
 import { ServicesStatusModal } from '../../src/components/ServicesStatusModal';
 import { UpdateAvailableBanner } from '../../src/components/UpdateAvailableBanner';
-import { shouldDisplayPatchNotes, LOCAL_PATCH_NOTES, PatchNotesPayload } from '../../src/lib/patchNotesCore';
+import {
+  shouldDisplayPatchNotes,
+  LOCAL_PATCH_NOTES,
+  PatchNotesPayload,
+} from '../../src/lib/patchNotesCore';
 import { fetchRemoteConfigFlags } from '../../src/lib/admin';
 import { TacticalPullRefreshScrollView } from '../../src/components/TacticalPullRefresh';
 import { FriendsPill } from '../../src/ui/FriendsPill';
@@ -50,7 +49,7 @@ export function PlayContent() {
 
   const storedProfile = useUserStore((s) => s.profile);
   const [displayName, setDisplayName] = useState<string>(
-    () => storedProfile?.display_name || 'Operative'
+    () => storedProfile?.display_name || 'Operative',
   );
   const [activeGame, setActiveGame] = useState<ActiveGamePill | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -101,13 +100,18 @@ export function PlayContent() {
 
   // Check whether operative has acknowledged privacy defaults directive
   useEffect(() => {
-    void checkPrivacyDefaultsAck();
+    const rafId = requestAnimationFrame(() => {
+      void checkPrivacyDefaultsAck();
+    });
+    return () => cancelAnimationFrame(rafId);
   }, [checkPrivacyDefaultsAck]);
 
   // Keep displayName synced instantly whenever userStore updates
   useEffect(() => {
     if (storedProfile?.display_name) {
-      setDisplayName(storedProfile.display_name);
+      const nextName = storedProfile.display_name;
+      const rafId = requestAnimationFrame(() => setDisplayName(nextName));
+      return () => cancelAnimationFrame(rafId);
     }
   }, [storedProfile?.display_name]);
 
@@ -222,7 +226,7 @@ export function PlayContent() {
           .catch(() => {});
       }, 15000);
       return () => clearInterval(interval);
-    }, [loadProfileAndActiveGame])
+    }, [checkPrivacyDefaultsAck, loadProfileAndActiveGame]),
   );
 
   const onRefresh = async () => {
@@ -258,10 +262,7 @@ export function PlayContent() {
           <View style={styles.brandContainer}>
             <Image
               source={isDark ? GHOSTRUN_MARK_MINT : GHOSTRUN_MARK_OLIVE}
-              style={[
-                styles.logo,
-                { tintColor: isDark ? '#FFFFFF' : '#000000' },
-              ]}
+              style={[styles.logo, { tintColor: isDark ? '#FFFFFF' : '#000000' }]}
               resizeMode="contain"
               accessibilityLabel="GhostRun Logo"
             />
@@ -298,7 +299,11 @@ export function PlayContent() {
                 },
               ]}
             >
-              <Ionicons name="shield-checkmark-outline" size={19} color={colors.accent || '#F59E0B'} />
+              <Ionicons
+                name="shield-checkmark-outline"
+                size={19}
+                color={colors.accent || '#F59E0B'}
+              />
             </Pressable>
           </View>
         </View>
@@ -306,9 +311,7 @@ export function PlayContent() {
         {/* Hero Greeting Section */}
         <View style={styles.heroSection}>
           <Text style={[styles.greetingHi, { color: colors.text }]}>Hi,</Text>
-          <Text style={[styles.greetingName, { color: colors.text }]}>
-            {formattedName}
-          </Text>
+          <Text style={[styles.greetingName, { color: colors.text }]}>{formattedName}</Text>
           <Text style={[styles.subtitle, { color: colors.textMuted }]}>
             Host a game or grab a code from a friend.
           </Text>
@@ -411,7 +414,9 @@ export function PlayContent() {
                 style={[
                   styles.radarCard,
                   {
-                    backgroundColor: isDark ? 'rgba(16, 185, 129, 0.08)' : 'rgba(16, 185, 129, 0.06)',
+                    backgroundColor: isDark
+                      ? 'rgba(16, 185, 129, 0.08)'
+                      : 'rgba(16, 185, 129, 0.06)',
                     borderColor: '#10B981',
                   },
                 ]}
@@ -428,7 +433,8 @@ export function PlayContent() {
                       </View>
                     </View>
                     <Text style={[styles.radarHostDetails, { color: colors.textMuted }]}>
-                      {host.modeId.replace(/_/g, ' ').toUpperCase()} · {host.playerCount} {host.playerCount === 1 ? 'player' : 'players'}
+                      {host.modeId.replace(/_/g, ' ').toUpperCase()} · {host.playerCount}{' '}
+                      {host.playerCount === 1 ? 'player' : 'players'}
                     </Text>
                   </View>
                   <Pressable
@@ -496,7 +502,9 @@ export function PlayContent() {
                     borderRadius: 4,
                   }}
                 >
-                  <Text style={{ color: '#00F0FF', fontSize: 9, fontWeight: '900', letterSpacing: 0.5 }}>
+                  <Text
+                    style={{ color: '#00F0FF', fontSize: 9, fontWeight: '900', letterSpacing: 0.5 }}
+                  >
                     DAILY
                   </Text>
                 </View>
@@ -561,7 +569,14 @@ export function PlayContent() {
                     borderRadius: 4,
                   }}
                 >
-                  <Text style={{ color: colors.accent, fontSize: 9, fontWeight: '900', letterSpacing: 0.5 }}>
+                  <Text
+                    style={{
+                      color: colors.accent,
+                      fontSize: 9,
+                      fontWeight: '900',
+                      letterSpacing: 0.5,
+                    }}
+                  >
                     NEW
                   </Text>
                 </View>
@@ -572,11 +587,7 @@ export function PlayContent() {
             </View>
 
             {/* Trailing Navigation Chevron */}
-            <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={colors.textMuted}
-            />
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </View>
         </Pressable>
 
@@ -608,9 +619,7 @@ export function PlayContent() {
                 },
               ]}
             >
-              <Text style={[styles.cpTagText, { color: TACTICAL_GOLD.primary }]}>
-                CP
-              </Text>
+              <Text style={[styles.cpTagText, { color: TACTICAL_GOLD.primary }]}>CP</Text>
             </View>
 
             {/* Clean Middle Column - No colliding chips, No overflow */}
@@ -624,11 +633,7 @@ export function PlayContent() {
             </View>
 
             {/* Trailing Navigation Chevron */}
-            <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={colors.textMuted}
-            />
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </View>
         </Pressable>
 
@@ -650,9 +655,7 @@ export function PlayContent() {
               pressed && { opacity: 0.9, transform: [{ scale: 0.985 }] },
             ]}
           >
-            <Text style={[styles.hostButtonText, { color: colors.primaryText }]}>
-              Host a game
-            </Text>
+            <Text style={[styles.hostButtonText, { color: colors.primaryText }]}>Host a game</Text>
           </Pressable>
 
           {/* Join with a code (Secondary Capsule Button) */}
@@ -672,9 +675,7 @@ export function PlayContent() {
               pressed && { opacity: 0.85, transform: [{ scale: 0.985 }] },
             ]}
           >
-            <Text style={[styles.joinButtonText, { color: colors.text }]}>
-              Join with a code
-            </Text>
+            <Text style={[styles.joinButtonText, { color: colors.text }]}>Join with a code</Text>
           </Pressable>
 
           {/* Secondary Tactical Actions: Squads (NF-16) & Schedule (NF-13) */}
@@ -696,9 +697,7 @@ export function PlayContent() {
               ]}
             >
               <Ionicons name="people-outline" size={16} color={colors.primary} />
-              <Text style={[styles.secondaryActionText, { color: colors.text }]}>
-                Squads
-              </Text>
+              <Text style={[styles.secondaryActionText, { color: colors.text }]}>Squads</Text>
             </Pressable>
 
             <Pressable
@@ -718,9 +717,7 @@ export function PlayContent() {
               ]}
             >
               <Ionicons name="calendar-outline" size={16} color={colors.primary} />
-              <Text style={[styles.secondaryActionText, { color: colors.text }]}>
-                Schedule
-              </Text>
+              <Text style={[styles.secondaryActionText, { color: colors.text }]}>Schedule</Text>
             </Pressable>
           </View>
         </View>
@@ -736,9 +733,7 @@ export function PlayContent() {
             }}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Text style={[styles.linkText, { color: colors.textMuted }]}>
-              How it works
-            </Text>
+            <Text style={[styles.linkText, { color: colors.textMuted }]}>How it works</Text>
           </Pressable>
           <Text style={[styles.linkSeparator, { color: colors.borderDark }]}>·</Text>
           <Pressable
@@ -750,18 +745,13 @@ export function PlayContent() {
             }}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Text style={[styles.linkText, { color: colors.textMuted }]}>
-              Try a demo round
-            </Text>
+            <Text style={[styles.linkText, { color: colors.textMuted }]}>Try a demo round</Text>
           </Pressable>
         </View>
       </TacticalPullRefreshScrollView>
 
       {/* GhostRun's Native Tactical Cipher Protocol Event Modal */}
-      <CipherEventModal
-        visible={cipherModalVisible}
-        onClose={() => setCipherModalVisible(false)}
-      />
+      <CipherEventModal visible={cipherModalVisible} onClose={() => setCipherModalVisible(false)} />
 
       {/* GhostRun Tactical Privacy Defaults Modal */}
       <PrivacyDefaultsModal

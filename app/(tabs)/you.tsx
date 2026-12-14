@@ -54,19 +54,36 @@ export function YouContent() {
   const { formatDistance } = useUnits();
 
   const storedProfile = useUserStore((s) => s.profile);
-  const [profile, setProfile] = useState<{ display_name: string; tagline?: string | null; color: string; is_cipher?: boolean; is_vanguard?: boolean } | null>(
-    () => (storedProfile ? { display_name: storedProfile.display_name, tagline: storedProfile.tagline, color: storedProfile.color, is_cipher: storedProfile.is_cipher, is_vanguard: storedProfile.is_vanguard } : null)
+  const [profile, setProfile] = useState<{
+    display_name: string;
+    tagline?: string | null;
+    color: string;
+    is_cipher?: boolean;
+    is_vanguard?: boolean;
+  } | null>(() =>
+    storedProfile
+      ? {
+          display_name: storedProfile.display_name,
+          tagline: storedProfile.tagline,
+          color: storedProfile.color,
+          is_cipher: storedProfile.is_cipher,
+          is_vanguard: storedProfile.is_vanguard,
+        }
+      : null,
   );
   const [userId, setUserId] = useState<string | null>(() => storedProfile?.id || null);
   const [isEditing, setIsEditing] = useState(false);
   const [draftName, setDraftName] = useState(() => storedProfile?.display_name || '');
   const [draftTagline, setDraftTagline] = useState(() => storedProfile?.tagline || '');
   const [taglineError, setTaglineError] = useState<string | null>(null);
-  const [draftColor, setDraftColor] = useState<string>(() => storedProfile?.color || colors.palette[0]);
+  const [draftColor, setDraftColor] = useState<string>(
+    () => storedProfile?.color || colors.palette[0],
+  );
 
   // Keep state synced with userStore
   useEffect(() => {
-    if (storedProfile) {
+    if (!storedProfile) return;
+    const rafId = requestAnimationFrame(() => {
       setProfile({
         display_name: storedProfile.display_name,
         tagline: storedProfile.tagline,
@@ -79,7 +96,8 @@ export function YouContent() {
         setDraftTagline(storedProfile.tagline || '');
         setDraftColor(storedProfile.color);
       }
-    }
+    });
+    return () => cancelAnimationFrame(rafId);
   }, [storedProfile, isEditing]);
   const [savingProfile, setSavingProfile] = useState(false);
   const [shareCardVisible, setShareCardVisible] = useState(false);
@@ -196,7 +214,9 @@ export function YouContent() {
       setLoadingHistory(true);
       const { data: playersData } = await supabase
         .from('players')
-        .select('id, game_id, team, status, joined_at, games(id, mode_id, winner, status, duration_s, live_at, ended_at)')
+        .select(
+          'id, game_id, team, status, joined_at, games(id, mode_id, winner, status, duration_s, live_at, ended_at)',
+        )
         .eq('user_id', authData.user.id)
         .order('joined_at', { ascending: false })
         .limit(20);
@@ -229,13 +249,17 @@ export function YouContent() {
         // Dynamic best escape calculation from actual runner victory matches
         let fallbackEscapeStr = '--';
         let maxEscapeSeconds = 0;
-        for (const p of (playersData as any[])) {
+        for (const p of playersData as any[]) {
           const g: any = Array.isArray(p.games) ? p.games[0] : p.games;
-          const isRunnerEscape = p.team === 'runner' && p.status === 'active' && g?.winner === 'runners';
+          const isRunnerEscape =
+            p.team === 'runner' && p.status === 'active' && g?.winner === 'runners';
           if (isRunnerEscape && g) {
             let dur = 0;
             if (g.live_at && g.ended_at) {
-              dur = Math.max(0, Math.round((new Date(g.ended_at).getTime() - new Date(g.live_at).getTime()) / 1000));
+              dur = Math.max(
+                0,
+                Math.round((new Date(g.ended_at).getTime() - new Date(g.live_at).getTime()) / 1000),
+              );
             } else if (g.duration_s) {
               dur = g.duration_s;
             }
@@ -248,13 +272,13 @@ export function YouContent() {
           fallbackEscapeStr = `${Math.floor(maxEscapeSeconds / 60)}m ${(maxEscapeSeconds % 60).toString().padStart(2, '0')}s`;
         }
 
-        const realBestEscape = opDossier?.bestEscape && opDossier.bestEscape !== '--'
-          ? opDossier.bestEscape
-          : fallbackEscapeStr;
+        const realBestEscape =
+          opDossier?.bestEscape && opDossier.bestEscape !== '--'
+            ? opDossier.bestEscape
+            : fallbackEscapeStr;
 
-        const realFarthestMeters = typeof opDossier?.farthestMeters === 'number'
-          ? opDossier.farthestMeters
-          : 0;
+        const realFarthestMeters =
+          typeof opDossier?.farthestMeters === 'number' ? opDossier.farthestMeters : 0;
 
         setStats({
           rounds: opDossier?.rounds ?? total,
@@ -282,7 +306,7 @@ export function YouContent() {
     } finally {
       setLoadingHistory(false);
     }
-  }, [colors.palette]);
+  }, [colors.palette, setAccentColor]);
 
   useEffect(() => {
     const timer = setTimeout(() => void loadProfileAndHistory(), 0);
@@ -292,7 +316,7 @@ export function YouContent() {
   useFocusEffect(
     useCallback(() => {
       void loadProfileAndHistory();
-    }, [loadProfileAndHistory])
+    }, [loadProfileAndHistory]),
   );
 
   useEffect(() => {
@@ -353,7 +377,9 @@ export function YouContent() {
     if (!cleanName || !userId || !supabase) return;
 
     const fallbackTag = userId ? userId.slice(0, 4).toUpperCase() : '10D1';
-    let cleanTag = draftTagline.trim() ? sanitizeTagline(draftTagline) : (profile?.tagline || fallbackTag);
+    let cleanTag = draftTagline.trim()
+      ? sanitizeTagline(draftTagline)
+      : profile?.tagline || fallbackTag;
     if (cleanTag) {
       const tagVal = validateTagline(cleanTag);
       if (!tagVal.valid) {
@@ -390,7 +416,6 @@ export function YouContent() {
   const displayName = profile?.display_name || 'Operative';
   const initial = displayName.trim().charAt(0).toUpperCase() || 'A';
   const signatureColor = profile?.color || colors.primary;
-  const shortId = userId ? userId.slice(0, 6).toUpperCase() : '8492';
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -408,9 +433,7 @@ export function YouContent() {
       >
         {/* Top Header Row with Settings Action */}
         <View style={styles.topRow}>
-          <Text style={[styles.pageTitle, { color: colors.text }]}>
-            PROFILE
-          </Text>
+          <Text style={[styles.pageTitle, { color: colors.text }]}>PROFILE</Text>
           <View style={styles.headerActions}>
             <Pressable
               accessibilityRole="button"
@@ -478,7 +501,9 @@ export function YouContent() {
 
             {/* Operative Callsign & Credentials */}
             <View style={styles.heroMeta}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+              <View
+                style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}
+              >
                 <Text style={[styles.codenameText, { color: colors.text }]} numberOfLines={1}>
                   @{displayName.toUpperCase()}
                 </Text>
@@ -494,9 +519,7 @@ export function YouContent() {
                 )}
               </View>
 
-              <Text style={[styles.rankText, { color: colors.textMuted }]}>
-                ACTIVE PLAYER
-              </Text>
+              <Text style={[styles.rankText, { color: colors.textMuted }]}>ACTIVE PLAYER</Text>
             </View>
           </View>
 
@@ -510,8 +533,16 @@ export function YouContent() {
             <View style={styles.paletteGrid}>
               <View style={styles.paletteRow}>
                 {colors.palette.slice(0, 8).map((c) => {
-                  const isSelected = (profile?.color || colors.primary).toLowerCase() === c.toLowerCase();
-                  const isLight = ['#c7f36b', '#fbbf24', '#38bdf8', '#b8a3ff', '#14b8a6', '#84cc16'].includes(c.toLowerCase());
+                  const isSelected =
+                    (profile?.color || colors.primary).toLowerCase() === c.toLowerCase();
+                  const isLight = [
+                    '#c7f36b',
+                    '#fbbf24',
+                    '#38bdf8',
+                    '#b8a3ff',
+                    '#14b8a6',
+                    '#84cc16',
+                  ].includes(c.toLowerCase());
                   return (
                     <Pressable
                       key={`quick-${c}`}
@@ -525,7 +556,11 @@ export function YouContent() {
                       ]}
                     >
                       {isSelected && (
-                        <Ionicons name="checkmark-sharp" size={16} color={isLight ? '#000000' : '#FFFFFF'} />
+                        <Ionicons
+                          name="checkmark-sharp"
+                          size={16}
+                          color={isLight ? '#000000' : '#FFFFFF'}
+                        />
                       )}
                     </Pressable>
                   );
@@ -534,8 +569,16 @@ export function YouContent() {
 
               <View style={[styles.paletteRow, { marginTop: 10 }]}>
                 {colors.palette.slice(8, 16).map((c) => {
-                  const isSelected = (profile?.color || colors.primary).toLowerCase() === c.toLowerCase();
-                  const isLight = ['#c7f36b', '#fbbf24', '#38bdf8', '#b8a3ff', '#14b8a6', '#84cc16'].includes(c.toLowerCase());
+                  const isSelected =
+                    (profile?.color || colors.primary).toLowerCase() === c.toLowerCase();
+                  const isLight = [
+                    '#c7f36b',
+                    '#fbbf24',
+                    '#38bdf8',
+                    '#b8a3ff',
+                    '#14b8a6',
+                    '#84cc16',
+                  ].includes(c.toLowerCase());
                   return (
                     <Pressable
                       key={`quick-${c}`}
@@ -549,7 +592,11 @@ export function YouContent() {
                       ]}
                     >
                       {isSelected && (
-                        <Ionicons name="checkmark-sharp" size={16} color={isLight ? '#000000' : '#FFFFFF'} />
+                        <Ionicons
+                          name="checkmark-sharp"
+                          size={16}
+                          color={isLight ? '#000000' : '#FFFFFF'}
+                        />
                       )}
                     </Pressable>
                   );
@@ -628,7 +675,11 @@ export function YouContent() {
                 if (userId) {
                   router.push({
                     pathname: '/profile/[id]',
-                    params: { id: userId, name: profile?.display_name || '', color: profile?.color || '' },
+                    params: {
+                      id: userId,
+                      name: profile?.display_name || '',
+                      color: profile?.color || '',
+                    },
                   });
                 }
               }}
@@ -660,9 +711,7 @@ export function YouContent() {
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 {/* CODENAME INPUT */}
                 <View style={{ flex: 2 }}>
-                  <Text style={[styles.inputLabel, { color: colors.textMuted }]}>
-                    CODENAME
-                  </Text>
+                  <Text style={[styles.inputLabel, { color: colors.textMuted }]}>CODENAME</Text>
                   <TextInput
                     value={draftName}
                     onChangeText={(text) => {
@@ -687,15 +736,13 @@ export function YouContent() {
 
                 {/* DISCRIMINATOR TAGLINE INPUT */}
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.inputLabel, { color: colors.textMuted }]}>
-                    TAG (#)
-                  </Text>
+                  <Text style={[styles.inputLabel, { color: colors.textMuted }]}>TAG (#)</Text>
                   <View
                     style={[
                       styles.tagInputWrapper,
                       {
                         backgroundColor: isDark ? colors.surface : colors.surfaceElevated,
-                        borderColor: taglineError ? (colors.danger || '#ef4444') : colors.border,
+                        borderColor: taglineError ? colors.danger || '#ef4444' : colors.border,
                       },
                     ]}
                   >
@@ -776,7 +823,8 @@ export function YouContent() {
                 <Text style={{ fontSize: 13, fontWeight: '800', color: colors.primary }}>PTS</Text>
               </Text>
               <Text style={[styles.echoTierSubRates, { color: colors.textMuted }]}>
-                {Math.round((echoProfile?.avgGhost || 0) * 100)}% Ghost • {Math.round((echoProfile?.avgCash || 0) * 100)}% Cash
+                {Math.round((echoProfile?.avgGhost || 0) * 100)}% Ghost •{' '}
+                {Math.round((echoProfile?.avgCash || 0) * 100)}% Cash
               </Text>
             </View>
           </View>
@@ -790,7 +838,10 @@ export function YouContent() {
               },
             ]}
           >
-            <View pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View
+              pointerEvents="none"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+            >
               <Ionicons name="trophy-outline" size={14} color={colors.accent || '#F59E0B'} />
               <Text style={[styles.echoTierFooterText, { color: colors.textSecondary }]}>
                 Echo Rankings
@@ -823,12 +874,8 @@ export function YouContent() {
           ]}
         >
           <View style={styles.friendsMeta}>
-            <Text style={[styles.friendsTitle, { color: colors.text }]}>
-              Friends
-            </Text>
-            <Text style={[styles.friendsSub, { color: colors.textMuted }]}>
-              Network & Invites
-            </Text>
+            <Text style={[styles.friendsTitle, { color: colors.text }]}>Friends</Text>
+            <Text style={[styles.friendsSub, { color: colors.textMuted }]}>Network & Invites</Text>
           </View>
           <FriendsPill count={friendCount} size="md" />
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -855,9 +902,7 @@ export function YouContent() {
             ) : (
               <>
                 <Ionicons name="sparkles" size={14} color={colors.primary} />
-                <Text style={[styles.recapBtnText, { color: colors.primary }]}>
-                  Season Recap
-                </Text>
+                <Text style={[styles.recapBtnText, { color: colors.primary }]}>Season Recap</Text>
               </>
             )}
           </Pressable>
@@ -879,9 +924,7 @@ export function YouContent() {
               <Text style={[styles.winRateValue, { color: colors.primary }]}>
                 {stats.rounds > 0 ? `${stats.winRate}%` : '--'}
               </Text>
-              <Text style={[styles.winRateLabel, { color: colors.textMuted }]}>
-                WIN RATE
-              </Text>
+              <Text style={[styles.winRateLabel, { color: colors.textMuted }]}>WIN RATE</Text>
             </View>
 
             <View style={styles.winRateRight}>
@@ -935,9 +978,7 @@ export function YouContent() {
               <Ionicons name="flag-outline" size={18} color={colors.primary} />
               <Text style={[styles.metricLabel, { color: colors.textMuted }]}>ROUNDS</Text>
             </View>
-            <Text style={[styles.metricValue, { color: colors.text }]}>
-              {stats.rounds}
-            </Text>
+            <Text style={[styles.metricValue, { color: colors.text }]}>{stats.rounds}</Text>
           </Card>
 
           {/* Never Caught */}
@@ -955,9 +996,7 @@ export function YouContent() {
               <Ionicons name="shield-checkmark-outline" size={18} color={colors.accent} />
               <Text style={[styles.metricLabel, { color: colors.textMuted }]}>EVADED</Text>
             </View>
-            <Text style={[styles.metricValue, { color: colors.text }]}>
-              {stats.neverCaught}
-            </Text>
+            <Text style={[styles.metricValue, { color: colors.text }]}>{stats.neverCaught}</Text>
           </Card>
 
           {/* Best Escape */}
@@ -975,9 +1014,7 @@ export function YouContent() {
               <Ionicons name="timer-outline" size={18} color={colors.warning} />
               <Text style={[styles.metricLabel, { color: colors.textMuted }]}>BEST ESCAPE</Text>
             </View>
-            <Text style={[styles.metricValue, { color: colors.text }]}>
-              {stats.bestEscape}
-            </Text>
+            <Text style={[styles.metricValue, { color: colors.text }]}>{stats.bestEscape}</Text>
           </Card>
 
           {/* Farthest Run */}
@@ -1009,10 +1046,7 @@ export function YouContent() {
             triggerHaptic('buttonTap');
             router.push('/badges' as any);
           }}
-          style={({ pressed }) => [
-            styles.sectionHeaderRow,
-            pressed && { opacity: 0.72 },
-          ]}
+          style={({ pressed }) => [styles.sectionHeaderRow, pressed && { opacity: 0.72 }]}
         >
           <Text style={[styles.sectionHeading, { color: colors.textMuted, marginBottom: 0 }]}>
             BADGES
@@ -1076,8 +1110,8 @@ export function YouContent() {
                       backgroundColor: isEarned
                         ? 'rgba(16, 185, 129, 0.15)'
                         : isDark
-                        ? colors.surface
-                        : colors.surfaceElevated,
+                          ? colors.surface
+                          : colors.surfaceElevated,
                     },
                   ]}
                 >
@@ -1087,9 +1121,7 @@ export function YouContent() {
                     color={isEarned ? colors.primary : colors.textMuted}
                   />
                 </View>
-                <Text style={[styles.badgeTitle, { color: colors.text }]}>
-                  {badge.title}
-                </Text>
+                <Text style={[styles.badgeTitle, { color: colors.text }]}>{badge.title}</Text>
                 <Text style={[styles.badgeDesc, { color: colors.textMuted }]} numberOfLines={2}>
                   {badge.description}
                 </Text>
@@ -1126,9 +1158,7 @@ export function YouContent() {
               size={40}
               color={colors.textSubtle}
             />
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>
-              No Matches Yet
-            </Text>
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>No Matches Yet</Text>
             <Text style={[styles.emptySubtitle, { color: colors.textMuted }]}>
               Host a game or join with a code to start.
             </Text>
@@ -1161,8 +1191,7 @@ export function YouContent() {
                       {item.mode_id.replace(/_/g, ' ').toUpperCase()}
                     </Text>
                     <Text style={[styles.historyMeta, { color: colors.textMuted }]}>
-                      {item.team.toUpperCase()} ·{' '}
-                      {new Date(item.created_at).toLocaleDateString()}
+                      {item.team.toUpperCase()} · {new Date(item.created_at).toLocaleDateString()}
                     </Text>
                   </View>
                   <Chip
@@ -1200,9 +1229,7 @@ export function YouContent() {
             style={styles.menuRow}
           >
             <MaterialCommunityIcons name="book-open-outline" size={20} color={colors.primary} />
-            <Text style={[styles.menuRowText, { color: colors.text }]}>
-              Game Rules & Guide
-            </Text>
+            <Text style={[styles.menuRowText, { color: colors.text }]}>Game Rules & Guide</Text>
             <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </Pressable>
 
@@ -1215,9 +1242,7 @@ export function YouContent() {
             style={[styles.menuRow, { borderTopWidth: 1, borderTopColor: colors.border }]}
           >
             <MaterialCommunityIcons name="shield-check-outline" size={20} color={colors.warning} />
-            <Text style={[styles.menuRowText, { color: colors.text }]}>
-              Safety Guidelines
-            </Text>
+            <Text style={[styles.menuRowText, { color: colors.text }]}>Safety Guidelines</Text>
             <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </Pressable>
 
@@ -1230,9 +1255,7 @@ export function YouContent() {
             style={[styles.menuRow, { borderTopWidth: 1, borderTopColor: colors.border }]}
           >
             <MaterialCommunityIcons name="movie-play-outline" size={20} color={colors.radarScan} />
-            <Text style={[styles.menuRowText, { color: colors.text }]}>
-              Replay Onboarding Tour
-            </Text>
+            <Text style={[styles.menuRowText, { color: colors.text }]}>Replay Onboarding Tour</Text>
             <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </Pressable>
 

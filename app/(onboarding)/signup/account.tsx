@@ -54,7 +54,7 @@ export default function SignupAccountScreen() {
         router.replace('/signup/before-you-play' as any);
       }
     });
-  }, []);
+  }, [router]);
 
   const cleanEmail = emailInput.trim().toLowerCase();
   const isValidEmail = cleanEmail.includes('@') && cleanEmail.includes('.');
@@ -328,10 +328,7 @@ export default function SignupAccountScreen() {
                 harassment, and players who violate community safety are permanently removed.
               </Text>
               <View style={styles.legalLinksRow}>
-                <Pressable
-                  accessibilityRole="link"
-                  onPress={() => void Linking.openURL(TERMS_URL)}
-                >
+                <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(TERMS_URL)}>
                   <Text style={styles.legalLink} variant="caption">
                     Terms of Service
                   </Text>

@@ -42,11 +42,7 @@ export default function BadgesScreen() {
 
       const [dossier, profRes] = await Promise.all([
         fetchOperativeProfile(uid).catch(() => null),
-        supabase
-          .from('profiles')
-          .select('display_name, tagline')
-          .eq('id', uid)
-          .maybeSingle(),
+        supabase.from('profiles').select('display_name, tagline').eq('id', uid).maybeSingle(),
       ]);
 
       const name = (
@@ -63,24 +59,26 @@ export default function BadgesScreen() {
 
       const snapshot = await fetchEarnedBadgesForUser(uid, {
         dossierBadges: Array.isArray(dossier?.badges) ? dossier.badges : undefined,
-        farthestMeters:
-          typeof dossier?.farthestMeters === 'number' ? dossier.farthestMeters : 0,
+        farthestMeters: typeof dossier?.farthestMeters === 'number' ? dossier.farthestMeters : 0,
       });
       setEarnedBadges(snapshot.earned);
       setBadgeRecords(snapshot.records);
     } catch {
       // non-blocking fallback
     }
-  }, [storedProfile?.id, storedProfile?.display_name, storedProfile?.tagline]);
+  }, [storedProfile]);
 
   useEffect(() => {
-    void loadBadges();
+    const rafId = requestAnimationFrame(() => {
+      void loadBadges();
+    });
+    return () => cancelAnimationFrame(rafId);
   }, [loadBadges]);
 
   useFocusEffect(
     useCallback(() => {
       void loadBadges();
-    }, [loadBadges])
+    }, [loadBadges]),
   );
 
   useEffect(() => {
@@ -113,7 +111,7 @@ export default function BadgesScreen() {
 
   const sortedBadges = useMemo(() => {
     return [...BADGE_CATALOG].sort(
-      (a, b) => Number(earnedBadges.has(b.id)) - Number(earnedBadges.has(a.id))
+      (a, b) => Number(earnedBadges.has(b.id)) - Number(earnedBadges.has(a.id)),
     );
   }, [earnedBadges]);
 
@@ -236,8 +234,8 @@ export default function BadgesScreen() {
                       backgroundColor: isEarned
                         ? 'rgba(16, 185, 129, 0.14)'
                         : isDark
-                        ? colors.surface
-                        : colors.surfaceMuted,
+                          ? colors.surface
+                          : colors.surfaceMuted,
                     },
                   ]}
                 >

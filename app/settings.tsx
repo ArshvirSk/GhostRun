@@ -64,10 +64,9 @@ import {
 
 const DELETE_WORD = 'DELETE';
 
-type SettingsCategory = 'display' | 'alerts' | 'privacy' | 'account';
-
 export default function SettingsScreen() {
-  const { colors, spacing, radii, themeMode, setThemeMode, accentColor, setAccentColor } = useTheme();
+  const { colors, spacing, radii, themeMode, setThemeMode, accentColor, setAccentColor } =
+    useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { unitSystem, setUnitSystem } = useUnits();
@@ -99,7 +98,7 @@ export default function SettingsScreen() {
   type SettingsCategory = 'display' | 'alerts' | 'privacy' | 'account';
   const { category, tab } = useLocalSearchParams<{ category?: string; tab?: string }>();
   const [activeCategory, setActiveCategory] = useState<SettingsCategory>(
-    (category as SettingsCategory) || (tab as SettingsCategory) || 'display'
+    (category as SettingsCategory) || (tab as SettingsCategory) || 'display',
   );
 
   // Privacy Consents & Network Settings
@@ -201,10 +200,7 @@ export default function SettingsScreen() {
 
         // Fetch canonical FriendSettings and Blocked Operatives
         try {
-          const [fs, blockList] = await Promise.all([
-            fetchFriendSettings(),
-            listMyBlocks(),
-          ]);
+          const [fs, blockList] = await Promise.all([fetchFriendSettings(), listMyBlocks()]);
           setAllowFriendRequests(fs.allowFriendRequests !== false);
           setPresenceConsent(Boolean(fs.showPresence));
           setEchoConsent(fs.shareEcho !== false);
@@ -229,8 +225,10 @@ export default function SettingsScreen() {
           if (serverConsents && typeof serverConsents === 'object') {
             const sc = serverConsents as Record<string, { granted?: boolean }>;
             if (sc.ghost?.granted !== undefined) setGhostConsent(sc.ghost.granted);
-            if (sc.leaderboard_name?.granted !== undefined) setLeaderboardNameConsent(sc.leaderboard_name.granted);
-            if (sc.diagnostics?.granted !== undefined) setLocalAnalyticsOptIn(sc.diagnostics.granted);
+            if (sc.leaderboard_name?.granted !== undefined)
+              setLeaderboardNameConsent(sc.leaderboard_name.granted);
+            if (sc.diagnostics?.granted !== undefined)
+              setLocalAnalyticsOptIn(sc.diagnostics.granted);
           }
         }
 
@@ -330,7 +328,9 @@ export default function SettingsScreen() {
     setPushEnabled(val);
     await AsyncStorage.setItem('@ghostrun:push_notifications_enabled', String(val));
     if (val) {
-      const { status } = await Notifications.requestPermissionsAsync().catch(() => ({ status: 'denied' }));
+      const { status } = await Notifications.requestPermissionsAsync().catch(() => ({
+        status: 'denied',
+      }));
       if (status === 'granted') {
         void syncPushTokenWithServer();
       }
@@ -358,20 +358,23 @@ export default function SettingsScreen() {
 
   useEffect(() => {
     if (currentProfile?.profile_visibility) {
-      setProfileVisibility(currentProfile.profile_visibility);
+      const nextVis = currentProfile.profile_visibility;
+      const rafId = requestAnimationFrame(() => setProfileVisibility(nextVis));
+      return () => cancelAnimationFrame(rafId);
     }
   }, [currentProfile?.profile_visibility]);
 
   const handleToggleFriendSetting = async <K extends keyof FriendSettings>(
     key: K,
-    val: FriendSettings[K]
+    val: FriendSettings[K],
   ) => {
     triggerHaptic('buttonTap');
     const updated: FriendSettings = {
       allowFriendRequests: key === 'allowFriendRequests' ? (val as boolean) : allowFriendRequests,
       showPresence: key === 'showPresence' ? (val as boolean) : presenceConsent,
       shareEcho: key === 'shareEcho' ? (val as boolean) : echoConsent,
-      profileVisibility: key === 'profileVisibility' ? (val as 'public' | 'private') : profileVisibility,
+      profileVisibility:
+        key === 'profileVisibility' ? (val as 'public' | 'private') : profileVisibility,
     };
 
     if (key === 'allowFriendRequests') setAllowFriendRequests(val as boolean);
@@ -422,7 +425,10 @@ export default function SettingsScreen() {
     setLeaderboardNameConsent(val);
     await AsyncStorage.setItem('@ghostrun:consent_leaderboard_name', String(val));
     if (supabase) {
-      const { error } = await supabase.rpc('set_consent', { consent_type: 'leaderboard_name', granted: val });
+      const { error } = await supabase.rpc('set_consent', {
+        consent_type: 'leaderboard_name',
+        granted: val,
+      });
       if (error) {
         setError(error.message);
         setTimeout(() => setError(''), 3000);
@@ -561,7 +567,10 @@ export default function SettingsScreen() {
           </Text>
         </Pressable>
 
-        <Text variant="display" style={{ color: colors.text, marginTop: spacing.md, marginBottom: spacing.md }}>
+        <Text
+          variant="display"
+          style={{ color: colors.text, marginTop: spacing.md, marginBottom: spacing.md }}
+        >
           SETTINGS
         </Text>
 
@@ -606,759 +615,943 @@ export default function SettingsScreen() {
         {activeCategory === 'display' && (
           <View>
             {/* 1. Tactical Display */}
-        <Text variant="label" style={{ color: colors.textMuted, marginBottom: spacing.xs }}>
-          DISPLAY
-        </Text>
-        <Card variant="default" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark, marginBottom: spacing.md }]}>
-          <View style={styles.themeSection}>
-            <View style={{ marginBottom: spacing.sm }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Interface Theme
-              </Text>
-            </View>
-
-            {/* Full-width Horizontal Segmented Theme Bar */}
-            <View style={styles.themeToggleRow}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Set interface theme to System default"
-                onPress={() => {
-                  triggerHaptic('buttonTap');
-                  void setThemeMode('system');
-                }}
-                style={[
-                  styles.themeSegmentBtn,
-                  {
-                    borderColor: themeMode === 'system' ? colors.primary : colors.borderDark,
-                    backgroundColor: themeMode === 'system' ? colors.surfaceElevated : colors.surface,
-                    borderRadius: radii.md,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={themeMode === 'system' ? 'phone-portrait' : 'phone-portrait-outline'}
-                  size={20}
-                  color={themeMode === 'system' ? colors.primary : colors.textMuted}
-                />
-                <Text
-                  variant="label"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  style={{
-                    color: themeMode === 'system' ? colors.text : colors.textMuted,
-                    fontSize: 12,
-                    fontWeight: '700',
-                    textAlign: 'center',
-                  }}
-                >
-                  SYSTEM
-                </Text>
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Set interface theme to Light"
-                onPress={() => {
-                  triggerHaptic('buttonTap');
-                  void setThemeMode('light');
-                }}
-                style={[
-                  styles.themeSegmentBtn,
-                  {
-                    borderColor: themeMode === 'light' ? colors.primary : colors.borderDark,
-                    backgroundColor: themeMode === 'light' ? colors.surfaceElevated : colors.surface,
-                    borderRadius: radii.md,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={themeMode === 'light' ? 'sunny' : 'sunny-outline'}
-                  size={20}
-                  color={themeMode === 'light' ? colors.primary : colors.textMuted}
-                />
-                <Text
-                  variant="label"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  style={{
-                    color: themeMode === 'light' ? colors.text : colors.textMuted,
-                    fontSize: 12,
-                    fontWeight: '700',
-                    textAlign: 'center',
-                  }}
-                >
-                  LIGHT
-                </Text>
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Set interface theme to Dark"
-                onPress={() => {
-                  triggerHaptic('buttonTap');
-                  void setThemeMode('dark');
-                }}
-                style={[
-                  styles.themeSegmentBtn,
-                  {
-                    borderColor: themeMode === 'dark' ? colors.primary : colors.borderDark,
-                    backgroundColor: themeMode === 'dark' ? colors.surfaceElevated : colors.surface,
-                    borderRadius: radii.md,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={themeMode === 'dark' ? 'moon' : 'moon-outline'}
-                  size={20}
-                  color={themeMode === 'dark' ? colors.primary : colors.textMuted}
-                />
-                <Text
-                  variant="label"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  style={{
-                    color: themeMode === 'dark' ? colors.text : colors.textMuted,
-                    fontSize: 12,
-                    fontWeight: '700',
-                    textAlign: 'center',
-                  }}
-                >
-                  DARK
-                </Text>
-              </Pressable>
-            </View>
-
-            {/* Tactical Theme Accent Tint */}
-            <View
-              style={{
-                marginTop: 14,
-                paddingTop: 12,
-                borderTopWidth: 1,
-                borderTopColor: colors.border,
-              }}
+            <Text variant="label" style={{ color: colors.textMuted, marginBottom: spacing.xs }}>
+              DISPLAY
+            </Text>
+            <Card
+              variant="default"
+              style={[
+                styles.card,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.borderDark,
+                  marginBottom: spacing.md,
+                },
+              ]}
             >
-              <Text
-                variant="label"
-                style={{
-                  color: colors.textMuted,
-                  fontSize: 11,
-                  fontWeight: '800',
-                  letterSpacing: 0.8,
-                  marginBottom: 8,
-                }}
-              >
-                THEME ACCENT TINT
-              </Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ flexDirection: 'row', gap: 10, paddingVertical: 4 }}
-              >
-                {colors.palette.map((c) => {
-                  const isSelected = (accentColor || colors.primary).toLowerCase() === c.toLowerCase();
-                  return (
-                    <Pressable
-                      key={`settings-color-${c}`}
-                      onPress={() => {
-                        triggerHaptic('buttonTap');
-                        void setAccentColor(c);
-                      }}
-                      style={[
-                        {
-                          width: 32,
-                          height: 32,
-                          borderRadius: 8,
-                          backgroundColor: c,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        },
-                        isSelected && {
-                          borderWidth: 2,
-                          borderColor: '#FFFFFF',
-                          transform: [{ scale: 1.12 }],
-                        },
-                      ]}
-                    >
-                      {isSelected && (
-                        <Ionicons name="checkmark-sharp" size={16} color="#000000" />
-                      )}
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          </View>
-        </Card>
-
-        <Card variant="default" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
-          <View style={styles.settingRow}>
-            <View style={{ flex: 1, paddingRight: spacing.sm }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Night Radar Map Style
-              </Text>
-            </View>
-            <Switch
-              value={mapStyle === 'night'}
-              onValueChange={toggleMapStyle}
-              trackColor={{ false: colors.borderDark, true: colors.primary }}
-              thumbColor={colors.textLight}
-            />
-          </View>
-        </Card>
-
-        {/* Runner Headstart Corner Mini-Map Setting */}
-        <Card variant="default" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark, marginTop: spacing.md }]}>
-          <View style={styles.settingRow}>
-            <View style={{ flex: 1, paddingRight: spacing.sm }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Runner Headstart Mini-Map
-              </Text>
-            </View>
-            <Switch
-              value={headstartMinimap}
-              onValueChange={toggleHeadstartMinimap}
-              trackColor={{ false: colors.borderDark, true: colors.primary }}
-              thumbColor={colors.textLight}
-            />
-          </View>
-
-          {headstartMinimap && (
-            <View style={{ marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark }}>
-              <Text variant="label" style={{ color: colors.primary, marginBottom: spacing.sm, fontSize: 11 }}>
-                DEFAULT DOCK CORNER
-              </Text>
-              <View style={styles.cornerGrid}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Top-Left Corner"
-                  onPress={() => void handleSelectCorner('top-left')}
-                  style={[
-                    styles.cornerBtn,
-                    {
-                      borderColor: minimapCorner === 'top-left' ? colors.primary : colors.borderDark,
-                      backgroundColor: minimapCorner === 'top-left' ? colors.surfaceElevated : colors.surface,
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name="arrow-up-outline"
-                    size={16}
-                    color={minimapCorner === 'top-left' ? colors.primary : colors.textMuted}
-                  />
-                  <Text
-                    variant="caption"
-                    style={{
-                      color: minimapCorner === 'top-left' ? colors.text : colors.textMuted,
-                      fontWeight: '700',
-                      marginLeft: 6,
-                    }}
-                  >
-                    TOP-LEFT
+              <View style={styles.themeSection}>
+                <View style={{ marginBottom: spacing.sm }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Interface Theme
                   </Text>
-                </Pressable>
+                </View>
 
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Top-Right Corner"
-                  onPress={() => void handleSelectCorner('top-right')}
-                  style={[
-                    styles.cornerBtn,
-                    {
-                      borderColor: minimapCorner === 'top-right' ? colors.primary : colors.borderDark,
-                      backgroundColor: minimapCorner === 'top-right' ? colors.surfaceElevated : colors.surface,
-                    },
-                  ]}
-                >
-                  <Text
-                    variant="caption"
-                    style={{
-                      color: minimapCorner === 'top-right' ? colors.text : colors.textMuted,
-                      fontWeight: '700',
-                      marginRight: 6,
-                    }}
-                  >
-                    TOP-RIGHT
-                  </Text>
-                  <Ionicons
-                    name="arrow-forward-outline"
-                    size={16}
-                    color={minimapCorner === 'top-right' ? colors.primary : colors.textMuted}
-                  />
-                </Pressable>
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Bottom-Left Corner"
-                  onPress={() => void handleSelectCorner('bottom-left')}
-                  style={[
-                    styles.cornerBtn,
-                    {
-                      borderColor: minimapCorner === 'bottom-left' ? colors.primary : colors.borderDark,
-                      backgroundColor: minimapCorner === 'bottom-left' ? colors.surfaceElevated : colors.surface,
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name="arrow-back-outline"
-                    size={16}
-                    color={minimapCorner === 'bottom-left' ? colors.primary : colors.textMuted}
-                  />
-                  <Text
-                    variant="caption"
-                    style={{
-                      color: minimapCorner === 'bottom-left' ? colors.text : colors.textMuted,
-                      fontWeight: '700',
-                      marginLeft: 6,
-                    }}
-                  >
-                    BOTTOM-LEFT
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Bottom-Right Corner"
-                  onPress={() => void handleSelectCorner('bottom-right')}
-                  style={[
-                    styles.cornerBtn,
-                    {
-                      borderColor: minimapCorner === 'bottom-right' ? colors.primary : colors.borderDark,
-                      backgroundColor: minimapCorner === 'bottom-right' ? colors.surfaceElevated : colors.surface,
-                    },
-                  ]}
-                >
-                  <Text
-                    variant="caption"
-                    style={{
-                      color: minimapCorner === 'bottom-right' ? colors.text : colors.textMuted,
-                      fontWeight: '700',
-                      marginRight: 6,
-                    }}
-                  >
-                    BOTTOM-RIGHT
-                  </Text>
-                  <Ionicons
-                    name="arrow-down-outline"
-                    size={16}
-                    color={minimapCorner === 'bottom-right' ? colors.primary : colors.textMuted}
-                  />
-                </Pressable>
-              </View>
-            </View>
-          )}
-        </Card>
-
-        {/* 2. Accessibility & HUD */}
-        <Text variant="label" style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}>
-          ACCESSIBILITY & HUD
-        </Text>
-        <Card variant="default" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
-          <View style={{ marginBottom: spacing.sm }}>
-            <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-              Colorblind Palette Filter
-            </Text>
-            <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2, fontSize: 12 }}>
-              High-contrast map palettes for visual accessibility
-            </Text>
-          </View>
-
-          <View style={[styles.cornerGrid, { marginTop: spacing.xs }]}>
-            {(
-              [
-                { id: 'none', label: 'OFF / STANDARD' },
-                { id: 'protanopia', label: 'PROTANOPIA' },
-                { id: 'deuteranopia', label: 'DEUTERANOPIA' },
-                { id: 'tritanopia', label: 'TRITANOPIA' },
-              ] as const
-            ).map((item) => {
-              const active = colorblindMode === item.id;
-              return (
-                <Pressable
-                  key={item.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Colorblind Mode ${item.label}`}
-                  onPress={() => void handleSelectColorblind(item.id)}
-                  style={[
-                    styles.cornerBtn,
-                    {
-                      borderColor: active ? colors.primary : colors.borderDark,
-                      backgroundColor: active ? colors.surfaceElevated : colors.surface,
-                    },
-                  ]}
-                >
-                  <Text
-                    variant="caption"
-                    style={{
-                      color: active ? colors.text : colors.textMuted,
-                      fontWeight: '700',
-                      fontSize: 11,
-                    }}
-                  >
-                    {item.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <View style={{ marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark }}>
-            <View style={{ marginBottom: spacing.sm }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                HUD Scale
-              </Text>
-              <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2, fontSize: 12 }}>
-                Scale on-screen timers, distances, and map controls
-              </Text>
-            </View>
-
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {(
-                [
-                  { id: 'standard', label: 'STANDARD (1.0x)' },
-                  { id: 'large', label: 'LARGE (1.25x)' },
-                  { id: 'extra_large', label: 'XL (1.5x)' },
-                ] as const
-              ).map((scaleItem) => {
-                const active = hudScale === scaleItem.id;
-                return (
+                {/* Full-width Horizontal Segmented Theme Bar */}
+                <View style={styles.themeToggleRow}>
                   <Pressable
-                    key={scaleItem.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`HUD Scale ${scaleItem.label}`}
-                    onPress={() => void handleSelectHudScale(scaleItem.id)}
+                    accessibilityLabel="Set interface theme to System default"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      void setThemeMode('system');
+                    }}
                     style={[
-                      styles.cornerBtn,
+                      styles.themeSegmentBtn,
                       {
-                        flex: 1,
-                        minWidth: 0,
-                        borderColor: active ? colors.primary : colors.borderDark,
-                        backgroundColor: active ? colors.surfaceElevated : colors.surface,
+                        borderColor: themeMode === 'system' ? colors.primary : colors.borderDark,
+                        backgroundColor:
+                          themeMode === 'system' ? colors.surfaceElevated : colors.surface,
+                        borderRadius: radii.md,
                       },
                     ]}
                   >
+                    <Ionicons
+                      name={themeMode === 'system' ? 'phone-portrait' : 'phone-portrait-outline'}
+                      size={20}
+                      color={themeMode === 'system' ? colors.primary : colors.textMuted}
+                    />
                     <Text
-                      variant="caption"
+                      variant="label"
                       numberOfLines={1}
+                      adjustsFontSizeToFit
                       style={{
-                        color: active ? colors.text : colors.textMuted,
+                        color: themeMode === 'system' ? colors.text : colors.textMuted,
+                        fontSize: 12,
                         fontWeight: '700',
-                        fontSize: 11,
+                        textAlign: 'center',
                       }}
                     >
-                      {scaleItem.label}
+                      SYSTEM
                     </Text>
                   </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        </Card>
 
-        {/* 3. Units System */}
-        <Text variant="label" style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}>
-          MEASUREMENT UNITS
-        </Text>
-        <Card variant="default" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
-          <View style={styles.unitsSection}>
-            <View style={{ marginBottom: spacing.md }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Distance Calibration
-              </Text>
-            </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Set interface theme to Light"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      void setThemeMode('light');
+                    }}
+                    style={[
+                      styles.themeSegmentBtn,
+                      {
+                        borderColor: themeMode === 'light' ? colors.primary : colors.borderDark,
+                        backgroundColor:
+                          themeMode === 'light' ? colors.surfaceElevated : colors.surface,
+                        borderRadius: radii.md,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={themeMode === 'light' ? 'sunny' : 'sunny-outline'}
+                      size={20}
+                      color={themeMode === 'light' ? colors.primary : colors.textMuted}
+                    />
+                    <Text
+                      variant="label"
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      style={{
+                        color: themeMode === 'light' ? colors.text : colors.textMuted,
+                        fontSize: 12,
+                        fontWeight: '700',
+                        textAlign: 'center',
+                      }}
+                    >
+                      LIGHT
+                    </Text>
+                  </Pressable>
 
-            <View style={styles.unitToggleRow}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Set measurement units to Metric (meters and kilometers)"
-                onPress={() => {
-                  triggerHaptic('buttonTap');
-                  void setUnitSystem('metric');
-                }}
-                style={[
-                  styles.unitSegmentBtn,
-                  {
-                    borderColor: unitSystem === 'metric' ? colors.primary : colors.borderDark,
-                    backgroundColor: unitSystem === 'metric' ? colors.surfaceElevated : colors.surface,
-                    borderRadius: radii.md,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={unitSystem === 'metric' ? 'radio-button-on' : 'radio-button-off'}
-                  size={18}
-                  color={unitSystem === 'metric' ? colors.primary : colors.textMuted}
-                />
-                <View style={{ flex: 1 }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Set interface theme to Dark"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      void setThemeMode('dark');
+                    }}
+                    style={[
+                      styles.themeSegmentBtn,
+                      {
+                        borderColor: themeMode === 'dark' ? colors.primary : colors.borderDark,
+                        backgroundColor:
+                          themeMode === 'dark' ? colors.surfaceElevated : colors.surface,
+                        borderRadius: radii.md,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={themeMode === 'dark' ? 'moon' : 'moon-outline'}
+                      size={20}
+                      color={themeMode === 'dark' ? colors.primary : colors.textMuted}
+                    />
+                    <Text
+                      variant="label"
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      style={{
+                        color: themeMode === 'dark' ? colors.text : colors.textMuted,
+                        fontSize: 12,
+                        fontWeight: '700',
+                        textAlign: 'center',
+                      }}
+                    >
+                      DARK
+                    </Text>
+                  </Pressable>
+                </View>
+
+                {/* Tactical Theme Accent Tint */}
+                <View
+                  style={{
+                    marginTop: 14,
+                    paddingTop: 12,
+                    borderTopWidth: 1,
+                    borderTopColor: colors.border,
+                  }}
+                >
                   <Text
                     variant="label"
                     style={{
-                      color: unitSystem === 'metric' ? colors.text : colors.textMuted,
-                      fontWeight: '700',
+                      color: colors.textMuted,
+                      fontSize: 11,
+                      fontWeight: '800',
+                      letterSpacing: 0.8,
+                      marginBottom: 8,
                     }}
                   >
-                    METRIC
+                    THEME ACCENT TINT
                   </Text>
-                  <Text
-                    variant="caption"
-                    style={{ color: unitSystem === 'metric' ? colors.primary : colors.textSubtle, fontSize: 11 }}
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ flexDirection: 'row', gap: 10, paddingVertical: 4 }}
                   >
-                    Meters (m / km)
+                    {colors.palette.map((c) => {
+                      const isSelected =
+                        (accentColor || colors.primary).toLowerCase() === c.toLowerCase();
+                      return (
+                        <Pressable
+                          key={`settings-color-${c}`}
+                          onPress={() => {
+                            triggerHaptic('buttonTap');
+                            void setAccentColor(c);
+                          }}
+                          style={[
+                            {
+                              width: 32,
+                              height: 32,
+                              borderRadius: 8,
+                              backgroundColor: c,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            },
+                            isSelected && {
+                              borderWidth: 2,
+                              borderColor: '#FFFFFF',
+                              transform: [{ scale: 1.12 }],
+                            },
+                          ]}
+                        >
+                          {isSelected && (
+                            <Ionicons name="checkmark-sharp" size={16} color="#000000" />
+                          )}
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                </View>
+              </View>
+            </Card>
+
+            <Card
+              variant="default"
+              style={[
+                styles.card,
+                { backgroundColor: colors.surface, borderColor: colors.borderDark },
+              ]}
+            >
+              <View style={styles.settingRow}>
+                <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Night Radar Map Style
                   </Text>
                 </View>
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Set measurement units to Imperial (feet and miles)"
-                onPress={() => {
-                  triggerHaptic('buttonTap');
-                  void setUnitSystem('imperial');
-                }}
-                style={[
-                  styles.unitSegmentBtn,
-                  {
-                    borderColor: unitSystem === 'imperial' ? colors.primary : colors.borderDark,
-                    backgroundColor: unitSystem === 'imperial' ? colors.surfaceElevated : colors.surface,
-                    borderRadius: radii.md,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={unitSystem === 'imperial' ? 'radio-button-on' : 'radio-button-off'}
-                  size={18}
-                  color={unitSystem === 'imperial' ? colors.primary : colors.textMuted}
+                <Switch
+                  value={mapStyle === 'night'}
+                  onValueChange={toggleMapStyle}
+                  trackColor={{ false: colors.borderDark, true: colors.primary }}
+                  thumbColor={colors.textLight}
                 />
-                <View style={{ flex: 1 }}>
+              </View>
+            </Card>
+
+            {/* Runner Headstart Corner Mini-Map Setting */}
+            <Card
+              variant="default"
+              style={[
+                styles.card,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.borderDark,
+                  marginTop: spacing.md,
+                },
+              ]}
+            >
+              <View style={styles.settingRow}>
+                <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Runner Headstart Mini-Map
+                  </Text>
+                </View>
+                <Switch
+                  value={headstartMinimap}
+                  onValueChange={toggleHeadstartMinimap}
+                  trackColor={{ false: colors.borderDark, true: colors.primary }}
+                  thumbColor={colors.textLight}
+                />
+              </View>
+
+              {headstartMinimap && (
+                <View
+                  style={{
+                    marginTop: spacing.md,
+                    paddingTop: spacing.md,
+                    borderTopWidth: 1,
+                    borderTopColor: colors.borderDark,
+                  }}
+                >
                   <Text
                     variant="label"
-                    style={{
-                      color: unitSystem === 'imperial' ? colors.text : colors.textMuted,
-                      fontWeight: '700',
-                    }}
+                    style={{ color: colors.primary, marginBottom: spacing.sm, fontSize: 11 }}
                   >
-                    IMPERIAL
+                    DEFAULT DOCK CORNER
                   </Text>
-                  <Text
-                    variant="caption"
-                    style={{ color: unitSystem === 'imperial' ? colors.primary : colors.textSubtle, fontSize: 11 }}
-                  >
-                    Feet (ft / mi)
-                  </Text>
-                </View>
-              </Pressable>
-            </View>
-          </View>
-        </Card>
+                  <View style={styles.cornerGrid}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Top-Left Corner"
+                      onPress={() => void handleSelectCorner('top-left')}
+                      style={[
+                        styles.cornerBtn,
+                        {
+                          borderColor:
+                            minimapCorner === 'top-left' ? colors.primary : colors.borderDark,
+                          backgroundColor:
+                            minimapCorner === 'top-left' ? colors.surfaceElevated : colors.surface,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name="arrow-up-outline"
+                        size={16}
+                        color={minimapCorner === 'top-left' ? colors.primary : colors.textMuted}
+                      />
+                      <Text
+                        variant="caption"
+                        style={{
+                          color: minimapCorner === 'top-left' ? colors.text : colors.textMuted,
+                          fontWeight: '700',
+                          marginLeft: 6,
+                        }}
+                      >
+                        TOP-LEFT
+                      </Text>
+                    </Pressable>
 
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Top-Right Corner"
+                      onPress={() => void handleSelectCorner('top-right')}
+                      style={[
+                        styles.cornerBtn,
+                        {
+                          borderColor:
+                            minimapCorner === 'top-right' ? colors.primary : colors.borderDark,
+                          backgroundColor:
+                            minimapCorner === 'top-right' ? colors.surfaceElevated : colors.surface,
+                        },
+                      ]}
+                    >
+                      <Text
+                        variant="caption"
+                        style={{
+                          color: minimapCorner === 'top-right' ? colors.text : colors.textMuted,
+                          fontWeight: '700',
+                          marginRight: 6,
+                        }}
+                      >
+                        TOP-RIGHT
+                      </Text>
+                      <Ionicons
+                        name="arrow-forward-outline"
+                        size={16}
+                        color={minimapCorner === 'top-right' ? colors.primary : colors.textMuted}
+                      />
+                    </Pressable>
+
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Bottom-Left Corner"
+                      onPress={() => void handleSelectCorner('bottom-left')}
+                      style={[
+                        styles.cornerBtn,
+                        {
+                          borderColor:
+                            minimapCorner === 'bottom-left' ? colors.primary : colors.borderDark,
+                          backgroundColor:
+                            minimapCorner === 'bottom-left'
+                              ? colors.surfaceElevated
+                              : colors.surface,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name="arrow-back-outline"
+                        size={16}
+                        color={minimapCorner === 'bottom-left' ? colors.primary : colors.textMuted}
+                      />
+                      <Text
+                        variant="caption"
+                        style={{
+                          color: minimapCorner === 'bottom-left' ? colors.text : colors.textMuted,
+                          fontWeight: '700',
+                          marginLeft: 6,
+                        }}
+                      >
+                        BOTTOM-LEFT
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Bottom-Right Corner"
+                      onPress={() => void handleSelectCorner('bottom-right')}
+                      style={[
+                        styles.cornerBtn,
+                        {
+                          borderColor:
+                            minimapCorner === 'bottom-right' ? colors.primary : colors.borderDark,
+                          backgroundColor:
+                            minimapCorner === 'bottom-right'
+                              ? colors.surfaceElevated
+                              : colors.surface,
+                        },
+                      ]}
+                    >
+                      <Text
+                        variant="caption"
+                        style={{
+                          color: minimapCorner === 'bottom-right' ? colors.text : colors.textMuted,
+                          fontWeight: '700',
+                          marginRight: 6,
+                        }}
+                      >
+                        BOTTOM-RIGHT
+                      </Text>
+                      <Ionicons
+                        name="arrow-down-outline"
+                        size={16}
+                        color={minimapCorner === 'bottom-right' ? colors.primary : colors.textMuted}
+                      />
+                    </Pressable>
                   </View>
+                </View>
+              )}
+            </Card>
+
+            {/* 2. Accessibility & HUD */}
+            <Text
+              variant="label"
+              style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}
+            >
+              ACCESSIBILITY & HUD
+            </Text>
+            <Card
+              variant="default"
+              style={[
+                styles.card,
+                { backgroundColor: colors.surface, borderColor: colors.borderDark },
+              ]}
+            >
+              <View style={{ marginBottom: spacing.sm }}>
+                <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                  Colorblind Palette Filter
+                </Text>
+                <Text
+                  variant="caption"
+                  style={{ color: colors.textMuted, marginTop: 2, fontSize: 12 }}
+                >
+                  High-contrast map palettes for visual accessibility
+                </Text>
+              </View>
+
+              <View style={[styles.cornerGrid, { marginTop: spacing.xs }]}>
+                {(
+                  [
+                    { id: 'none', label: 'OFF / STANDARD' },
+                    { id: 'protanopia', label: 'PROTANOPIA' },
+                    { id: 'deuteranopia', label: 'DEUTERANOPIA' },
+                    { id: 'tritanopia', label: 'TRITANOPIA' },
+                  ] as const
+                ).map((item) => {
+                  const active = colorblindMode === item.id;
+                  return (
+                    <Pressable
+                      key={item.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Colorblind Mode ${item.label}`}
+                      onPress={() => void handleSelectColorblind(item.id)}
+                      style={[
+                        styles.cornerBtn,
+                        {
+                          borderColor: active ? colors.primary : colors.borderDark,
+                          backgroundColor: active ? colors.surfaceElevated : colors.surface,
+                        },
+                      ]}
+                    >
+                      <Text
+                        variant="caption"
+                        style={{
+                          color: active ? colors.text : colors.textMuted,
+                          fontWeight: '700',
+                          fontSize: 11,
+                        }}
+                      >
+                        {item.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <View
+                style={{
+                  marginTop: spacing.md,
+                  paddingTop: spacing.md,
+                  borderTopWidth: 1,
+                  borderTopColor: colors.borderDark,
+                }}
+              >
+                <View style={{ marginBottom: spacing.sm }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    HUD Scale
+                  </Text>
+                  <Text
+                    variant="caption"
+                    style={{ color: colors.textMuted, marginTop: 2, fontSize: 12 }}
+                  >
+                    Scale on-screen timers, distances, and map controls
+                  </Text>
+                </View>
+
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {(
+                    [
+                      { id: 'standard', label: 'STANDARD (1.0x)' },
+                      { id: 'large', label: 'LARGE (1.25x)' },
+                      { id: 'extra_large', label: 'XL (1.5x)' },
+                    ] as const
+                  ).map((scaleItem) => {
+                    const active = hudScale === scaleItem.id;
+                    return (
+                      <Pressable
+                        key={scaleItem.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={`HUD Scale ${scaleItem.label}`}
+                        onPress={() => void handleSelectHudScale(scaleItem.id)}
+                        style={[
+                          styles.cornerBtn,
+                          {
+                            flex: 1,
+                            minWidth: 0,
+                            borderColor: active ? colors.primary : colors.borderDark,
+                            backgroundColor: active ? colors.surfaceElevated : colors.surface,
+                          },
+                        ]}
+                      >
+                        <Text
+                          variant="caption"
+                          numberOfLines={1}
+                          style={{
+                            color: active ? colors.text : colors.textMuted,
+                            fontWeight: '700',
+                            fontSize: 11,
+                          }}
+                        >
+                          {scaleItem.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            </Card>
+
+            {/* 3. Units System */}
+            <Text
+              variant="label"
+              style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}
+            >
+              MEASUREMENT UNITS
+            </Text>
+            <Card
+              variant="default"
+              style={[
+                styles.card,
+                { backgroundColor: colors.surface, borderColor: colors.borderDark },
+              ]}
+            >
+              <View style={styles.unitsSection}>
+                <View style={{ marginBottom: spacing.md }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Distance Calibration
+                  </Text>
+                </View>
+
+                <View style={styles.unitToggleRow}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Set measurement units to Metric (meters and kilometers)"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      void setUnitSystem('metric');
+                    }}
+                    style={[
+                      styles.unitSegmentBtn,
+                      {
+                        borderColor: unitSystem === 'metric' ? colors.primary : colors.borderDark,
+                        backgroundColor:
+                          unitSystem === 'metric' ? colors.surfaceElevated : colors.surface,
+                        borderRadius: radii.md,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={unitSystem === 'metric' ? 'radio-button-on' : 'radio-button-off'}
+                      size={18}
+                      color={unitSystem === 'metric' ? colors.primary : colors.textMuted}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        variant="label"
+                        style={{
+                          color: unitSystem === 'metric' ? colors.text : colors.textMuted,
+                          fontWeight: '700',
+                        }}
+                      >
+                        METRIC
+                      </Text>
+                      <Text
+                        variant="caption"
+                        style={{
+                          color: unitSystem === 'metric' ? colors.primary : colors.textSubtle,
+                          fontSize: 11,
+                        }}
+                      >
+                        Meters (m / km)
+                      </Text>
+                    </View>
+                  </Pressable>
+
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Set measurement units to Imperial (feet and miles)"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      void setUnitSystem('imperial');
+                    }}
+                    style={[
+                      styles.unitSegmentBtn,
+                      {
+                        borderColor: unitSystem === 'imperial' ? colors.primary : colors.borderDark,
+                        backgroundColor:
+                          unitSystem === 'imperial' ? colors.surfaceElevated : colors.surface,
+                        borderRadius: radii.md,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={unitSystem === 'imperial' ? 'radio-button-on' : 'radio-button-off'}
+                      size={18}
+                      color={unitSystem === 'imperial' ? colors.primary : colors.textMuted}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        variant="label"
+                        style={{
+                          color: unitSystem === 'imperial' ? colors.text : colors.textMuted,
+                          fontWeight: '700',
+                        }}
+                      >
+                        IMPERIAL
+                      </Text>
+                      <Text
+                        variant="caption"
+                        style={{
+                          color: unitSystem === 'imperial' ? colors.primary : colors.textSubtle,
+                          fontSize: 11,
+                        }}
+                      >
+                        Feet (ft / mi)
+                      </Text>
+                    </View>
+                  </Pressable>
+                </View>
+              </View>
+            </Card>
+          </View>
         )}
 
         {/* ALERTS CATEGORY */}
         {activeCategory === 'alerts' && (
           <View>
             {/* 3. Audio & Voice Narration Telemetry */}
-        <Text variant="label" style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}>
-          SOUND &amp; VOICE
-        </Text>
-        <Card variant="default" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark, padding: 0 }]}>
-          <View style={[styles.settingRow, { padding: spacing.md }]}>
-            <View style={{ flex: 1, paddingRight: spacing.sm }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Sound Effects
-              </Text>
-            </View>
-            <Switch
-              value={audioEnabled}
-              onValueChange={toggleAudio}
-              trackColor={{ false: colors.borderDark, true: colors.primary }}
-              thumbColor={colors.textLight}
-            />
-          </View>
-
-          <View style={[styles.settingRow, { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark }]}>
-            <View style={{ flex: 1, paddingRight: spacing.sm }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Escalating Proximity Heartbeat
-              </Text>
-              <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
-                Audio pulses accelerate as opponents enter 50m, 25m, and 10m danger perimeters.
-              </Text>
-            </View>
-            <Switch
-              value={proximityAudioEnabled}
-              onValueChange={toggleProximityAudio}
-              trackColor={{ false: colors.borderDark, true: colors.primary }}
-              thumbColor={colors.textLight}
-            />
-          </View>
-
-          <View style={[styles.settingRow, { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark }]}>
-            <View style={{ flex: 1, paddingRight: spacing.sm }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Voice Announcements
-              </Text>
-            </View>
-            <Switch
-              value={ttsEnabled}
-              onValueChange={toggleTts}
-              trackColor={{ false: colors.borderDark, true: colors.primary }}
-              thumbColor={colors.textLight}
-            />
-          </View>
-
-          <View style={[styles.settingRow, { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark }]}>
-            <View style={{ flex: 1, paddingRight: spacing.sm }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Haptic Feedback
-              </Text>
-            </View>
-            <Switch
-              value={hapticsEnabledState}
-              onValueChange={toggleHaptics}
-              trackColor={{ false: colors.borderDark, true: colors.primary }}
-              thumbColor={colors.textLight}
-            />
-          </View>
-
-          <View style={{ padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark, backgroundColor: colors.surfaceElevated }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Ionicons name="volume-high-outline" size={14} color={colors.accent} />
-              <Text variant="label" style={{ color: colors.accent, fontSize: 11 }}>
-                OUTDOOR LOUDSPEAKER AUDIO
-              </Text>
-            </View>
-            <Text variant="caption" style={{ color: colors.textMuted, marginTop: 4, lineHeight: 16 }}>
-              Plays over device speaker so you hear traffic.
+            <Text
+              variant="label"
+              style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}
+            >
+              SOUND &amp; VOICE
             </Text>
-          </View>
-        </Card>
-
-        {/* Outdoor Battery & Field Resilience */}
-        <Text variant="label" style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}>
-          BATTERY &amp; OFFLINE
-        </Text>
-        <Card variant="default" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark, padding: 0 }]}>
-          <View style={[styles.settingRow, { padding: spacing.md }]}>
-            <View style={{ flex: 1, paddingRight: spacing.sm }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Adaptive GPS Saver
-              </Text>
-              <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
-                Slows polling when standing still
-              </Text>
-            </View>
-            <Switch
-              value={batteryGuardEnabled}
-              onValueChange={toggleBatteryGuard}
-              trackColor={{ false: colors.borderDark, true: colors.primary }}
-              thumbColor={colors.textLight}
-            />
-          </View>
-
-          <View style={[styles.settingRow, { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark }]}>
-            <View style={{ flex: 1, paddingRight: spacing.sm }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Offline Queue
-              </Text>
-              <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
-                Saves points offline until signal returns
-              </Text>
-            </View>
-            <Switch
-              value={offlineQueueEnabled}
-              onValueChange={toggleOfflineQueue}
-              trackColor={{ false: colors.borderDark, true: colors.primary }}
-              thumbColor={colors.textLight}
-            />
-          </View>
-
-          <View style={{ padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark, backgroundColor: colors.surfaceElevated }}>
-            {deadZoneFixCount > 0 && (
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                <Text variant="label" style={{ color: colors.primary, fontSize: 11 }}>
-                  {deadZoneFixCount} OFFLINE {deadZoneFixCount === 1 ? 'UPDATE' : 'UPDATES'} PENDING
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Clear offline queue"
-                  onPress={handleClearDeadZoneQueue}
-                  style={{ paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: 4, backgroundColor: colors.surface }}
-                >
-                  <Text variant="caption" style={{ color: colors.danger, fontWeight: '700', fontSize: 11 }}>
-                    Clear
+            <Card
+              variant="default"
+              style={[
+                styles.card,
+                { backgroundColor: colors.surface, borderColor: colors.borderDark, padding: 0 },
+              ]}
+            >
+              <View style={[styles.settingRow, { padding: spacing.md }]}>
+                <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Sound Effects
                   </Text>
-                </Pressable>
+                </View>
+                <Switch
+                  value={audioEnabled}
+                  onValueChange={toggleAudio}
+                  trackColor={{ false: colors.borderDark, true: colors.primary }}
+                  thumbColor={colors.textLight}
+                />
               </View>
-            )}
-            <Text variant="caption" style={{ color: colors.textMuted, lineHeight: 16 }}>
-              Slows GPS updates below 15% battery.
+
+              <View
+                style={[
+                  styles.settingRow,
+                  { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark },
+                ]}
+              >
+                <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Escalating Proximity Heartbeat
+                  </Text>
+                  <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
+                    Audio pulses accelerate as opponents enter 50m, 25m, and 10m danger perimeters.
+                  </Text>
+                </View>
+                <Switch
+                  value={proximityAudioEnabled}
+                  onValueChange={toggleProximityAudio}
+                  trackColor={{ false: colors.borderDark, true: colors.primary }}
+                  thumbColor={colors.textLight}
+                />
+              </View>
+
+              <View
+                style={[
+                  styles.settingRow,
+                  { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark },
+                ]}
+              >
+                <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Voice Announcements
+                  </Text>
+                </View>
+                <Switch
+                  value={ttsEnabled}
+                  onValueChange={toggleTts}
+                  trackColor={{ false: colors.borderDark, true: colors.primary }}
+                  thumbColor={colors.textLight}
+                />
+              </View>
+
+              <View
+                style={[
+                  styles.settingRow,
+                  { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark },
+                ]}
+              >
+                <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Haptic Feedback
+                  </Text>
+                </View>
+                <Switch
+                  value={hapticsEnabledState}
+                  onValueChange={toggleHaptics}
+                  trackColor={{ false: colors.borderDark, true: colors.primary }}
+                  thumbColor={colors.textLight}
+                />
+              </View>
+
+              <View
+                style={{
+                  padding: spacing.md,
+                  borderTopWidth: 1,
+                  borderTopColor: colors.borderDark,
+                  backgroundColor: colors.surfaceElevated,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Ionicons name="volume-high-outline" size={14} color={colors.accent} />
+                  <Text variant="label" style={{ color: colors.accent, fontSize: 11 }}>
+                    OUTDOOR LOUDSPEAKER AUDIO
+                  </Text>
+                </View>
+                <Text
+                  variant="caption"
+                  style={{ color: colors.textMuted, marginTop: 4, lineHeight: 16 }}
+                >
+                  Plays over device speaker so you hear traffic.
+                </Text>
+              </View>
+            </Card>
+
+            {/* Outdoor Battery & Field Resilience */}
+            <Text
+              variant="label"
+              style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}
+            >
+              BATTERY &amp; OFFLINE
             </Text>
-          </View>
-        </Card>
+            <Card
+              variant="default"
+              style={[
+                styles.card,
+                { backgroundColor: colors.surface, borderColor: colors.borderDark, padding: 0 },
+              ]}
+            >
+              <View style={[styles.settingRow, { padding: spacing.md }]}>
+                <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Adaptive GPS Saver
+                  </Text>
+                  <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
+                    Slows polling when standing still
+                  </Text>
+                </View>
+                <Switch
+                  value={batteryGuardEnabled}
+                  onValueChange={toggleBatteryGuard}
+                  trackColor={{ false: colors.borderDark, true: colors.primary }}
+                  thumbColor={colors.textLight}
+                />
+              </View>
 
-        {/* 4. Notifications & Alerts */}
-        <Text variant="label" style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}>
-          NOTIFICATIONS & ALERTS
-        </Text>
-        <Card variant="default" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark, padding: 0 }]}>
-          <View style={[styles.settingRow, { padding: spacing.md }]}>
-            <View style={{ flex: 1, paddingRight: spacing.sm }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Remote Push Notifications
-              </Text>
-            </View>
-            <Switch
-              value={pushEnabled}
-              onValueChange={togglePush}
-              trackColor={{ false: colors.borderDark, true: colors.primary }}
-              thumbColor={colors.textLight}
-            />
-          </View>
+              <View
+                style={[
+                  styles.settingRow,
+                  { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark },
+                ]}
+              >
+                <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Offline Queue
+                  </Text>
+                  <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
+                    Saves points offline until signal returns
+                  </Text>
+                </View>
+                <Switch
+                  value={offlineQueueEnabled}
+                  onValueChange={toggleOfflineQueue}
+                  trackColor={{ false: colors.borderDark, true: colors.primary }}
+                  thumbColor={colors.textLight}
+                />
+              </View>
 
-          <View style={[styles.settingRow, { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark }]}>
-            <View style={{ flex: 1, paddingRight: spacing.sm }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Silent Alerts
-              </Text>
-            </View>
-            <Switch
-              value={silentAlertsEnabled}
-              onValueChange={toggleSilentAlerts}
-              trackColor={{ false: colors.borderDark, true: colors.primary }}
-              thumbColor={colors.textLight}
-            />
-          </View>
-
-          <View style={[styles.settingRow, { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark }]}>
-            <View style={{ flex: 1, paddingRight: spacing.sm }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Radar Proximity Warnings
-              </Text>
-            </View>
-            <Switch
-              value={proximityAlertsEnabled}
-              onValueChange={toggleProximityAlerts}
-              trackColor={{ false: colors.borderDark, true: colors.primary }}
-              thumbColor={colors.textLight}
-            />
-          </View>
-
-          <View style={[styles.settingRow, { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark }]}>
-            <View style={{ flex: 1, paddingRight: spacing.sm }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Field Safety Check-Ins
-              </Text>
-            </View>
-            <Switch
-              value={safetyCheckinEnabled}
-              onValueChange={toggleSafetyCheckin}
-              trackColor={{ false: colors.borderDark, true: colors.primary }}
-              thumbColor={colors.textLight}
-            />
-          </View>
-        </Card>
-
+              <View
+                style={{
+                  padding: spacing.md,
+                  borderTopWidth: 1,
+                  borderTopColor: colors.borderDark,
+                  backgroundColor: colors.surfaceElevated,
+                }}
+              >
+                {deadZoneFixCount > 0 && (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: 6,
+                    }}
+                  >
+                    <Text variant="label" style={{ color: colors.primary, fontSize: 11 }}>
+                      {deadZoneFixCount} OFFLINE {deadZoneFixCount === 1 ? 'UPDATE' : 'UPDATES'}{' '}
+                      PENDING
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Clear offline queue"
+                      onPress={handleClearDeadZoneQueue}
+                      style={{
+                        paddingHorizontal: spacing.sm,
+                        paddingVertical: 4,
+                        borderRadius: 4,
+                        backgroundColor: colors.surface,
+                      }}
+                    >
+                      <Text
+                        variant="caption"
+                        style={{ color: colors.danger, fontWeight: '700', fontSize: 11 }}
+                      >
+                        Clear
+                      </Text>
+                    </Pressable>
                   </View>
+                )}
+                <Text variant="caption" style={{ color: colors.textMuted, lineHeight: 16 }}>
+                  Slows GPS updates below 15% battery.
+                </Text>
+              </View>
+            </Card>
+
+            {/* 4. Notifications & Alerts */}
+            <Text
+              variant="label"
+              style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}
+            >
+              NOTIFICATIONS & ALERTS
+            </Text>
+            <Card
+              variant="default"
+              style={[
+                styles.card,
+                { backgroundColor: colors.surface, borderColor: colors.borderDark, padding: 0 },
+              ]}
+            >
+              <View style={[styles.settingRow, { padding: spacing.md }]}>
+                <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Remote Push Notifications
+                  </Text>
+                </View>
+                <Switch
+                  value={pushEnabled}
+                  onValueChange={togglePush}
+                  trackColor={{ false: colors.borderDark, true: colors.primary }}
+                  thumbColor={colors.textLight}
+                />
+              </View>
+
+              <View
+                style={[
+                  styles.settingRow,
+                  { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark },
+                ]}
+              >
+                <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Silent Alerts
+                  </Text>
+                </View>
+                <Switch
+                  value={silentAlertsEnabled}
+                  onValueChange={toggleSilentAlerts}
+                  trackColor={{ false: colors.borderDark, true: colors.primary }}
+                  thumbColor={colors.textLight}
+                />
+              </View>
+
+              <View
+                style={[
+                  styles.settingRow,
+                  { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark },
+                ]}
+              >
+                <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Radar Proximity Warnings
+                  </Text>
+                </View>
+                <Switch
+                  value={proximityAlertsEnabled}
+                  onValueChange={toggleProximityAlerts}
+                  trackColor={{ false: colors.borderDark, true: colors.primary }}
+                  thumbColor={colors.textLight}
+                />
+              </View>
+
+              <View
+                style={[
+                  styles.settingRow,
+                  { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark },
+                ]}
+              >
+                <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Field Safety Check-Ins
+                  </Text>
+                </View>
+                <Switch
+                  value={safetyCheckinEnabled}
+                  onValueChange={toggleSafetyCheckin}
+                  trackColor={{ false: colors.borderDark, true: colors.primary }}
+                  thumbColor={colors.textLight}
+                />
+              </View>
+            </Card>
+          </View>
         )}
 
         {/* PRIVACY & NETWORK CATEGORY */}
@@ -1556,7 +1749,9 @@ export default function SettingsScreen() {
               ]}
             >
               {blocks.length === 0 ? (
-                <View style={{ padding: spacing.md, alignItems: 'center', justifyContent: 'center' }}>
+                <View
+                  style={{ padding: spacing.md, alignItems: 'center', justifyContent: 'center' }}
+                >
                   <Text variant="caption" style={{ color: colors.textMuted, fontSize: 13 }}>
                     No blocked players.
                   </Text>
@@ -1578,8 +1773,12 @@ export default function SettingsScreen() {
                       <Text variant="title" style={{ color: colors.text, fontSize: 15 }}>
                         @{b.displayName}
                       </Text>
-                      <Text variant="caption" style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>
-                        {b.handle ? `@${b.handle} • ` : ''}Blocked on {new Date(b.blockedAt).toLocaleDateString()}
+                      <Text
+                        variant="caption"
+                        style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}
+                      >
+                        {b.handle ? `@${b.handle} • ` : ''}Blocked on{' '}
+                        {new Date(b.blockedAt).toLocaleDateString()}
                       </Text>
                     </View>
                     <Button
@@ -1772,216 +1971,291 @@ export default function SettingsScreen() {
         {activeCategory === 'account' && (
           <View>
             {/* Battery Advice */}
-        <Text variant="label" style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}>
-          BATTERY
-        </Text>
-        <Card variant="elevated" style={[styles.card, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}>
-          <View style={styles.alertHeader}>
-            <MaterialCommunityIcons name="battery-charging-high" size={20} color={colors.radarScan} />
-            <Text variant="label" style={{ color: colors.radarScan, marginLeft: spacing.xs }}>
-              BATTERY SAVER TIP
-            </Text>
-          </View>
-          <Text variant="body" style={{ color: colors.textMuted, marginTop: spacing.xs, fontSize: 13, lineHeight: 18 }}>
-            Allow unrestricted battery for reliable background GPS.
-          </Text>
-        </Card>
-
-        {/* 7. Community & Support */}
-        <Text variant="label" style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}>
-          COMMUNITY & SUPPORT
-        </Text>
-        <Card variant="default" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark, padding: 0 }]}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setFeedbackModalVisible(true)}
-            style={[styles.settingRow, { padding: spacing.md }]}
-          >
-            <View style={{ flex: 1 }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Transmit Field Feedback
-              </Text>
-            </View>
-            <Ionicons name="chatbubble-ellipses-outline" size={20} color={colors.accent} />
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void Linking.openURL(getPlayStoreReviewUrl())}
-            style={[styles.settingRow, { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark }]}
-          >
-            <View style={{ flex: 1 }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Rate GhostRun on Play Store
-              </Text>
-            </View>
-            <Ionicons name="star-outline" size={20} color={colors.warning} />
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void Linking.openURL(formatSupportEmailUrl())}
-            style={[styles.settingRow, { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark }]}
-          >
-            <View style={{ flex: 1 }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
-                Contact Support
-              </Text>
-            </View>
-            <Ionicons name="mail-outline" size={20} color={colors.primary} />
-          </Pressable>
-        </Card>
-
-        {/* Admin Command Console Entry (Admins Only) */}
-        {isAdmin && (
-          <Card
-            variant="elevated"
-            style={[
-              styles.card,
-              {
-                backgroundColor: colors.surfaceElevated,
-                borderColor: colors.primary,
-                borderWidth: 1.5,
-                marginTop: spacing.md,
-              },
-            ]}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open Command Console"
-              onPress={() => {
-                triggerHaptic('buttonTap');
-                router.push('/admin' as any);
-              }}
-              style={styles.settingRow}
+            <Text
+              variant="label"
+              style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}
             >
-              <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                  <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary }} />
-                  <Text variant="title" style={{ color: colors.primary, fontSize: 15 }}>
-                    Command Console
-                  </Text>
-                </View>
-                <Text variant="caption" style={{ color: colors.textMuted }}>
-                  Level 4 clearance verified. Manage live remote config, kill-switches, and telemetry.
+              BATTERY
+            </Text>
+            <Card
+              variant="elevated"
+              style={[
+                styles.card,
+                { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
+              ]}
+            >
+              <View style={styles.alertHeader}>
+                <MaterialCommunityIcons
+                  name="battery-charging-high"
+                  size={20}
+                  color={colors.radarScan}
+                />
+                <Text variant="label" style={{ color: colors.radarScan, marginLeft: spacing.xs }}>
+                  BATTERY SAVER TIP
                 </Text>
               </View>
-              <Ionicons name="terminal-outline" size={22} color={colors.primary} />
-            </Pressable>
-          </Card>
-        )}
-
-        {/* 8. Session & Sign Out */}
-        <Card variant="default" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark, marginTop: spacing.md }]}>
-          <View style={styles.settingRow}>
-            <View style={{ flex: 1 }}>
-              <Text variant="title" style={{ color: colors.text, fontSize: 15 }}>
-                Signed in as
+              <Text
+                variant="body"
+                style={{
+                  color: colors.textMuted,
+                  marginTop: spacing.xs,
+                  fontSize: 13,
+                  lineHeight: 18,
+                }}
+              >
+                Allow unrestricted battery for reliable background GPS.
               </Text>
-              <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
-                {userEmail || 'Signed-in Account'}
-              </Text>
-            </View>
-            <Button
-              title={busy === 'signout' ? 'Signing out...' : 'Sign Out'}
-              variant="secondary"
-              size="sm"
-              onPress={() => void handleSignOut()}
-            />
-          </View>
-        </Card>
+            </Card>
 
-        {/* 9. Danger Zone: Delete Account & Data */}
-        <Card
-          variant="elevated"
-          style={[
-            styles.card,
-            {
-              backgroundColor: colors.surfaceElevated,
-              borderColor: colors.dangerBorder,
-              borderWidth: 1.5,
-              marginTop: spacing.xl,
-            },
-          ]}
-        >
-          <View style={styles.alertHeader}>
-            <Ionicons name="warning-outline" size={20} color={colors.danger} />
-            <Text variant="title" style={{ color: colors.danger, marginLeft: spacing.xs, fontSize: 16 }}>
-              Delete Account &amp; Data
+            {/* 7. Community & Support */}
+            <Text
+              variant="label"
+              style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}
+            >
+              COMMUNITY & SUPPORT
             </Text>
-          </View>
-          <Text variant="body" style={{ color: colors.textMuted, marginTop: 6, lineHeight: 18, fontSize: 13 }}>
-            Permanently deletes your profile, match history, and saved routes. This cannot be undone.
-          </Text>
+            <Card
+              variant="default"
+              style={[
+                styles.card,
+                { backgroundColor: colors.surface, borderColor: colors.borderDark, padding: 0 },
+              ]}
+            >
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setFeedbackModalVisible(true)}
+                style={[styles.settingRow, { padding: spacing.md }]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Transmit Field Feedback
+                  </Text>
+                </View>
+                <Ionicons name="chatbubble-ellipses-outline" size={20} color={colors.accent} />
+              </Pressable>
 
-          {!confirmingDelete ? (
-            <Button
-              title="Delete Account & Data"
-              variant="danger"
-              size="sm"
-              style={{ marginTop: spacing.md }}
-              onPress={() => {
-                triggerHaptic('buttonTap');
-                setConfirmingDelete(true);
-              }}
-            />
-          ) : (
-            <View style={{ marginTop: spacing.md }}>
-              <Text variant="label" style={{ color: colors.text }}>
-                Type {DELETE_WORD} to confirm permanent deletion:
-              </Text>
-              <TextInput
-                value={deleteWord}
-                onChangeText={setDeleteWord}
-                autoCapitalize="characters"
-                placeholder={DELETE_WORD}
-                placeholderTextColor={colors.textSubtle}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void Linking.openURL(getPlayStoreReviewUrl())}
                 style={[
-                  styles.confirmInput,
+                  styles.settingRow,
+                  { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark },
+                ]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Rate GhostRun on Play Store
+                  </Text>
+                </View>
+                <Ionicons name="star-outline" size={20} color={colors.warning} />
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void Linking.openURL(formatSupportEmailUrl())}
+                style={[
+                  styles.settingRow,
+                  { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark },
+                ]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    Contact Support
+                  </Text>
+                </View>
+                <Ionicons name="mail-outline" size={20} color={colors.primary} />
+              </Pressable>
+            </Card>
+
+            {/* Admin Command Console Entry (Admins Only) */}
+            {isAdmin && (
+              <Card
+                variant="elevated"
+                style={[
+                  styles.card,
                   {
-                    backgroundColor: colors.surface,
-                    color: colors.text,
-                    borderColor: colors.dangerBorder,
-                    borderRadius: radii.sm,
+                    backgroundColor: colors.surfaceElevated,
+                    borderColor: colors.primary,
+                    borderWidth: 1.5,
+                    marginTop: spacing.md,
                   },
                 ]}
-              />
-              <View style={styles.confirmRow}>
-                <Button
-                  title="Cancel"
-                  variant="secondary"
-                  size="sm"
-                  style={{ flex: 1 }}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Open Command Console"
                   onPress={() => {
                     triggerHaptic('buttonTap');
-                    setConfirmingDelete(false);
-                    setDeleteWord('');
+                    router.push('/admin' as any);
                   }}
-                />
+                  style={styles.settingRow}
+                >
+                  <View style={{ flex: 1 }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        marginBottom: 2,
+                      }}
+                    >
+                      <View
+                        style={{
+                          width: 6,
+                          height: 6,
+                          borderRadius: 3,
+                          backgroundColor: colors.primary,
+                        }}
+                      />
+                      <Text variant="title" style={{ color: colors.primary, fontSize: 15 }}>
+                        Command Console
+                      </Text>
+                    </View>
+                    <Text variant="caption" style={{ color: colors.textMuted }}>
+                      Level 4 clearance verified. Manage live remote config, kill-switches, and
+                      telemetry.
+                    </Text>
+                  </View>
+                  <Ionicons name="terminal-outline" size={22} color={colors.primary} />
+                </Pressable>
+              </Card>
+            )}
+
+            {/* 8. Session & Sign Out */}
+            <Card
+              variant="default"
+              style={[
+                styles.card,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.borderDark,
+                  marginTop: spacing.md,
+                },
+              ]}
+            >
+              <View style={styles.settingRow}>
+                <View style={{ flex: 1 }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 15 }}>
+                    Signed in as
+                  </Text>
+                  <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
+                    {userEmail || 'Signed-in Account'}
+                  </Text>
+                </View>
                 <Button
-                  title={busy === 'delete' ? 'Purging...' : 'Confirm Delete'}
-                  variant="danger"
+                  title={busy === 'signout' ? 'Signing out...' : 'Sign Out'}
+                  variant="secondary"
                   size="sm"
-                  disabled={busy === 'delete' || deleteWord.trim().toUpperCase() !== DELETE_WORD}
-                  style={{ flex: 1 }}
-                  onPress={() => void deleteAccount()}
+                  onPress={() => void handleSignOut()}
                 />
               </View>
-            </View>
-          )}
-        </Card>
+            </Card>
 
+            {/* 9. Danger Zone: Delete Account & Data */}
+            <Card
+              variant="elevated"
+              style={[
+                styles.card,
+                {
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.dangerBorder,
+                  borderWidth: 1.5,
+                  marginTop: spacing.xl,
+                },
+              ]}
+            >
+              <View style={styles.alertHeader}>
+                <Ionicons name="warning-outline" size={20} color={colors.danger} />
+                <Text
+                  variant="title"
+                  style={{ color: colors.danger, marginLeft: spacing.xs, fontSize: 16 }}
+                >
+                  Delete Account &amp; Data
+                </Text>
+              </View>
+              <Text
+                variant="body"
+                style={{ color: colors.textMuted, marginTop: 6, lineHeight: 18, fontSize: 13 }}
+              >
+                Permanently deletes your profile, match history, and saved routes. This cannot be
+                undone.
+              </Text>
+
+              {!confirmingDelete ? (
+                <Button
+                  title="Delete Account & Data"
+                  variant="danger"
+                  size="sm"
+                  style={{ marginTop: spacing.md }}
+                  onPress={() => {
+                    triggerHaptic('buttonTap');
+                    setConfirmingDelete(true);
+                  }}
+                />
+              ) : (
+                <View style={{ marginTop: spacing.md }}>
+                  <Text variant="label" style={{ color: colors.text }}>
+                    Type {DELETE_WORD} to confirm permanent deletion:
+                  </Text>
+                  <TextInput
+                    value={deleteWord}
+                    onChangeText={setDeleteWord}
+                    autoCapitalize="characters"
+                    placeholder={DELETE_WORD}
+                    placeholderTextColor={colors.textSubtle}
+                    style={[
+                      styles.confirmInput,
+                      {
+                        backgroundColor: colors.surface,
+                        color: colors.text,
+                        borderColor: colors.dangerBorder,
+                        borderRadius: radii.sm,
+                      },
+                    ]}
+                  />
+                  <View style={styles.confirmRow}>
+                    <Button
+                      title="Cancel"
+                      variant="secondary"
+                      size="sm"
+                      style={{ flex: 1 }}
+                      onPress={() => {
+                        triggerHaptic('buttonTap');
+                        setConfirmingDelete(false);
+                        setDeleteWord('');
+                      }}
+                    />
+                    <Button
+                      title={busy === 'delete' ? 'Purging...' : 'Confirm Delete'}
+                      variant="danger"
+                      size="sm"
+                      disabled={
+                        busy === 'delete' || deleteWord.trim().toUpperCase() !== DELETE_WORD
+                      }
+                      style={{ flex: 1 }}
+                      onPress={() => void deleteAccount()}
+                    />
                   </View>
+                </View>
+              )}
+            </Card>
+          </View>
         )}
 
         {/* Notices and errors */}
         {notice !== '' && (
-          <Text variant="body" style={{ color: colors.primary, marginTop: spacing.md, textAlign: 'center' }}>
+          <Text
+            variant="body"
+            style={{ color: colors.primary, marginTop: spacing.md, textAlign: 'center' }}
+          >
             {notice}
           </Text>
         )}
         {error !== '' && (
-          <Text variant="body" style={{ color: colors.danger, marginTop: spacing.md, textAlign: 'center' }}>
+          <Text
+            variant="body"
+            style={{ color: colors.danger, marginTop: spacing.md, textAlign: 'center' }}
+          >
             {error}
           </Text>
         )}

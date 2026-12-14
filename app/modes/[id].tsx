@@ -67,7 +67,10 @@ export default function ModeDetailScreen() {
         <Text variant="title" style={{ color: colors.text, marginTop: spacing.md }}>
           UNKNOWN MISSION PROFILE
         </Text>
-        <Text variant="body" style={{ color: colors.textMuted, marginTop: spacing.xs, textAlign: 'center' }}>
+        <Text
+          variant="body"
+          style={{ color: colors.textMuted, marginTop: spacing.xs, textAlign: 'center' }}
+        >
           The requested game mode is not in active registry service.
         </Text>
         <Button
@@ -123,7 +126,11 @@ export default function ModeDetailScreen() {
             <Text variant="display" style={{ color: colors.text }}>
               {module.name}
             </Text>
-            <Text variant="body" numberOfLines={2} style={{ color: colors.textMuted, marginTop: 4, lineHeight: 20 }}>
+            <Text
+              variant="body"
+              numberOfLines={2}
+              style={{ color: colors.textMuted, marginTop: 4, lineHeight: 20 }}
+            >
               {module.tagline}
             </Text>
           </View>
@@ -146,7 +153,10 @@ export default function ModeDetailScreen() {
 
         {/* Tips & Mechanics */}
         {module.briefing?.intel && module.briefing.intel.length > 0 && (
-          <Card variant="default" style={[styles.intelCard, { marginTop: spacing.md, backgroundColor: colors.surface }]}>
+          <Card
+            variant="default"
+            style={[styles.intelCard, { marginTop: spacing.md, backgroundColor: colors.surface }]}
+          >
             <Text variant="label" style={{ color: colors.radarScan, marginBottom: spacing.xs }}>
               TIPS & HOW IT WORKS
             </Text>
@@ -155,7 +165,10 @@ export default function ModeDetailScreen() {
                 <Text variant="mono" style={{ color: colors.radarScan, marginRight: spacing.xs }}>
                   ▸
                 </Text>
-                <Text variant="body" style={{ color: colors.text, flex: 1, fontSize: 13, lineHeight: 18 }}>
+                <Text
+                  variant="body"
+                  style={{ color: colors.text, flex: 1, fontSize: 13, lineHeight: 18 }}
+                >
                   {bullet}
                 </Text>
               </View>
@@ -183,7 +196,12 @@ export default function ModeDetailScreen() {
               ]}
             >
               <View style={styles.modAccordionTitleRow}>
-                <View style={[styles.modAccordionIconWrap, { backgroundColor: 'rgba(234, 179, 8, 0.12)' }]}>
+                <View
+                  style={[
+                    styles.modAccordionIconWrap,
+                    { backgroundColor: 'rgba(234, 179, 8, 0.12)' },
+                  ]}
+                >
                   <Ionicons name="sparkles-outline" size={16} color={colors.warning} />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -191,7 +209,9 @@ export default function ModeDetailScreen() {
                     COMPATIBLE MODIFIERS & ROLES ({compatibleModules.length})
                   </Text>
                   <Text variant="caption" style={{ color: colors.textMuted, marginTop: 1 }}>
-                    {modifiersOpen ? 'Tap to collapse mutators list' : 'Tap to expand mutators & roles'}
+                    {modifiersOpen
+                      ? 'Tap to collapse mutators list'
+                      : 'Tap to expand mutators & roles'}
                   </Text>
                 </View>
               </View>
@@ -241,10 +261,22 @@ export default function ModeDetailScreen() {
                           size="sm"
                         />
                       </View>
-                      <Text variant="title" style={{ color: colors.text, fontSize: 13, marginTop: 6 }}>
+                      <Text
+                        variant="title"
+                        style={{ color: colors.text, fontSize: 13, marginTop: 6 }}
+                      >
                         {item.name}
                       </Text>
-                      <Text variant="caption" numberOfLines={2} style={{ color: colors.textMuted, marginTop: 2, fontSize: 11, lineHeight: 15 }}>
+                      <Text
+                        variant="caption"
+                        numberOfLines={2}
+                        style={{
+                          color: colors.textMuted,
+                          marginTop: 2,
+                          fontSize: 11,
+                          lineHeight: 15,
+                        }}
+                      >
                         {item.tagline}
                       </Text>
                     </Card>

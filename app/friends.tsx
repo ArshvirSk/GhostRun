@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Modal,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Platform,
@@ -11,7 +10,6 @@ import {
   ScrollView,
   Share,
   StyleSheet,
-  Switch,
   TextInput,
   useWindowDimensions,
   View,
@@ -33,8 +31,6 @@ import {
   FriendRequest,
   SearchedOperative,
   HostPresence,
-  formatFriendInviteUrl,
-  formatFriendDeepLink,
   formatFriendWebInviteUrl,
 } from '../src/lib/friendsCore';
 import {
@@ -48,7 +44,7 @@ import {
 } from '../src/lib/friends';
 import { OperativeBeaconModal } from '../src/components/OperativeBeaconModal';
 import { OperativeBeaconScannerModal } from '../src/components/OperativeBeaconScannerModal';
-import { normalizeForSearch, matchesSearchQuery } from '../src/lib/codename';
+import { matchesSearchQuery } from '../src/lib/codename';
 
 type FriendsTabKey = 'friends' | 'requests' | 'add';
 
@@ -57,7 +53,7 @@ export default function FriendsScreen() {
   const params = useLocalSearchParams<{ add?: string; tab?: string }>();
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
-  const { colors, spacing, radii, isDark } = useTheme();
+  const { colors, spacing, isDark } = useTheme();
   const userProfile = useUserStore((s) => s.profile);
 
   const [activeTab, setActiveTab] = useState<FriendsTabKey>('friends');
@@ -132,7 +128,10 @@ export default function FriendsScreen() {
 
   // Initial load
   useEffect(() => {
-    void loadData();
+    const rafId = requestAnimationFrame(() => {
+      void loadData();
+    });
+    return () => cancelAnimationFrame(rafId);
   }, [loadData]);
 
   // Real-time synchronization for instant friend requests, acceptances, and presence updates
@@ -141,20 +140,12 @@ export default function FriendsScreen() {
 
     const channel = supabase
       .channel('friends-realtime-sync')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'friendships' },
-        () => {
-          void loadData(true);
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'host_presence' },
-        () => {
-          void loadData(true);
-        }
-      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, () => {
+        void loadData(true);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'host_presence' }, () => {
+        void loadData(true);
+      })
       .subscribe();
 
     return () => {
@@ -167,14 +158,19 @@ export default function FriendsScreen() {
   useFocusEffect(
     useCallback(() => {
       void loadData(true);
-    }, [loadData])
+    }, [loadData]),
   );
 
-  const handleBeaconOperativeScanned = async (target: string): Promise<{ success: boolean; message: string }> => {
+  const handleBeaconOperativeScanned = async (
+    target: string,
+  ): Promise<{ success: boolean; message: string }> => {
     try {
       const res = await sendFriendRequest(target);
       if (!res.success) {
-        return { success: false, message: res.reason || res.error || 'Failed to send friend request' };
+        return {
+          success: false,
+          message: res.reason || res.error || 'Failed to send friend request',
+        };
       }
       await loadData(true);
       return { success: true, message: `Friend request sent to ${target}!` };
@@ -186,21 +182,36 @@ export default function FriendsScreen() {
     }
   };
 
+  const handleTabChange = useCallback(
+    (id: string) => {
+      const tabKey = id as FriendsTabKey;
+      setActiveTab(tabKey);
+      setStatusMessage('');
+      const pageIndex = tabKey === 'friends' ? 0 : tabKey === 'requests' ? 1 : 2;
+      pagerRef.current?.scrollTo({ x: pageIndex * screenWidth, animated: true });
+      void loadData(true);
+    },
+    [loadData, screenWidth],
+  );
+
   // Handle deep link / navigation parameter (e.g. ghost-run://friends?add=AlphaOP or ?tab=add)
   useEffect(() => {
     if (params.add) {
       const decoded = decodeURIComponent(params.add).trim();
       if (decoded) {
-        setTargetHandle(decoded);
-        setActiveTab('add');
-        setTimeout(() => {
+        const timer = setTimeout(() => {
+          setTargetHandle(decoded);
+          setActiveTab('add');
           pagerRef.current?.scrollTo({ x: 2 * screenWidth, animated: true });
         }, 100);
+        return () => clearTimeout(timer);
       }
     } else if (params.tab && ['friends', 'requests', 'add'].includes(params.tab)) {
-      handleTabChange(params.tab as FriendsTabKey);
+      const tab = params.tab as FriendsTabKey;
+      const rafId = requestAnimationFrame(() => handleTabChange(tab));
+      return () => cancelAnimationFrame(rafId);
     }
-  }, [params.add, params.tab, screenWidth]);
+  }, [params.add, params.tab, screenWidth, handleTabChange]);
 
   // Live debounced search for operatives in registry
   useEffect(() => {
@@ -210,12 +221,14 @@ export default function FriendsScreen() {
 
     const trimmed = targetHandle.trim().replace(/^@/, '');
     if (trimmed.length < 2) {
-      setSearchResults([]);
-      setIsSearching(false);
-      return;
+      const rafId = requestAnimationFrame(() => {
+        setSearchResults([]);
+        setIsSearching(false);
+      });
+      return () => cancelAnimationFrame(rafId);
     }
 
-    setIsSearching(true);
+    const rafId = requestAnimationFrame(() => setIsSearching(true));
     searchTimeoutRef.current = setTimeout(async () => {
       try {
         const results = await searchOperatives(trimmed);
@@ -228,30 +241,18 @@ export default function FriendsScreen() {
     }, 300);
 
     return () => {
+      cancelAnimationFrame(rafId);
       if (searchTimeoutRef.current) {
         clearTimeout(searchTimeoutRef.current);
       }
     };
   }, [targetHandle]);
 
-  const handleTabChange = (id: string) => {
-    const tabKey = id as FriendsTabKey;
-    setActiveTab(tabKey);
-    setStatusMessage('');
-    const pageIndex = tabKey === 'friends' ? 0 : tabKey === 'requests' ? 1 : 2;
-    pagerRef.current?.scrollTo({ x: pageIndex * screenWidth, animated: true });
-    void loadData(true);
-  };
-
   const handlePagerScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetX = e.nativeEvent.contentOffset.x;
     const pageIndex = Math.round(offsetX / screenWidth);
     const newTab: FriendsTabKey =
-      pageIndex === 0
-        ? 'friends'
-        : pageIndex === 1
-        ? 'requests'
-        : 'add';
+      pageIndex === 0 ? 'friends' : pageIndex === 1 ? 'requests' : 'add';
     if (newTab !== activeTab) {
       triggerHaptic('buttonTap');
       setActiveTab(newTab);
@@ -278,8 +279,8 @@ export default function FriendsScreen() {
         res.status === 'already_friends'
           ? `You and ${clean} are already connected!`
           : res.status === 'accepted'
-          ? `Friend request accepted! You and ${clean} are now connected.`
-          : `Friend request sent to ${clean}.`
+            ? `Friend request accepted! You and ${clean} are now connected.`
+            : `Friend request sent to ${clean}.`,
       );
       void loadData();
       // Re-query search to update status badge
@@ -311,26 +312,22 @@ export default function FriendsScreen() {
 
   const handleRemoveFriend = (friendId: string, name: string) => {
     triggerHaptic('buttonTap');
-    Alert.alert(
-      'Remove Friend',
-      `Remove @${name} from your friends?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: async () => {
-            const ok = await removeFriend(friendId);
-            if (ok) {
-              triggerHaptic('tagConfirmed');
-              void loadData();
-            } else {
-              Alert.alert('Error', 'Failed to remove friend');
-            }
-          },
+    Alert.alert('Remove Friend', `Remove @${name} from your friends?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          const ok = await removeFriend(friendId);
+          if (ok) {
+            triggerHaptic('tagConfirmed');
+            void loadData();
+          } else {
+            Alert.alert('Error', 'Failed to remove friend');
+          }
         },
-      ]
-    );
+      },
+    ]);
   };
 
   const handleShareInvite = async () => {
@@ -339,8 +336,8 @@ export default function FriendsScreen() {
       const tag = userProfile?.handle
         ? `@${userProfile.handle}`
         : userProfile?.display_name
-        ? `@${userProfile.display_name}`
-        : 'Player';
+          ? `@${userProfile.display_name}`
+          : 'Player';
       const myIdentifier = userProfile?.handle || userProfile?.display_name || 'Player';
       const webInviteUrl = formatFriendWebInviteUrl(myIdentifier);
 
@@ -353,7 +350,6 @@ export default function FriendsScreen() {
       // share dismissed
     }
   };
-
 
   return (
     <KeyboardAvoidingView
@@ -382,14 +378,21 @@ export default function FriendsScreen() {
           </Text>
         </Pressable>
 
-        <Text variant="display" style={{ color: colors.text, marginTop: spacing.xs, marginBottom: spacing.sm }}>
+        <Text
+          variant="display"
+          style={{ color: colors.text, marginTop: spacing.xs, marginBottom: spacing.sm }}
+        >
           FRIENDS
         </Text>
 
         {/* 3-Tab Segment Bar */}
         <SegmentBar
           items={[
-            { id: 'friends', label: 'FRIENDS', badge: friends.length > 0 ? friends.length : undefined },
+            {
+              id: 'friends',
+              label: 'FRIENDS',
+              badge: friends.length > 0 ? friends.length : undefined,
+            },
             {
               id: 'requests',
               label: 'REQUESTS',
@@ -449,8 +452,14 @@ export default function FriendsScreen() {
                     pressed && { opacity: 0.8, transform: [{ scale: 0.98 }] },
                   ]}
                 >
-                  <Ionicons name="trophy-outline" size={16} color={colors.accent || colors.primary} />
-                  <Text style={[styles.minimalActionText, { color: colors.text }]}>Leaderboard</Text>
+                  <Ionicons
+                    name="trophy-outline"
+                    size={16}
+                    color={colors.accent || colors.primary}
+                  />
+                  <Text style={[styles.minimalActionText, { color: colors.text }]}>
+                    Leaderboard
+                  </Text>
                   <Ionicons name="chevron-forward" size={13} color={colors.textMuted} />
                 </Pressable>
 
@@ -478,7 +487,9 @@ export default function FriendsScreen() {
                 <View style={styles.radarSection}>
                   <View style={styles.radarHeader}>
                     <View style={[styles.liveDot, { backgroundColor: '#10B981' }]} />
-                    <Text style={[styles.radarTitle, { color: colors.text }]}>FRIENDS HOSTING NOW</Text>
+                    <Text style={[styles.radarTitle, { color: colors.text }]}>
+                      FRIENDS HOSTING NOW
+                    </Text>
                   </View>
                   {hostingFriends.map((host) => (
                     <Card
@@ -487,7 +498,9 @@ export default function FriendsScreen() {
                       style={[
                         styles.radarCard,
                         {
-                          backgroundColor: isDark ? 'rgba(16, 185, 129, 0.08)' : 'rgba(16, 185, 129, 0.06)',
+                          backgroundColor: isDark
+                            ? 'rgba(16, 185, 129, 0.08)'
+                            : 'rgba(16, 185, 129, 0.06)',
                           borderColor: '#10B981',
                         },
                       ]}
@@ -504,7 +517,8 @@ export default function FriendsScreen() {
                             </View>
                           </View>
                           <Text style={[styles.radarHostDetails, { color: colors.textMuted }]}>
-                            Mode: {host.modeId.toUpperCase()} • {host.playerCount} {host.playerCount === 1 ? 'player' : 'players'} in lobby
+                            Mode: {host.modeId.toUpperCase()} • {host.playerCount}{' '}
+                            {host.playerCount === 1 ? 'player' : 'players'} in lobby
                           </Text>
                         </View>
                         <Button
@@ -568,9 +582,7 @@ export default function FriendsScreen() {
                   ]}
                 >
                   <Ionicons name="people-outline" size={44} color={colors.textMuted} />
-                  <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                    No Friends Added
-                  </Text>
+                  <Text style={[styles.emptyTitle, { color: colors.text }]}>No Friends Added</Text>
                   <Text style={[styles.emptySub, { color: colors.textMuted }]}>
                     Add friends by username or share your invite link to play together.
                   </Text>
@@ -582,7 +594,9 @@ export default function FriendsScreen() {
                     style={{ marginTop: 14 }}
                   />
                 </Card>
-              ) : friends.filter((f) => matchesSearchQuery(friendSearchQuery, f.displayName, f.handle, f.tagline)).length === 0 ? (
+              ) : friends.filter((f) =>
+                  matchesSearchQuery(friendSearchQuery, f.displayName, f.handle, f.tagline),
+                ).length === 0 ? (
                 <Card
                   variant="default"
                   style={[
@@ -595,91 +609,111 @@ export default function FriendsScreen() {
                   ]}
                 >
                   <Text style={[styles.emptySubText, { color: colors.textMuted }]}>
-                    No friends match "{friendSearchQuery}".
+                    No friends match &ldquo;{friendSearchQuery}&rdquo;.
                   </Text>
                 </Card>
               ) : (
                 friends
-                  .filter((f) => matchesSearchQuery(friendSearchQuery, f.displayName, f.handle, f.tagline))
+                  .filter((f) =>
+                    matchesSearchQuery(friendSearchQuery, f.displayName, f.handle, f.tagline),
+                  )
                   .map((f) => {
-                  const initial = (f.displayName || '?')[0].toUpperCase();
-                  return (
-                    <Card
-                      key={f.userId}
-                      variant="default"
-                      style={[
-                        styles.friendCard,
-                        {
-                          backgroundColor: isDark ? colors.surfaceElevated : colors.surface,
-                          borderColor: colors.border,
-                        },
-                      ]}
-                    >
-                      <View style={styles.friendRow}>
-                        {/* Operative Info (Tappable to view full profile) */}
-                        <Pressable
-                          accessibilityRole="button"
-                          onPress={() => openOperativeProfile(f.userId, f.displayName, f.color)}
-                          style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 8 }}
-                        >
-                          {/* Avatar */}
-                          <View
-                            style={[
-                              styles.avatarCircle,
-                              { backgroundColor: f.color || colors.primary },
-                            ]}
+                    const initial = (f.displayName || '?')[0].toUpperCase();
+                    return (
+                      <Card
+                        key={f.userId}
+                        variant="default"
+                        style={[
+                          styles.friendCard,
+                          {
+                            backgroundColor: isDark ? colors.surfaceElevated : colors.surface,
+                            borderColor: colors.border,
+                          },
+                        ]}
+                      >
+                        <View style={styles.friendRow}>
+                          {/* Operative Info (Tappable to view full profile) */}
+                          <Pressable
+                            accessibilityRole="button"
+                            onPress={() => openOperativeProfile(f.userId, f.displayName, f.color)}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              flex: 1,
+                              marginRight: 8,
+                            }}
                           >
-                            <Text style={styles.avatarInitial}>{initial}</Text>
-                          </View>
-
-                          {/* Operative Info */}
-                          <View style={styles.friendMeta}>
-                            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-                              <Text style={[styles.friendName, { color: colors.text }]}>
-                                {f.displayName}
-                              </Text>
-                              {Boolean(f.tagline) && (
-                                <Text style={[styles.taglineMuted, { color: colors.textMuted }]}>
-                                  #{f.tagline}
-                                </Text>
-                              )}
-                              {f.showPresence && (
-                                <View
-                                  style={[
-                                    styles.liveBadge,
-                                    {
-                                      backgroundColor: isDark
-                                        ? 'rgba(74, 222, 128, 0.15)'
-                                        : 'rgba(22, 101, 52, 0.12)',
-                                    },
-                                  ]}
-                                >
-                                  <View style={[styles.liveDot, { backgroundColor: colors.success }]} />
-                                  <Text style={[styles.liveText, { color: colors.success }]}>
-                                    LIVE
-                                  </Text>
-                                </View>
-                              )}
+                            {/* Avatar */}
+                            <View
+                              style={[
+                                styles.avatarCircle,
+                                { backgroundColor: f.color || colors.primary },
+                              ]}
+                            >
+                              <Text style={styles.avatarInitial}>{initial}</Text>
                             </View>
-                            <Text style={[styles.friendHandle, { color: colors.textMuted }]}>
-                              {f.handle ? `@${f.handle}` : 'GhostRun Player'}
-                            </Text>
-                          </View>
-                        </Pressable>
 
-                        {/* Remove Action */}
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={`Remove ${f.displayName}`}
-                          onPress={() => handleRemoveFriend(f.userId, f.displayName)}
-                          style={[styles.removeBtn, { borderColor: colors.border }]}
-                        >
-                          <Ionicons name="person-remove-outline" size={16} color={colors.danger} />
-                        </Pressable>
-                      </View>
-                    </Card>
-                  );
-                })
+                            {/* Operative Info */}
+                            <View style={styles.friendMeta}>
+                              <View
+                                style={{
+                                  flexDirection: 'row',
+                                  alignItems: 'baseline',
+                                  gap: 6,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <Text style={[styles.friendName, { color: colors.text }]}>
+                                  {f.displayName}
+                                </Text>
+                                {Boolean(f.tagline) && (
+                                  <Text style={[styles.taglineMuted, { color: colors.textMuted }]}>
+                                    #{f.tagline}
+                                  </Text>
+                                )}
+                                {f.showPresence && (
+                                  <View
+                                    style={[
+                                      styles.liveBadge,
+                                      {
+                                        backgroundColor: isDark
+                                          ? 'rgba(74, 222, 128, 0.15)'
+                                          : 'rgba(22, 101, 52, 0.12)',
+                                      },
+                                    ]}
+                                  >
+                                    <View
+                                      style={[styles.liveDot, { backgroundColor: colors.success }]}
+                                    />
+                                    <Text style={[styles.liveText, { color: colors.success }]}>
+                                      LIVE
+                                    </Text>
+                                  </View>
+                                )}
+                              </View>
+                              <Text style={[styles.friendHandle, { color: colors.textMuted }]}>
+                                {f.handle ? `@${f.handle}` : 'GhostRun Player'}
+                              </Text>
+                            </View>
+                          </Pressable>
+
+                          {/* Remove Action */}
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Remove ${f.displayName}`}
+                            onPress={() => handleRemoveFriend(f.userId, f.displayName)}
+                            style={[styles.removeBtn, { borderColor: colors.border }]}
+                          >
+                            <Ionicons
+                              name="person-remove-outline"
+                              size={16}
+                              color={colors.danger}
+                            />
+                          </Pressable>
+                        </View>
+                      </Card>
+                    );
+                  })
               )}
             </TacticalPullRefreshScrollView>
           </View>
@@ -1021,7 +1055,12 @@ export default function FriendsScreen() {
                           <Pressable
                             accessibilityRole="button"
                             onPress={() => openOperativeProfile(op.id, op.displayName, op.color)}
-                            style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 8 }}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              flex: 1,
+                              marginRight: 8,
+                            }}
                           >
                             <View
                               style={[
@@ -1032,7 +1071,14 @@ export default function FriendsScreen() {
                               <Text style={styles.avatarInitialSmall}>{initial}</Text>
                             </View>
                             <View style={{ flex: 1, marginLeft: 10 }}>
-                              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5, flexWrap: 'wrap' }}>
+                              <View
+                                style={{
+                                  flexDirection: 'row',
+                                  alignItems: 'baseline',
+                                  gap: 5,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
                                 <Text style={[styles.friendName, { color: colors.text }]}>
                                   {op.displayName}
                                 </Text>
@@ -1094,7 +1140,13 @@ export default function FriendsScreen() {
                               variant="primary"
                               size="sm"
                               disabled={sendingRequest}
-                              onPress={() => void handleSendRequestTo(op.tagline ? `${op.displayName}#${op.tagline}` : (op.handle || op.displayName))}
+                              onPress={() =>
+                                void handleSendRequestTo(
+                                  op.tagline
+                                    ? `${op.displayName}#${op.tagline}`
+                                    : op.handle || op.displayName,
+                                )
+                              }
                             />
                           )}
                         </View>
@@ -1121,7 +1173,8 @@ export default function FriendsScreen() {
                           No Players Found
                         </Text>
                         <Text style={[styles.searchEmptySub, { color: colors.textMuted }]}>
-                          No players match "{targetHandle.trim()}". You can send an invite link below or scan their QR code directly.
+                          No players match &ldquo;{targetHandle.trim()}&rdquo;. You can send an
+                          invite link below or scan their QR code directly.
                         </Text>
                       </View>
                     </View>
@@ -1150,10 +1203,9 @@ export default function FriendsScreen() {
                               ? 'rgba(74, 222, 128, 0.15)'
                               : 'rgba(22, 101, 52, 0.12)'
                             : isDark
-                            ? 'rgba(248, 113, 113, 0.15)'
-                            : 'rgba(153, 27, 27, 0.12)',
-                        borderColor:
-                          statusType === 'success' ? colors.success : colors.danger,
+                              ? 'rgba(248, 113, 113, 0.15)'
+                              : 'rgba(153, 27, 27, 0.12)',
+                        borderColor: statusType === 'success' ? colors.success : colors.danger,
                       },
                     ]}
                   >
@@ -1170,8 +1222,7 @@ export default function FriendsScreen() {
                       style={[
                         styles.statusBoxText,
                         {
-                          color:
-                            statusType === 'success' ? colors.success : colors.danger,
+                          color: statusType === 'success' ? colors.success : colors.danger,
                         },
                       ]}
                     >

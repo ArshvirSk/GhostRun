@@ -63,7 +63,8 @@ function ExtraItemCard({
 }: ExtraItemCardProps) {
   const { colors, spacing } = useTheme();
   const hasParams = item.params.length > 0;
-  const rulesSummary = item.rules?.summary && item.rules.summary !== item.tagline ? item.rules.summary : null;
+  const rulesSummary =
+    item.rules?.summary && item.rules.summary !== item.tagline ? item.rules.summary : null;
 
   return (
     <Card
@@ -91,7 +92,10 @@ function ExtraItemCard({
             <Text variant="title" style={{ color: colors.text, fontSize: 15 }}>
               {item.name}
             </Text>
-            <Text variant="label" style={{ color: isSelected ? accentColor : colors.textSubtle, fontSize: 10 }}>
+            <Text
+              variant="label"
+              style={{ color: isSelected ? accentColor : colors.textSubtle, fontSize: 10 }}
+            >
               {subtitle}
             </Text>
           </View>
@@ -187,7 +191,9 @@ export default function HostExtrasScreen() {
 
   const recommendedOrder = RECOMMENDED_FOR_MODE[selectedMode] || [];
   const recommendedSet = new Set(recommendedOrder);
-  const compatibleById = new Map([...compatibleRoles, ...compatibleModifiers].map((item) => [item.id, item]));
+  const compatibleById = new Map(
+    [...compatibleRoles, ...compatibleModifiers].map((item) => [item.id, item]),
+  );
   const recommendedItems = recommendedOrder
     .map((id) => compatibleById.get(id))
     .filter((item): item is ModeModule => Boolean(item));
@@ -267,7 +273,10 @@ export default function HostExtrasScreen() {
         {/* Recommended Section (tailored to chosen mode) */}
         {recommendedItems.length > 0 && (
           <>
-            <Text variant="label" style={{ color: colors.accent, letterSpacing: 1.5, marginBottom: spacing.xs }}>
+            <Text
+              variant="label"
+              style={{ color: colors.accent, letterSpacing: 1.5, marginBottom: spacing.xs }}
+            >
               RECOMMENDED FOR {currentBase?.name?.toUpperCase() || 'THIS MODE'}
             </Text>
             {recommendedItems.map(renderExtraCard)}
@@ -286,7 +295,9 @@ export default function HostExtrasScreen() {
                 marginBottom: spacing.xs,
               }}
             >
-              {recommendedItems.some((item) => item.layer === 'role') ? 'MORE ROLES' : 'SPECIAL ROLES'}
+              {recommendedItems.some((item) => item.layer === 'role')
+                ? 'MORE ROLES'
+                : 'SPECIAL ROLES'}
             </Text>
             {remainingRoles.map(renderExtraCard)}
           </>
@@ -300,11 +311,14 @@ export default function HostExtrasScreen() {
               style={{
                 color: colors.warning,
                 letterSpacing: 1.5,
-                marginTop: recommendedItems.length > 0 || remainingRoles.length > 0 ? spacing.md : 0,
+                marginTop:
+                  recommendedItems.length > 0 || remainingRoles.length > 0 ? spacing.md : 0,
                 marginBottom: spacing.xs,
               }}
             >
-              {recommendedItems.some((item) => item.layer === 'modifier') ? 'MORE MODIFIERS' : 'ENVIRONMENTAL MODIFIERS'}
+              {recommendedItems.some((item) => item.layer === 'modifier')
+                ? 'MORE MODIFIERS'
+                : 'ENVIRONMENTAL MODIFIERS'}
             </Text>
             {remainingModifiers.map(renderExtraCard)}
           </>
@@ -313,8 +327,12 @@ export default function HostExtrasScreen() {
         {/* Incompatible Items (Compact & Always Expanded) */}
         {totalIncompatible > 0 && (
           <View style={{ marginTop: spacing.md, marginBottom: spacing.lg }}>
-            <Text variant="label" style={{ color: colors.textMuted, letterSpacing: 1.2, marginBottom: spacing.xs }}>
-              NOT AVAILABLE IN {currentBase?.name?.toUpperCase() || 'THIS MODE'} ({totalIncompatible})
+            <Text
+              variant="label"
+              style={{ color: colors.textMuted, letterSpacing: 1.2, marginBottom: spacing.xs }}
+            >
+              NOT AVAILABLE IN {currentBase?.name?.toUpperCase() || 'THIS MODE'} (
+              {totalIncompatible})
             </Text>
             {[...incompatibleRoles, ...incompatibleModifiers].map((item) => {
               const allowedModes = item.compatibleWith
@@ -341,7 +359,12 @@ export default function HostExtrasScreen() {
                       <Text variant="title" style={{ color: colors.textMuted, fontSize: 13 }}>
                         {item.name}
                       </Text>
-                      <Text variant="caption" numberOfLines={1} ellipsizeMode="tail" style={{ color: colors.textSubtle, marginTop: 1 }}>
+                      <Text
+                        variant="caption"
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                        style={{ color: colors.textSubtle, marginTop: 1 }}
+                      >
                         Available in: {allowedModes}
                       </Text>
                     </View>

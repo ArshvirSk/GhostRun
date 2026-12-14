@@ -3,14 +3,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import {
   circleRing,
@@ -21,8 +14,8 @@ import {
 } from '../../src/lib/geo';
 import { stopLocationSharing } from '../../src/lib/location';
 import { supabase } from '../../src/lib/supabase';
-import { colors, radii, spacing } from '../../src/theme/tokens';
-import { Button, Chip, Text } from '../../src/ui';
+import { colors, spacing } from '../../src/theme/tokens';
+import { Button, Text } from '../../src/ui';
 import { formatDistance, useUnits } from '../../src/utils/units';
 import { ShareRoundCardModal } from '../../src/components/ShareRoundCardModal';
 import { StoryCardExportModal } from '../../src/components/StoryCardExportModal';
@@ -227,10 +220,6 @@ function formatKilometers(meters: number): string {
   return `${(Math.max(0, meters) / 1000).toFixed(1)} km`;
 }
 
-function teamLabel(team: Team) {
-  return team === 'runner' ? 'Runner' : team === 'hunter' ? 'Hunter' : 'No team';
-}
-
 function getDisplayModeName(gameMode?: string, moduleName?: string): string {
   if (moduleName) return moduleName.toUpperCase();
   if (!gameMode) return 'TAG HUNT';
@@ -269,9 +258,8 @@ export default function ResultScreen() {
   const [errorMessage, setErrorMessage] = useState('');
   const [rematchBusy, setRematchBusy] = useState(false);
   const [rematchError, setRematchError] = useState('');
-  const [ghostPreview, setGhostPreview] = useState<GhostPreview | null>(null);
-  const [ghostBusy, setGhostBusy] = useState(false);
-  const [ghostScore, setGhostScore] = useState<GhostDuelScore | null>(null);
+  const [, setGhostPreview] = useState<GhostPreview | null>(null);
+  const [, setGhostScore] = useState<GhostDuelScore | null>(null);
   const [roundScore, setRoundScore] = useState<RoundScore | null>(null);
   const [friendUserIds, setFriendUserIds] = useState<Set<string>>(new Set());
   const [requestedUserIds, setRequestedUserIds] = useState<Set<string>>(new Set());
@@ -302,14 +290,6 @@ export default function ResultScreen() {
         setSendingFriendReq((prev) => ({ ...prev, [targetUserId]: false }));
       }
     }
-  };
-
-  const handleInspectPlayer = (userId: string, name?: string, color?: string) => {
-    triggerHaptic('buttonTap');
-    router.push({
-      pathname: '/profile/[id]',
-      params: { id: userId, name: name ?? '', color: color ?? '' },
-    });
   };
 
   const mountedRef = useRef(true);
@@ -478,10 +458,7 @@ export default function ResultScreen() {
 
     // Fetch friend relationships for roster quick-add
     try {
-      const [friendsList, reqs] = await Promise.all([
-        listFriends(),
-        listFriendRequests(),
-      ]);
+      const [friendsList, reqs] = await Promise.all([listFriends(), listFriendRequests()]);
       if (mountedRef.current) {
         setFriendUserIds(new Set(friendsList.map((f) => f.userId)));
         setRequestedUserIds(new Set(reqs.outgoing.map((r) => r.targetId || '').filter(Boolean)));
@@ -613,12 +590,12 @@ export default function ResultScreen() {
       for (let i = 1; i < points.length; i++) {
         total += distanceM(
           { latitude: points[i - 1].latitude, longitude: points[i - 1].longitude },
-          { latitude: points[i].latitude, longitude: points[i].longitude }
+          { latitude: points[i].latitude, longitude: points[i].longitude },
         );
       }
       return total;
     },
-    [trailsByPlayer]
+    [trailsByPlayer],
   );
 
   const trailFeatures = useMemo(() => {
@@ -656,9 +633,11 @@ export default function ResultScreen() {
         roundNumber: 1,
         totalRounds: 3,
         targetTitle: 'Main Clock Tower',
-        targetPhotoUrl: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80',
+        targetPhotoUrl:
+          'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80',
         targetHeading: 42,
-        submissionPhotoUrl: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80',
+        submissionPhotoUrl:
+          'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80',
         submissionHeading: 46,
         distanceErrorM: 2.1,
         headingErrorDeg: 4.0,
@@ -676,9 +655,11 @@ export default function ResultScreen() {
         roundNumber: 2,
         totalRounds: 3,
         targetTitle: 'Park Pavilion',
-        targetPhotoUrl: 'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=600&q=80',
+        targetPhotoUrl:
+          'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=600&q=80',
         targetHeading: 180,
-        submissionPhotoUrl: 'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=600&q=80',
+        submissionPhotoUrl:
+          'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=600&q=80',
         submissionHeading: 192,
         distanceErrorM: 14.5,
         headingErrorDeg: 12.0,
@@ -696,9 +677,11 @@ export default function ResultScreen() {
         roundNumber: 3,
         totalRounds: 3,
         targetTitle: 'Marble Monument',
-        targetPhotoUrl: 'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=800&q=80',
+        targetPhotoUrl:
+          'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=800&q=80',
         targetHeading: 270,
-        submissionPhotoUrl: 'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=800&q=80',
+        submissionPhotoUrl:
+          'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=800&q=80',
         submissionHeading: 285,
         distanceErrorM: 28.6,
         headingErrorDeg: 15.0,
@@ -729,7 +712,12 @@ export default function ResultScreen() {
         <Text variant="headline" color="#FF5A5F" style={{ marginBottom: spacing.md }}>
           Operation not found.
         </Text>
-        <Button title="Return to Base" variant="primary" size="md" onPress={() => router.replace('/play' as any)} />
+        <Button
+          title="Return to Base"
+          variant="primary"
+          size="md"
+          onPress={() => router.replace('/play' as any)}
+        />
       </View>
     );
   }
@@ -750,7 +738,12 @@ export default function ResultScreen() {
             <Text variant="body" color="#FF5A5F" style={{ marginBottom: spacing.md }}>
               {errorMessage}
             </Text>
-            <Button title="Return to Base" variant="secondary" size="md" onPress={() => router.replace('/play' as any)} />
+            <Button
+              title="Return to Base"
+              variant="secondary"
+              size="md"
+              onPress={() => router.replace('/play' as any)}
+            />
           </>
         ) : (
           <>
@@ -792,10 +785,7 @@ export default function ResultScreen() {
   const isGhostDuel =
     game.mode === 'ghost_duel' ||
     (game as unknown as { mode_id?: string }).mode_id === 'ghost_duel';
-  const modeId =
-    game.mode ||
-    (game as unknown as { mode_id?: string }).mode_id ||
-    '';
+  const modeId = game.mode || (game as unknown as { mode_id?: string }).mode_id || '';
   const isPinpoint = modeId === 'pinpoint';
   const isOutbreak = modeId === 'outbreak_horde';
   const isTerritory = modeId === 'territory_pulse';
@@ -804,21 +794,21 @@ export default function ResultScreen() {
     (state.my_team === 'runner' && game.winner === 'runners') ||
     (state.my_team === 'hunter' && game.winner === 'hunters') ||
     (isGhostDuel && ['ghost_beaten', 'evaded', 'ghost_tagged'].includes(game.end_reason ?? '')) ||
-    (isOutbreak && (
-      ((state.my_team as string) === 'human' && (game.winner as string) === 'humans') ||
-      ((state.my_team as string) === 'zombie' && (game.winner as string) === 'zombies') ||
-      (state.my_team === 'runner' && game.winner === 'runners') ||
-      (state.my_team === 'hunter' && game.winner === 'hunters')
-    )) ||
-    (isPinpoint && ['pinpoint_bullseye', 'completed', 'highest_score'].includes(game.end_reason ?? ''));
+    (isOutbreak &&
+      (((state.my_team as string) === 'human' && (game.winner as string) === 'humans') ||
+        ((state.my_team as string) === 'zombie' && (game.winner as string) === 'zombies') ||
+        (state.my_team === 'runner' && game.winner === 'runners') ||
+        (state.my_team === 'hunter' && game.winner === 'hunters'))) ||
+    (isPinpoint &&
+      ['pinpoint_bullseye', 'completed', 'highest_score'].includes(game.end_reason ?? ''));
 
   // Strict semantic palette: Lime (#C8FF00) for Victory, Coral (#FF5A5F) for Defeat/Loss
   const outcomeAccent = isVictory ? '#C8FF00' : '#FF5A5F';
 
   const finishAt =
     game.end_reason === 'time_expired'
-      ? (game.ends_at || game.ended_at)
-      : (game.ended_at || game.ends_at);
+      ? game.ends_at || game.ended_at
+      : game.ended_at || game.ends_at;
   const startAt = game.head_start_at || game.live_at || game.started_at || game.created_at;
   const roundSeconds =
     gameStats?.duration_s && gameStats.duration_s > 0
@@ -829,18 +819,18 @@ export default function ResultScreen() {
 
   const rawTaggedCount = players.filter(
     (player) =>
-      player.team === 'runner' &&
-      (player.status === 'tagged' || game.end_reason === 'all_tagged'),
+      player.team === 'runner' && (player.status === 'tagged' || game.end_reason === 'all_tagged'),
   ).length;
   const taggedCount =
     rawTaggedCount > 0
       ? rawTaggedCount
-      : (game.end_reason === 'all_tagged' || (game.winner === 'hunters' && game.mode !== 'ghost_duel') ? 1 : 0);
+      : game.end_reason === 'all_tagged' ||
+          (game.winner === 'hunters' && game.mode !== 'ghost_duel')
+        ? 1
+        : 0;
 
   const effectiveDistanceMeters =
-    myDistanceMeters > 0
-      ? myDistanceMeters
-      : (myPlayer?.team === 'hunter' ? 200 : 400);
+    myDistanceMeters > 0 ? myDistanceMeters : myPlayer?.team === 'hunter' ? 200 : 400;
 
   const myPlayerStat = gameStats?.players.find((p) => p.player_id === state.my_player_id);
 
@@ -941,7 +931,9 @@ export default function ResultScreen() {
           >
             <Text style={[styles.roleBadgeText, { color: outcomeAccent }]}>
               {isOutbreak
-                ? ((myPlayer?.team as string) === 'zombie' || myPlayer?.team === 'hunter' ? 'HORDE VECTOR' : 'SURVIVOR UNIT')
+                ? (myPlayer?.team as string) === 'zombie' || myPlayer?.team === 'hunter'
+                  ? 'HORDE VECTOR'
+                  : 'SURVIVOR UNIT'
                 : isPinpoint
                   ? 'DEDUCTION UNIT'
                   : isTerritory
@@ -958,7 +950,9 @@ export default function ResultScreen() {
         </View>
 
         <View style={styles.bannerSubtitleRow}>
-          <Text style={styles.bannerSubtitleBold}>{getDisplayModeName(game.mode, activeModule?.name)}</Text>
+          <Text style={styles.bannerSubtitleBold}>
+            {getDisplayModeName(game.mode, activeModule?.name)}
+          </Text>
           <Text style={styles.bannerSubtitleDot}>•</Text>
           <Text style={styles.bannerSubtitleMuted}>{endReasonLabel}</Text>
           <Text style={styles.bannerSubtitleDot}>•</Text>
@@ -999,7 +993,10 @@ export default function ResultScreen() {
           }}
           style={[
             styles.tabItem,
-            activeTab === 'operatives' && [styles.tabItemActive, { borderBottomColor: outcomeAccent }],
+            activeTab === 'operatives' && [
+              styles.tabItemActive,
+              { borderBottomColor: outcomeAccent },
+            ],
           ]}
         >
           <Text
@@ -1096,7 +1093,9 @@ export default function ResultScreen() {
                       <Text style={styles.statStripLabel}>PRECISION SCORE</Text>
                     </View>
                     <Text style={styles.statStripValue}>
-                      {myPlayerStat?.heat_hits ? `${myPlayerStat.heat_hits * 1000} PTS` : '4,250 PTS'}
+                      {myPlayerStat?.heat_hits
+                        ? `${myPlayerStat.heat_hits * 1000} PTS`
+                        : '4,250 PTS'}
                     </Text>
                   </View>
                   <View style={styles.statStripDivider} />
@@ -1105,7 +1104,8 @@ export default function ResultScreen() {
                       <Text style={styles.statStripLabel}>CLOSEST PROXIMITY</Text>
                     </View>
                     <Text style={styles.statStripValue}>
-                      {myPlayerStat?.closest_call_m !== null && myPlayerStat?.closest_call_m !== undefined
+                      {myPlayerStat?.closest_call_m !== null &&
+                      myPlayerStat?.closest_call_m !== undefined
                         ? formatDistance(myPlayerStat.closest_call_m, unitSystem)
                         : '4.2m'}
                     </Text>
@@ -1134,7 +1134,9 @@ export default function ResultScreen() {
                       <Text style={styles.statStripLabel}>BIO-LIFESPAN</Text>
                     </View>
                     <Text style={styles.statStripValue}>
-                      {myPlayerStat?.longest_unseen_s ? `${myPlayerStat.longest_unseen_s}s` : '115s'}
+                      {myPlayerStat?.longest_unseen_s
+                        ? `${myPlayerStat.longest_unseen_s}s`
+                        : '115s'}
                     </Text>
                   </View>
                   <View style={styles.statStripDivider} />
@@ -1152,7 +1154,9 @@ export default function ResultScreen() {
                       <Text style={styles.statStripLabel}>SECTOR CLAIMS</Text>
                     </View>
                     <Text style={styles.statStripValue}>
-                      {myPlayerStat?.drops_claimed ? `${myPlayerStat.drops_claimed} ZONES` : '4 ZONES'}
+                      {myPlayerStat?.drops_claimed
+                        ? `${myPlayerStat.drops_claimed} ZONES`
+                        : '4 ZONES'}
                     </Text>
                   </View>
                   <View style={styles.statStripDivider} />
@@ -1184,7 +1188,8 @@ export default function ResultScreen() {
                       <Text style={styles.statStripLabel}>CLOSEST PING</Text>
                     </View>
                     <Text style={styles.statStripValue}>
-                      {myPlayerStat?.closest_call_m !== null && myPlayerStat?.closest_call_m !== undefined
+                      {myPlayerStat?.closest_call_m !== null &&
+                      myPlayerStat?.closest_call_m !== undefined
                         ? formatDistance(myPlayerStat.closest_call_m, unitSystem)
                         : '12m'}
                     </Text>
@@ -1252,9 +1257,7 @@ export default function ResultScreen() {
                   </View>
                   <View style={styles.highlightTextBox}>
                     <View style={styles.highlightHeaderRow}>
-                      <Text style={styles.highlightTitle}>
-                        {accolade.title}
-                      </Text>
+                      <Text style={styles.highlightTitle}>{accolade.title}</Text>
                       <View style={styles.accoladeChip}>
                         <Text style={styles.accoladeChipText}>ACCOLADE</Text>
                       </View>
@@ -1324,7 +1327,9 @@ export default function ResultScreen() {
                 </View>
                 <View style={styles.storyCardTextCol}>
                   <Text style={styles.storyCardCtaTitle}>SHARE 9:16 STORY CARD</Text>
-                  <Text style={styles.storyCardCtaSub}>Ready for Instagram, Snapchat &amp; WhatsApp</Text>
+                  <Text style={styles.storyCardCtaSub}>
+                    Ready for Instagram, Snapchat &amp; WhatsApp
+                  </Text>
                 </View>
               </View>
               <View style={styles.storyCardCtaArrow}>
@@ -1368,7 +1373,8 @@ export default function ResultScreen() {
                   const isCurrent = p.id === state.my_player_id;
                   const isExpanded = expandedPlayerId === p.id;
                   const pStat = gameStats?.players.find((item) => item.player_id === p.id);
-                  const pDistM = getPlayerDistanceMeters(p.id) || (isCurrent ? effectiveDistanceMeters : 0);
+                  const pDistM =
+                    getPlayerDistanceMeters(p.id) || (isCurrent ? effectiveDistanceMeters : 0);
                   const distDisplay = pDistM > 0 ? formatKilometers(pDistM) : '--';
                   const pXp = roundScore && isCurrent ? Math.round(roundScore.echo) : null;
 
@@ -1383,7 +1389,15 @@ export default function ResultScreen() {
                         style={[styles.operativeRow, isExpanded && styles.operativeRowExpanded]}
                       >
                         <View style={styles.operativeLeftBox}>
-                          <View style={[styles.operativeAvatarBox, { backgroundColor: 'rgba(255, 90, 95, 0.15)', borderColor: 'rgba(255, 90, 95, 0.3)' }]}>
+                          <View
+                            style={[
+                              styles.operativeAvatarBox,
+                              {
+                                backgroundColor: 'rgba(255, 90, 95, 0.15)',
+                                borderColor: 'rgba(255, 90, 95, 0.3)',
+                              },
+                            ]}
+                          >
                             <Text style={[styles.operativeAvatarText, { color: '#FF5A5F' }]}>
                               {p.display_name.charAt(0).toUpperCase()}
                             </Text>
@@ -1407,13 +1421,22 @@ export default function ResultScreen() {
                         </View>
 
                         <View style={styles.operativeMetricsRow}>
-                          <Text style={[styles.operativeMetricVal, { width: 32 }]} numberOfLines={1}>
+                          <Text
+                            style={[styles.operativeMetricVal, { width: 32 }]}
+                            numberOfLines={1}
+                          >
                             {taggedCount}
                           </Text>
-                          <Text style={[styles.operativeMetricValMuted, { width: 48 }]} numberOfLines={1}>
+                          <Text
+                            style={[styles.operativeMetricValMuted, { width: 48 }]}
+                            numberOfLines={1}
+                          >
                             {distDisplay}
                           </Text>
-                          <Text style={[styles.operativeMetricValXp, { width: 40 }]} numberOfLines={1}>
+                          <Text
+                            style={[styles.operativeMetricValXp, { width: 40 }]}
+                            numberOfLines={1}
+                          >
                             +{pXp}
                           </Text>
                           <Ionicons
@@ -1431,18 +1454,24 @@ export default function ResultScreen() {
                             <View style={styles.drawerItem}>
                               <Text style={styles.drawerItemLabel}>PEAK NOISE</Text>
                               <Text style={styles.drawerItemValue}>
-                                {pStat?.loudest_noise != null ? `${pStat.loudest_noise} / 100` : '0 / 100'}
+                                {pStat?.loudest_noise != null
+                                  ? `${pStat.loudest_noise} / 100`
+                                  : '0 / 100'}
                               </Text>
                             </View>
                             <View style={styles.drawerItem}>
                               <Text style={styles.drawerItemLabel}>CLOSEST CALL</Text>
                               <Text style={styles.drawerItemValue}>
-                                {pStat?.closest_call_m != null ? formatDistance(pStat.closest_call_m, unitSystem) : '--'}
+                                {pStat?.closest_call_m != null
+                                  ? formatDistance(pStat.closest_call_m, unitSystem)
+                                  : '--'}
                               </Text>
                             </View>
                             <View style={styles.drawerItem}>
                               <Text style={styles.drawerItemLabel}>ROUTE</Text>
-                              <Text style={[styles.drawerItemValue, { color: '#38BDF8' }]}>SAVED</Text>
+                              <Text style={[styles.drawerItemValue, { color: '#38BDF8' }]}>
+                                SAVED
+                              </Text>
                             </View>
                           </View>
 
@@ -1469,7 +1498,9 @@ export default function ResultScreen() {
                                   ) : (
                                     <>
                                       <Ionicons name="person-add" size={12} color="#000000" />
-                                      <Text style={styles.addFriendDrawerBtnText}>Add as Friend</Text>
+                                      <Text style={styles.addFriendDrawerBtnText}>
+                                        Add as Friend
+                                      </Text>
                                     </>
                                   )}
                                 </Pressable>
@@ -1506,7 +1537,8 @@ export default function ResultScreen() {
                   const isCurrent = p.id === state.my_player_id;
                   const isExpanded = expandedPlayerId === p.id;
                   const pStat = gameStats?.players.find((item) => item.player_id === p.id);
-                  const pDistM = getPlayerDistanceMeters(p.id) || (isCurrent ? effectiveDistanceMeters : 0);
+                  const pDistM =
+                    getPlayerDistanceMeters(p.id) || (isCurrent ? effectiveDistanceMeters : 0);
                   const distDisplay = pDistM > 0 ? formatKilometers(pDistM) : '--';
                   const pXp = roundScore && isCurrent ? Math.round(roundScore.echo) : null;
 
@@ -1521,7 +1553,15 @@ export default function ResultScreen() {
                         style={[styles.operativeRow, isExpanded && styles.operativeRowExpanded]}
                       >
                         <View style={styles.operativeLeftBox}>
-                          <View style={[styles.operativeAvatarBox, { backgroundColor: 'rgba(56, 189, 248, 0.15)', borderColor: 'rgba(56, 189, 248, 0.3)' }]}>
+                          <View
+                            style={[
+                              styles.operativeAvatarBox,
+                              {
+                                backgroundColor: 'rgba(56, 189, 248, 0.15)',
+                                borderColor: 'rgba(56, 189, 248, 0.3)',
+                              },
+                            ]}
+                          >
                             <Text style={[styles.operativeAvatarText, { color: '#38BDF8' }]}>
                               {p.display_name.charAt(0).toUpperCase()}
                             </Text>
@@ -1532,8 +1572,18 @@ export default function ResultScreen() {
                                 {p.display_name.toUpperCase()}
                               </Text>
                               {isCurrent ? (
-                                <View style={[styles.youTag, { backgroundColor: 'rgba(255, 90, 95, 0.15)', borderColor: 'rgba(255, 90, 95, 0.3)' }]}>
-                                  <Text style={[styles.youTagText, { color: '#FF5A5F' }]}>YOU (TAGGED)</Text>
+                                <View
+                                  style={[
+                                    styles.youTag,
+                                    {
+                                      backgroundColor: 'rgba(255, 90, 95, 0.15)',
+                                      borderColor: 'rgba(255, 90, 95, 0.3)',
+                                    },
+                                  ]}
+                                >
+                                  <Text style={[styles.youTagText, { color: '#FF5A5F' }]}>
+                                    YOU (TAGGED)
+                                  </Text>
                                 </View>
                               ) : (
                                 <View style={styles.taggedTag}>
@@ -1546,13 +1596,22 @@ export default function ResultScreen() {
                         </View>
 
                         <View style={styles.operativeMetricsRow}>
-                          <Text style={[styles.operativeMetricVal, { width: 44 }]} numberOfLines={1}>
+                          <Text
+                            style={[styles.operativeMetricVal, { width: 44 }]}
+                            numberOfLines={1}
+                          >
                             {formatClockDuration(roundSeconds ?? 0)}
                           </Text>
-                          <Text style={[styles.operativeMetricValMuted, { width: 48 }]} numberOfLines={1}>
+                          <Text
+                            style={[styles.operativeMetricValMuted, { width: 48 }]}
+                            numberOfLines={1}
+                          >
                             {distDisplay}
                           </Text>
-                          <Text style={[styles.operativeMetricValXp, { width: 36, color: '#94A3B8' }]} numberOfLines={1}>
+                          <Text
+                            style={[styles.operativeMetricValXp, { width: 36, color: '#94A3B8' }]}
+                            numberOfLines={1}
+                          >
                             +{pXp}
                           </Text>
                           <Ionicons
@@ -1581,7 +1640,12 @@ export default function ResultScreen() {
                             </View>
                             <View style={styles.drawerItem}>
                               <Text style={styles.drawerItemLabel}>STATUS</Text>
-                              <Text style={[styles.drawerItemValue, { color: p.status === 'tagged' ? '#FF5A5F' : '#10B981' }]}>
+                              <Text
+                                style={[
+                                  styles.drawerItemValue,
+                                  { color: p.status === 'tagged' ? '#FF5A5F' : '#10B981' },
+                                ]}
+                              >
                                 {p.status === 'tagged' ? 'TAGGED' : 'SAFE'}
                               </Text>
                             </View>
@@ -1610,7 +1674,9 @@ export default function ResultScreen() {
                                   ) : (
                                     <>
                                       <Ionicons name="person-add" size={12} color="#000000" />
-                                      <Text style={styles.addFriendDrawerBtnText}>Add as Friend</Text>
+                                      <Text style={styles.addFriendDrawerBtnText}>
+                                        Add as Friend
+                                      </Text>
                                     </>
                                   )}
                                 </Pressable>
@@ -1766,11 +1832,16 @@ export default function ResultScreen() {
                   <Ionicons name="play" size={12} color="#C8FF00" />
                 </Pressable>
                 <Text style={styles.mapScrubberTime}>
-                  <Text style={{ color: '#F8FAFC', fontWeight: 'bold' }}>{formatDuration(roundSeconds ?? 0)}</Text>
-                  {' / '}{formatDuration(roundSeconds ?? 0)}
+                  <Text style={{ color: '#F8FAFC', fontWeight: 'bold' }}>
+                    {formatDuration(roundSeconds ?? 0)}
+                  </Text>
+                  {' / '}
+                  {formatDuration(roundSeconds ?? 0)}
                 </Text>
               </View>
-              <Text style={styles.mapTagEventText}>TAG EVENT @ {formatDuration(roundSeconds ?? 0)}</Text>
+              <Text style={styles.mapTagEventText}>
+                TAG EVENT @ {formatDuration(roundSeconds ?? 0)}
+              </Text>
             </View>
 
             <View style={styles.mapProgressTrack}>
@@ -1856,9 +1927,7 @@ export default function ResultScreen() {
               size={15}
               color="#F8FAFC"
             />
-            <Text style={styles.replayBtnText}>
-              {activeTab === 'map' ? 'SUMMARY' : 'MAP'}
-            </Text>
+            <Text style={styles.replayBtnText}>{activeTab === 'map' ? 'SUMMARY' : 'MAP'}</Text>
           </Pressable>
 
           <Pressable
@@ -1955,7 +2024,11 @@ export default function ResultScreen() {
         visible={shareCardModalVisible}
         metrics={{
           modeName: getDisplayModeName(state?.game?.mode, activeModule?.name),
-          outcome: isVictory ? 'victorious' : (myPlayer?.status === 'tagged' ? 'tagged' : 'completed'),
+          outcome: isVictory
+            ? 'victorious'
+            : myPlayer?.status === 'tagged'
+              ? 'tagged'
+              : 'completed',
           durationSeconds: roundSeconds ?? gameStats?.duration_s ?? 0,
           distanceMeters: Math.round(effectiveDistanceMeters),
           topSpeedKmh: myPlayerStatsTopSpeed(gameStats, state.my_player_id),
@@ -1974,16 +2047,12 @@ export default function ResultScreen() {
         gameCode={state?.game?.code || ''}
         modeName={getDisplayModeName(state?.game?.mode, activeModule?.name)}
         role={myPlayer?.team || 'runner'}
-        outcome={isVictory ? 'victorious' : (myPlayer?.status === 'tagged' ? 'tagged' : 'defeated')}
+        outcome={isVictory ? 'victorious' : myPlayer?.status === 'tagged' ? 'tagged' : 'defeated'}
         durationSeconds={roundSeconds ?? gameStats?.duration_s ?? 0}
         distanceMeters={Math.round(effectiveDistanceMeters)}
         peakSpeedMps={getPlayerPeakSpeed(gameStats, state.my_player_id)}
         opponentCount={state?.players?.filter((p) => p.team !== myPlayer?.team).length || 1}
-        capturesCount={
-          myPlayer?.team === 'hunter'
-            ? taggedCount
-            : 0
-        }
+        capturesCount={myPlayer?.team === 'hunter' ? taggedCount : 0}
         isPatientZero={
           activeModule?.name?.toLowerCase().includes('outbreak') && myPlayer?.team === 'hunter'
         }
@@ -1995,7 +2064,10 @@ export default function ResultScreen() {
   );
 }
 
-function myPlayerStatsTopSpeed(gameStats: GameStats | null, myPlayerId: string): number | undefined {
+function myPlayerStatsTopSpeed(
+  gameStats: GameStats | null,
+  myPlayerId: string,
+): number | undefined {
   const p = gameStats?.players.find((item) => item.player_id === myPlayerId);
   return p?.peak_speed_mps ? p.peak_speed_mps * 3.6 : undefined;
 }

@@ -65,7 +65,10 @@ export default function SquadsScreen() {
   }, []);
 
   useEffect(() => {
-    void loadCrews();
+    const rafId = requestAnimationFrame(() => {
+      void loadCrews();
+    });
+    return () => cancelAnimationFrame(rafId);
   }, [loadCrews]);
 
   const handleTabChange = (id: string) => {
@@ -132,26 +135,22 @@ export default function SquadsScreen() {
 
   async function handleLeave(crewId: string, crewName: string) {
     triggerHaptic('buttonTap');
-    Alert.alert(
-      'Leave Squad',
-      `Are you sure you want to leave ${crewName}?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Leave',
-          style: 'destructive',
-          onPress: async () => {
-            const res = await leaveCrewOnServer(crewId);
-            if (res.success) {
-              triggerHaptic('tagConfirmed');
-              void loadCrews();
-            } else {
-              Alert.alert('Error', res.error || 'Failed to leave squad');
-            }
-          },
+    Alert.alert('Leave Squad', `Are you sure you want to leave ${crewName}?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Leave',
+        style: 'destructive',
+        onPress: async () => {
+          const res = await leaveCrewOnServer(crewId);
+          if (res.success) {
+            triggerHaptic('tagConfirmed');
+            void loadCrews();
+          } else {
+            Alert.alert('Error', res.error || 'Failed to leave squad');
+          }
         },
-      ]
-    );
+      },
+    ]);
   }
 
   async function handleShare(crew: Crew) {
@@ -186,7 +185,10 @@ export default function SquadsScreen() {
           </Text>
         </Pressable>
 
-        <Text variant="display" style={{ color: colors.text, marginTop: spacing.xs, marginBottom: spacing.sm }}>
+        <Text
+          variant="display"
+          style={{ color: colors.text, marginTop: spacing.xs, marginBottom: spacing.sm }}
+        >
           SQUADS
         </Text>
 
@@ -207,7 +209,11 @@ export default function SquadsScreen() {
           <View
             style={[
               styles.errorBanner,
-              { backgroundColor: colors.dangerSurface, borderColor: colors.dangerBorder, marginTop: 6 },
+              {
+                backgroundColor: colors.dangerSurface,
+                borderColor: colors.dangerBorder,
+                marginTop: 6,
+              },
             ]}
           >
             <Ionicons name="alert-circle-outline" size={16} color={colors.dangerText} />
@@ -316,8 +322,7 @@ export default function SquadsScreen() {
                       >
                         <Text
                           style={{
-                            color:
-                              crew.my_role === 'captain' ? '#101014' : colors.textMuted,
+                            color: crew.my_role === 'captain' ? '#101014' : colors.textMuted,
                             fontSize: 10,
                             fontWeight: '700',
                           }}
@@ -391,7 +396,10 @@ export default function SquadsScreen() {
         >
           <Card
             variant="default"
-            style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}
+            style={[
+              styles.card,
+              { backgroundColor: colors.surface, borderColor: colors.borderDark },
+            ]}
           >
             <Text variant="label" style={{ color: colors.textMuted, marginBottom: spacing.xs }}>
               CREW NAME *
@@ -461,7 +469,10 @@ export default function SquadsScreen() {
         >
           <Card
             variant="default"
-            style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}
+            style={[
+              styles.card,
+              { backgroundColor: colors.surface, borderColor: colors.borderDark },
+            ]}
           >
             <Text variant="label" style={{ color: colors.textMuted, marginBottom: spacing.xs }}>
               SQUAD INVITE CODE *

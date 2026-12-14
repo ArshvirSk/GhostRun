@@ -55,7 +55,7 @@ export default function ScheduleScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
-  const { colors, spacing, radii, isDark } = useTheme();
+  const { colors, spacing, radii } = useTheme();
 
   const [activeTab, setActiveTab] = useState<TabKey>('upcoming');
   const [upcomingGames, setUpcomingGames] = useState<ScheduledGame[]>([]);
@@ -84,7 +84,10 @@ export default function ScheduleScreen() {
   }, []);
 
   useEffect(() => {
-    void loadUpcoming();
+    const rafId = requestAnimationFrame(() => {
+      void loadUpcoming();
+    });
+    return () => cancelAnimationFrame(rafId);
   }, [loadUpcoming]);
 
   function calculateTargetDate(index: number): Date {
@@ -231,14 +234,20 @@ export default function ScheduleScreen() {
           </Text>
         </Pressable>
 
-        <Text variant="display" style={{ color: colors.text, marginTop: spacing.xs, marginBottom: spacing.sm }}>
+        <Text
+          variant="display"
+          style={{ color: colors.text, marginTop: spacing.xs, marginBottom: spacing.sm }}
+        >
           SCHEDULE
         </Text>
 
         {/* 2-Tab Segment Bar with Animated Slider */}
         <SegmentBar
           items={[
-            { id: 'upcoming', label: upcomingGames.length > 0 ? `UPCOMING (${upcomingGames.length})` : 'UPCOMING' },
+            {
+              id: 'upcoming',
+              label: upcomingGames.length > 0 ? `UPCOMING (${upcomingGames.length})` : 'UPCOMING',
+            },
             { id: 'create', label: 'SCHEDULE NEW' },
           ]}
           activeId={activeTab}
@@ -251,7 +260,11 @@ export default function ScheduleScreen() {
           <View
             style={[
               styles.errorBanner,
-              { backgroundColor: colors.dangerSurface, borderColor: colors.dangerBorder, marginTop: 6 },
+              {
+                backgroundColor: colors.dangerSurface,
+                borderColor: colors.dangerBorder,
+                marginTop: 6,
+              },
             ]}
           >
             <Ionicons name="alert-circle-outline" size={16} color={colors.dangerText} />
@@ -354,7 +367,10 @@ export default function ScheduleScreen() {
                       {game.area_name ? (
                         <View style={styles.inlineRow}>
                           <Ionicons name="location-outline" size={13} color={colors.textMuted} />
-                          <Text variant="caption" style={{ color: colors.textMuted, marginLeft: 4 }}>
+                          <Text
+                            variant="caption"
+                            style={{ color: colors.textMuted, marginLeft: 4 }}
+                          >
                             {game.area_name}
                           </Text>
                         </View>
@@ -368,7 +384,7 @@ export default function ScheduleScreen() {
                             fontStyle: 'italic',
                           }}
                         >
-                          "{game.notes}"
+                          &ldquo;{game.notes}&rdquo;
                         </Text>
                       ) : null}
                     </View>
@@ -408,7 +424,10 @@ export default function ScheduleScreen() {
                         ]}
                       >
                         <Ionicons name="checkmark-circle" size={14} color={colors.runner} />
-                        <Text variant="caption" style={{ color: colors.text, marginLeft: 4, fontSize: 11 }}>
+                        <Text
+                          variant="caption"
+                          style={{ color: colors.text, marginLeft: 4, fontSize: 11 }}
+                        >
                           Going
                         </Text>
                       </Pressable>
@@ -426,7 +445,10 @@ export default function ScheduleScreen() {
                         ]}
                       >
                         <Ionicons name="help-circle" size={14} color={colors.warning} />
-                        <Text variant="caption" style={{ color: colors.text, marginLeft: 4, fontSize: 11 }}>
+                        <Text
+                          variant="caption"
+                          style={{ color: colors.text, marginLeft: 4, fontSize: 11 }}
+                        >
                           Maybe
                         </Text>
                       </Pressable>
@@ -444,7 +466,10 @@ export default function ScheduleScreen() {
                         ]}
                       >
                         <Ionicons name="close-circle" size={14} color={colors.danger} />
-                        <Text variant="caption" style={{ color: colors.text, marginLeft: 4, fontSize: 11 }}>
+                        <Text
+                          variant="caption"
+                          style={{ color: colors.text, marginLeft: 4, fontSize: 11 }}
+                        >
                           Pass
                         </Text>
                       </Pressable>
@@ -489,8 +514,8 @@ export default function ScheduleScreen() {
                   marginBottom: spacing.md,
                 }}
               >
-                "{createdGame.title}" has been saved. Export it to your device calendar or deploy
-                directly with your squad.
+                &ldquo;{createdGame.title}&rdquo; has been saved. Export it to your device calendar
+                or deploy directly with your squad.
               </Text>
 
               <View style={styles.successBtnRow}>
@@ -586,9 +611,7 @@ export default function ScheduleScreen() {
                         styles.presetChip,
                         {
                           borderColor: isSelected ? colors.primary : colors.borderDark,
-                          backgroundColor: isSelected
-                            ? colors.surfaceElevated
-                            : colors.surface,
+                          backgroundColor: isSelected ? colors.surfaceElevated : colors.surface,
                         },
                       ]}
                     >

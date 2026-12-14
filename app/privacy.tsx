@@ -1,13 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -165,12 +158,7 @@ export default function PrivacyScreen() {
         <Text variant="body" style={{ color: colors.danger, marginBottom: spacing.md }}>
           {loadError}
         </Text>
-        <Button
-          title="Try again"
-          variant="secondary"
-          size="sm"
-          onPress={() => void load()}
-        />
+        <Button title="Try again" variant="secondary" size="sm" onPress={() => void load()} />
       </View>
     );
   }
@@ -213,14 +201,22 @@ export default function PrivacyScreen() {
             variant="elevated"
             style={[
               styles.card,
-              { backgroundColor: colors.surfaceElevated, borderColor: colors.borderAccent, marginTop: spacing.md },
+              {
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.borderAccent,
+                marginTop: spacing.md,
+              },
             ]}
           >
             <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
               {acknowledgedVersion === 0 ? 'Before you play' : 'What changed'}
             </Text>
             {(PRIVACY_CHANGELOG[PRIVACY_VERSION] ?? []).map((line) => (
-              <Text key={line} variant="body" style={{ color: colors.textMuted, marginTop: 4, fontSize: 13, lineHeight: 18 }}>
+              <Text
+                key={line}
+                variant="body"
+                style={{ color: colors.textMuted, marginTop: 4, fontSize: 13, lineHeight: 18 }}
+              >
                 • {line}
               </Text>
             ))}
@@ -229,13 +225,24 @@ export default function PrivacyScreen() {
 
         <Card
           variant="default"
-          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark, marginTop: spacing.md }]}
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.borderDark,
+              marginTop: spacing.md,
+            },
+          ]}
         >
           <Text variant="label" style={{ color: colors.primary, marginBottom: spacing.xs }}>
             THE SHORT VERSION
           </Text>
           {PRIVACY_SHORT_VERSION.map((line) => (
-            <Text key={line} variant="body" style={{ color: colors.text, marginTop: 4, fontSize: 13, lineHeight: 18 }}>
+            <Text
+              key={line}
+              variant="body"
+              style={{ color: colors.text, marginTop: 4, fontSize: 13, lineHeight: 18 }}
+            >
               • {line}
             </Text>
           ))}
@@ -244,7 +251,14 @@ export default function PrivacyScreen() {
         {!isGate && (
           <Card
             variant="default"
-            style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark, marginTop: spacing.md }]}
+            style={[
+              styles.card,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderDark,
+                marginTop: spacing.md,
+              },
+            ]}
           >
             <Text variant="label" style={{ color: colors.primary, marginBottom: spacing.sm }}>
               YOUR CHOICES
@@ -272,7 +286,17 @@ export default function PrivacyScreen() {
               colors={colors}
             />
 
-            <View style={[styles.staticRow, { borderTopWidth: 1, borderTopColor: colors.borderDark, paddingTop: spacing.sm, marginTop: spacing.sm }]}>
+            <View
+              style={[
+                styles.staticRow,
+                {
+                  borderTopWidth: 1,
+                  borderTopColor: colors.borderDark,
+                  paddingTop: spacing.sm,
+                  marginTop: spacing.sm,
+                },
+              ]}
+            >
               <Text variant="title" style={{ color: colors.text, fontSize: 14 }}>
                 Share route in replays
               </Text>
@@ -280,11 +304,24 @@ export default function PrivacyScreen() {
                 Asked in every lobby
               </Text>
             </View>
-            <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2, lineHeight: 16 }}>
+            <Text
+              variant="caption"
+              style={{ color: colors.textMuted, marginTop: 2, lineHeight: 16 }}
+            >
               Chosen per lobby. Live locations follow game rules and expire after retention.
             </Text>
 
-            <View style={[styles.ghostSection, { borderTopWidth: 1, borderTopColor: colors.borderDark, paddingTop: spacing.sm, marginTop: spacing.sm }]}>
+            <View
+              style={[
+                styles.ghostSection,
+                {
+                  borderTopWidth: 1,
+                  borderTopColor: colors.borderDark,
+                  paddingTop: spacing.sm,
+                  marginTop: spacing.sm,
+                },
+              ]}
+            >
               <View style={styles.staticRow}>
                 <Text variant="title" style={{ color: colors.text, fontSize: 14 }}>
                   Ghost Library Contributions
@@ -293,12 +330,17 @@ export default function PrivacyScreen() {
                   {ghosts.length === 0 ? 'None active' : `${ghosts.length} active`}
                 </Text>
               </View>
-              <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2, lineHeight: 16 }}>
+              <Text
+                variant="caption"
+                style={{ color: colors.textMuted, marginTop: 2, lineHeight: 16 }}
+              >
                 Anonymous routes trimmed 150m at ends and auto-deleted after 90 days.
               </Text>
               {ghosts.length > 0 && (
                 <Button
-                  title={deletingGhosts ? 'Deleting...' : `Delete all ghost routes (${ghosts.length})`}
+                  title={
+                    deletingGhosts ? 'Deleting...' : `Delete all ghost routes (${ghosts.length})`
+                  }
                   variant="danger"
                   size="sm"
                   style={{ marginTop: spacing.sm }}
@@ -312,7 +354,14 @@ export default function PrivacyScreen() {
 
         <Card
           variant="default"
-          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark, marginTop: spacing.md }]}
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.borderDark,
+              marginTop: spacing.md,
+            },
+          ]}
         >
           <Text variant="label" style={{ color: colors.primary, marginBottom: spacing.xs }}>
             PRIVACY DETAILS
@@ -320,7 +369,10 @@ export default function PrivacyScreen() {
           {PRIVACY_SECTIONS.map((section) => {
             const open = expanded === section.title;
             return (
-              <View key={section.title} style={[styles.section, { borderTopColor: colors.borderDark }]}>
+              <View
+                key={section.title}
+                style={[styles.section, { borderTopColor: colors.borderDark }]}
+              >
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded: open }}
@@ -330,10 +382,17 @@ export default function PrivacyScreen() {
                   <Text variant="title" style={{ color: colors.text, fontSize: 14, flex: 1 }}>
                     {section.title}
                   </Text>
-                  <Ionicons color={colors.textMuted} name={open ? 'chevron-up' : 'chevron-down'} size={16} />
+                  <Ionicons
+                    color={colors.textMuted}
+                    name={open ? 'chevron-up' : 'chevron-down'}
+                    size={16}
+                  />
                 </Pressable>
                 {open && (
-                  <Text variant="body" style={{ color: colors.textMuted, marginTop: 6, fontSize: 13, lineHeight: 18 }}>
+                  <Text
+                    variant="body"
+                    style={{ color: colors.textMuted, marginTop: 6, fontSize: 13, lineHeight: 18 }}
+                  >
                     {section.body}
                   </Text>
                 )}
@@ -343,12 +402,19 @@ export default function PrivacyScreen() {
         </Card>
 
         {PRIVACY_POLICY_URL ? (
-          <Text variant="caption" style={{ color: colors.primary, marginTop: spacing.md, textAlign: 'center' }}>
+          <Text
+            variant="caption"
+            style={{ color: colors.primary, marginTop: spacing.md, textAlign: 'center' }}
+          >
             {PRIVACY_POLICY_URL}
           </Text>
         ) : (
-          <Text variant="caption" style={{ color: colors.textSubtle, marginTop: spacing.md, textAlign: 'center' }}>
-            For privacy inquiries, account data questions, or the full policy text, contact {PRIVACY_CONTACT_EMAIL}.
+          <Text
+            variant="caption"
+            style={{ color: colors.textSubtle, marginTop: spacing.md, textAlign: 'center' }}
+          >
+            For privacy inquiries, account data questions, or the full policy text, contact{' '}
+            {PRIVACY_CONTACT_EMAIL}.
           </Text>
         )}
 
@@ -357,7 +423,11 @@ export default function PrivacyScreen() {
             variant="elevated"
             style={[
               styles.gateCard,
-              { backgroundColor: colors.surfaceElevated, borderColor: colors.borderAccent, marginTop: spacing.lg },
+              {
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.borderAccent,
+                marginTop: spacing.lg,
+              },
             ]}
           >
             <Pressable
@@ -371,8 +441,18 @@ export default function PrivacyScreen() {
                 name={ageConfirmed ? 'checkbox' : 'square-outline'}
                 size={24}
               />
-              <Text variant="body" style={{ color: colors.text, marginLeft: spacing.xs, flex: 1, fontSize: 13, lineHeight: 18 }}>
-                I have read this and I am 18 or older, or playing under a guardian&apos;s supervision.
+              <Text
+                variant="body"
+                style={{
+                  color: colors.text,
+                  marginLeft: spacing.xs,
+                  flex: 1,
+                  fontSize: 13,
+                  lineHeight: 18,
+                }}
+              >
+                I have read this and I am 18 or older, or playing under a guardian&apos;s
+                supervision.
               </Text>
             </Pressable>
             <Button
@@ -384,7 +464,10 @@ export default function PrivacyScreen() {
               onPress={() => void acknowledge()}
             />
             {actionError !== '' && (
-              <Text variant="caption" style={{ color: colors.danger, marginTop: spacing.xs, textAlign: 'center' }}>
+              <Text
+                variant="caption"
+                style={{ color: colors.danger, marginTop: spacing.xs, textAlign: 'center' }}
+              >
                 {actionError}
               </Text>
             )}
@@ -392,12 +475,18 @@ export default function PrivacyScreen() {
         )}
 
         {toast !== '' && (
-          <Text variant="body" style={{ color: colors.primary, marginTop: spacing.md, textAlign: 'center' }}>
+          <Text
+            variant="body"
+            style={{ color: colors.primary, marginTop: spacing.md, textAlign: 'center' }}
+          >
             {toast}
           </Text>
         )}
         {!isGate && actionError !== '' && (
-          <Text variant="body" style={{ color: colors.danger, marginTop: spacing.md, textAlign: 'center' }}>
+          <Text
+            variant="body"
+            style={{ color: colors.danger, marginTop: spacing.md, textAlign: 'center' }}
+          >
             {actionError}
           </Text>
         )}

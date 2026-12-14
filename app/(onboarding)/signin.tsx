@@ -84,10 +84,7 @@ export default function SigninScreen() {
 
     const { data: consents } = await supabase.rpc('get_my_consents');
     const ack = (
-      consents as Record<
-        string,
-        { granted?: boolean; policy_version?: number } | undefined
-      > | null
+      consents as Record<string, { granted?: boolean; policy_version?: number } | undefined> | null
     )?.policy_ack;
     const acknowledgedVersion = ack?.granted ? (ack.policy_version ?? 0) : 0;
 
@@ -189,9 +186,7 @@ export default function SigninScreen() {
 
       await routeAfterAuth();
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Google Sign-In failed.'
-      );
+      setErrorMessage(err instanceof Error ? err.message : 'Google Sign-In failed.');
       triggerHaptic('error');
       setBusy(false);
     }

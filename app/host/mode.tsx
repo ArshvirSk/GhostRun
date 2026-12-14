@@ -14,7 +14,11 @@ import { RulesCard } from '../../src/ui/RulesCard';
 import { getAllBaseModes, getModeModule } from '../../src/modes/registry';
 import { useHostStore, LAST_LOCATION_KEY } from '../../src/stores/hostStore';
 import { triggerHaptic } from '../../src/motion/haptics';
-import { startLocationPrewarm, getInstantLocation, updateCachedLocation } from '../../src/lib/locationCache';
+import {
+  startLocationPrewarm,
+  getInstantLocation,
+  updateCachedLocation,
+} from '../../src/lib/locationCache';
 
 export default function HostModeScreen() {
   const { colors, spacing } = useTheme();
@@ -69,13 +73,15 @@ export default function HostModeScreen() {
           Promise.race([
             Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
             new Promise<null>((resolve) => setTimeout(() => resolve(null), 3500)),
-          ]).then((pos) => {
-            if (pos?.coords) {
-              const coords: [number, number] = [pos.coords.longitude, pos.coords.latitude];
-              useHostStore.getState().setCenter(coords, 'my_location');
-              updateCachedLocation(coords);
-            }
-          }).catch(() => {});
+          ])
+            .then((pos) => {
+              if (pos?.coords) {
+                const coords: [number, number] = [pos.coords.longitude, pos.coords.latitude];
+                useHostStore.getState().setCenter(coords, 'my_location');
+                updateCachedLocation(coords);
+              }
+            })
+            .catch(() => {});
         }
       } catch {
         // Non-blocking prefetch failure
@@ -160,10 +166,10 @@ export default function HostModeScreen() {
                   <Text variant="title" style={{ color: colors.text }}>
                     {m.name}
                   </Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                    {m.id === 'outbreak_horde' && (
-                      <Chip label="NEW" variant="accent" size="sm" />
-                    )}
+                  <View
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}
+                  >
+                    {m.id === 'outbreak_horde' && <Chip label="NEW" variant="accent" size="sm" />}
                     <Text
                       variant="label"
                       numberOfLines={1}
@@ -247,7 +253,12 @@ export default function HostModeScreen() {
           onRequestClose={() => setInspectModeId(null)}
         >
           <View style={[styles.modalContainer, { backgroundColor: colors.background }]}>
-            <View style={[styles.modalHeader, { padding: spacing.lg, borderBottomColor: colors.border }]}>
+            <View
+              style={[
+                styles.modalHeader,
+                { padding: spacing.lg, borderBottomColor: colors.border },
+              ]}
+            >
               <Text variant="title" style={{ color: colors.text }}>
                 Mode Rules
               </Text>

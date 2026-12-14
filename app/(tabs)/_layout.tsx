@@ -10,8 +10,9 @@ import {
   NativeSyntheticEvent,
   NativeScrollEvent,
   ScrollView,
+  useAnimatedValue,
 } from 'react-native';
-import { Slot, usePathname, useRouter } from 'expo-router';
+import { Slot, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -50,8 +51,8 @@ function YouTabIcon({ focused }: { color: string; focused: boolean }) {
         backgroundColor: focused
           ? colors.primary
           : isDark
-          ? colors.surfaceMuted
-          : colors.borderDark,
+            ? colors.surfaceMuted
+            : colors.borderDark,
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -70,12 +71,7 @@ function YouTabIcon({ focused }: { color: string; focused: boolean }) {
   );
 }
 
-function TabIconWrapper({
-  children,
-}: {
-  focused: boolean;
-  children: React.ReactNode;
-}) {
+function TabIconWrapper({ children }: { focused: boolean; children: React.ReactNode }) {
   return (
     <View
       style={{
@@ -105,7 +101,15 @@ function getTabIndexFromPathname(pathname: string): number | null {
   return null;
 }
 
-let savedActiveTabIndex = 0;
+const savedTabState = { index: 0 };
+
+function getSavedTabIndex() {
+  return savedTabState.index;
+}
+
+function setSavedTabIndex(index: number) {
+  savedTabState.index = index;
+}
 
 export default function TabsLayout() {
   const { colors, isDark } = useTheme();
@@ -115,13 +119,13 @@ export default function TabsLayout() {
 
   const [activeTabIndex, setActiveTabIndex] = useState(() => {
     const directIdx = getTabIndexFromPathname(pathname);
-    return directIdx !== null && directIdx !== 0 ? directIdx : savedActiveTabIndex;
+    return directIdx !== null && directIdx !== 0 ? directIdx : getSavedTabIndex();
   });
   const activeTabIndexRef = useRef(activeTabIndex);
   const isDraggingRef = useRef(false);
 
   const pagerRef = useRef<React.ElementRef<typeof ScrollView>>(null);
-  const scrollX = useRef(new Animated.Value(activeTabIndex * (screenWidth || 1))).current;
+  const scrollX = useAnimatedValue(activeTabIndex * (screenWidth || 1));
 
   // Geometry calculations for floating bottom bar and sliding pill
   const paddingH = 16;
@@ -154,7 +158,7 @@ export default function TabsLayout() {
     // Case 1: Returning via Back from a subscreen (like /friends, /leaderboard, /settings)
     // Restore the exact tab the user was on before navigating away!
     if (prevWasSubscreen && currentIsTab) {
-      const restoredIndex = savedActiveTabIndex;
+      const restoredIndex = getSavedTabIndex();
       activeTabIndexRef.current = restoredIndex;
       setActiveTabIndex(restoredIndex);
       if (screenWidth > 0) {
@@ -171,7 +175,7 @@ export default function TabsLayout() {
       targetIndex !== activeTabIndexRef.current &&
       !isDraggingRef.current
     ) {
-      savedActiveTabIndex = targetIndex;
+      setSavedTabIndex(targetIndex);
       activeTabIndexRef.current = targetIndex;
       setActiveTabIndex(targetIndex);
       if (screenWidth > 0) {
@@ -181,30 +185,30 @@ export default function TabsLayout() {
   }, [pathname, screenWidth, scrollX]);
 
   // Initial scroll to match current pathname on mount
-  const [initialOffsetSet, setInitialOffsetSet] = useState(false);
+  const initialOffsetSetRef = useRef(false);
   useEffect(() => {
-    if (!initialOffsetSet && screenWidth > 0) {
-      const initialIdx = getTabIndexFromPathname(pathname) ?? savedActiveTabIndex;
+    if (!initialOffsetSetRef.current && screenWidth > 0) {
+      const initialIdx = getTabIndexFromPathname(pathname) ?? getSavedTabIndex();
       if (initialIdx > 0) {
         pagerRef.current?.scrollTo({ x: initialIdx * screenWidth, animated: false });
         scrollX.setValue(initialIdx * screenWidth);
       }
-      setInitialOffsetSet(true);
+      initialOffsetSetRef.current = true;
     }
-  }, [screenWidth, initialOffsetSet, pathname, scrollX]);
+  }, [screenWidth, pathname, scrollX]);
 
   // Handle Tab Press from Bottom Navbar (pure scroll without polluting router history stack)
   const handleTabPress = useCallback(
     (index: number) => {
       triggerHaptic('buttonTap');
-      savedActiveTabIndex = index;
+      setSavedTabIndex(index);
       activeTabIndexRef.current = index;
       setActiveTabIndex(index);
       if (screenWidth > 0) {
         pagerRef.current?.scrollTo({ x: index * screenWidth, animated: true });
       }
     },
-    [screenWidth]
+    [screenWidth],
   );
 
   // Android Hardware Back Button: ONLY intercept if active route is actually a tab
@@ -222,22 +226,20 @@ export default function TabsLayout() {
   }, [pathname, handleTabPress]);
 
   // Handle real-time finger drag across the screen
-  const handleScroll = Animated.event(
-    [{ nativeEvent: { contentOffset: { x: scrollX } } }],
-    {
-      useNativeDriver: false,
-      listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-        if (screenWidth > 0) {
-          const x = e.nativeEvent.contentOffset.x;
-          const currentIdx = Math.min(2, Math.max(0, Math.round(x / screenWidth)));
-          if (currentIdx !== activeTabIndexRef.current) {
-            savedActiveTabIndex = currentIdx;
-            activeTabIndexRef.current = currentIdx;
-            setActiveTabIndex(currentIdx);
-          }
+  const handleScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const x = e.nativeEvent.contentOffset.x;
+      scrollX.setValue(x);
+      if (screenWidth > 0) {
+        const currentIdx = Math.min(2, Math.max(0, Math.round(x / screenWidth)));
+        if (currentIdx !== activeTabIndexRef.current) {
+          setSavedTabIndex(currentIdx);
+          activeTabIndexRef.current = currentIdx;
+          setActiveTabIndex(currentIdx);
         }
-      },
-    }
+      }
+    },
+    [screenWidth, scrollX],
   );
 
   const handleMomentumScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -247,7 +249,7 @@ export default function TabsLayout() {
       const newIndex = Math.min(2, Math.max(0, Math.round(x / screenWidth)));
       if (newIndex !== activeTabIndexRef.current) {
         triggerHaptic('buttonTap');
-        savedActiveTabIndex = newIndex;
+        setSavedTabIndex(newIndex);
         activeTabIndexRef.current = newIndex;
         setActiveTabIndex(newIndex);
       }

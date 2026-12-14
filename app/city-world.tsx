@@ -1,23 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import {
-  Camera,
-  GeoJSONSource,
-  Layer,
-  Map as MapLibreMap,
-  type CameraRef,
-} from '../src/lib/map';
+import { Camera, GeoJSONSource, Layer, Map as MapLibreMap, type CameraRef } from '../src/lib/map';
 import { distanceM } from '../src/lib/geo';
 import {
   buildTurfHexFeature,
@@ -42,7 +29,11 @@ export default function CityWorldScreen() {
   const { colors, isDark } = useTheme();
   const cameraRef = useRef<CameraRef>(null);
 
-  const [ownFix, setOwnFix] = useState<{ latitude: number; longitude: number; accuracy?: number } | null>(null);
+  const [ownFix, setOwnFix] = useState<{
+    latitude: number;
+    longitude: number;
+    accuracy?: number;
+  } | null>(null);
   const [headingDeg, setHeadingDeg] = useState<number>(0);
   const [worldState, setWorldState] = useState<CityWorldState | null>(null);
   const [selectedBountyId, setSelectedBountyId] = useState<string | null>(null);
@@ -109,7 +100,7 @@ export default function CityWorldScreen() {
               longitude: loc.coords.longitude,
               accuracy: loc.coords.accuracy ?? 10,
             });
-          }
+          },
         );
 
         headingSub = await Location.watchHeadingAsync((h) => {
@@ -132,7 +123,7 @@ export default function CityWorldScreen() {
     };
   }, [loadWorld]);
 
-  const bounties = worldState?.bounties ?? [];
+  const bounties = useMemo(() => worldState?.bounties ?? [], [worldState?.bounties]);
   const selectedBounty: CityBounty | null =
     bounties.find((b) => b.id === selectedBountyId) ?? bounties[0] ?? null;
 
@@ -300,12 +291,7 @@ export default function CityWorldScreen() {
       </MapLibreMap>
 
       {/* Top Tactical Header */}
-      <View
-        style={[
-          styles.topBar,
-          { paddingTop: Math.max(insets.top, 12) + 4 },
-        ]}
-      >
+      <View style={[styles.topBar, { paddingTop: Math.max(insets.top, 12) + 4 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Back to Play Hub"
@@ -315,7 +301,12 @@ export default function CityWorldScreen() {
           <Ionicons name="arrow-back" size={20} color={colors.text} />
         </Pressable>
 
-        <View style={[styles.headerPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View
+          style={[
+            styles.headerPill,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
           <Text
             style={[styles.headerTitle, { color: colors.text }]}
             numberOfLines={1}
@@ -374,7 +365,8 @@ export default function CityWorldScreen() {
       >
         <View style={styles.deckHeaderRow}>
           <Text style={[styles.deckTitle, { flex: 1, flexShrink: 1 }]} numberOfLines={1}>
-            TODAY&apos;S BOUNTIES ({bounties.filter((b) => Boolean(b.my_claim)).length}/{bounties.length})
+            TODAY&apos;S BOUNTIES ({bounties.filter((b) => Boolean(b.my_claim)).length}/
+            {bounties.length})
           </Text>
           <Text style={styles.deckMeta} numberOfLines={1}>
             {worldState?.turf_zones.length ?? 0} TURF HEX
@@ -410,14 +402,29 @@ export default function CityWorldScreen() {
                       styles.bountyCard,
                       {
                         borderColor: isSelected ? '#00F0FF' : colors.border,
-                        backgroundColor: isSelected ? 'rgba(0, 240, 255, 0.08)' : colors.surfaceMuted,
+                        backgroundColor: isSelected
+                          ? 'rgba(0, 240, 255, 0.08)'
+                          : colors.surfaceMuted,
                       },
                     ]}
                   >
                     {b.photo_url?.startsWith('http') || b.photo_url?.startsWith('file://') ? (
-                      <Image source={{ uri: b.photo_url }} style={styles.bountyThumb} resizeMode="cover" />
+                      <Image
+                        source={{ uri: b.photo_url }}
+                        style={styles.bountyThumb}
+                        resizeMode="cover"
+                      />
                     ) : (
-                      <View style={[styles.bountyThumb, { backgroundColor: '#0B1324', alignItems: 'center', justifyContent: 'center' }]}>
+                      <View
+                        style={[
+                          styles.bountyThumb,
+                          {
+                            backgroundColor: '#0B1324',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          },
+                        ]}
+                      >
                         <Ionicons name="location" size={22} color="#00F0FF" />
                       </View>
                     )}
@@ -457,7 +464,9 @@ export default function CityWorldScreen() {
                   <>
                     <Ionicons name="camera" size={18} color="#0A0A0F" />
                     <Text style={styles.huntBtnText}>
-                      {selectedBounty.my_claim ? 'RE-CAPTURE & BEAT SCORE' : 'HUNT & CAPTURE BOUNTY'}
+                      {selectedBounty.my_claim
+                        ? 'RE-CAPTURE & BEAT SCORE'
+                        : 'HUNT & CAPTURE BOUNTY'}
                     </Text>
                   </>
                 )}

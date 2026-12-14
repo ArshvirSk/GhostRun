@@ -114,7 +114,12 @@ export default function HostReviewScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Top Header Bar */}
-      <View style={[styles.topBar, { paddingHorizontal: spacing.lg, paddingTop: Math.max(insets.top, 16) + 8 }]}>
+      <View
+        style={[
+          styles.topBar,
+          { paddingHorizontal: spacing.lg, paddingTop: Math.max(insets.top, 16) + 8 },
+        ]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Back to Area"
@@ -131,7 +136,16 @@ export default function HostReviewScreen() {
         <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: Math.max(insets.bottom, 16) + 90 }]}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingHorizontal: spacing.lg,
+            paddingTop: spacing.lg,
+            paddingBottom: Math.max(insets.bottom, 16) + 90,
+          },
+        ]}
+      >
         <Text variant="display" style={{ color: colors.text, marginTop: spacing.sm }}>
           Session Review
         </Text>
@@ -156,9 +170,24 @@ export default function HostReviewScreen() {
             {modeModule?.tagline}
           </Text>
 
-          <View style={[styles.metricGrid2x2, { marginTop: spacing.md, paddingTop: spacing.md, borderTopColor: colors.border, borderTopWidth: 1 }]}>
+          <View
+            style={[
+              styles.metricGrid2x2,
+              {
+                marginTop: spacing.md,
+                paddingTop: spacing.md,
+                borderTopColor: colors.border,
+                borderTopWidth: 1,
+              },
+            ]}
+          >
             <View style={styles.metricRow}>
-              <View style={[styles.metricCell, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}>
+              <View
+                style={[
+                  styles.metricCell,
+                  { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
+                ]}
+              >
                 <Text variant="label" style={[styles.metricLabel, { color: colors.textMuted }]}>
                   DURATION
                 </Text>
@@ -166,7 +195,12 @@ export default function HostReviewScreen() {
                   {Math.round(rules.durationS / 60)} min
                 </Text>
               </View>
-              <View style={[styles.metricCell, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}>
+              <View
+                style={[
+                  styles.metricCell,
+                  { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
+                ]}
+              >
                 <Text variant="label" style={[styles.metricLabel, { color: colors.textMuted }]}>
                   PING INTERVAL
                 </Text>
@@ -177,7 +211,12 @@ export default function HostReviewScreen() {
             </View>
 
             <View style={[styles.metricRow, { marginTop: spacing.sm }]}>
-              <View style={[styles.metricCell, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}>
+              <View
+                style={[
+                  styles.metricCell,
+                  { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
+                ]}
+              >
                 <Text variant="label" style={[styles.metricLabel, { color: colors.textMuted }]}>
                   TAG RADIUS
                 </Text>
@@ -185,7 +224,12 @@ export default function HostReviewScreen() {
                   {rules.tagRadiusM}m
                 </Text>
               </View>
-              <View style={[styles.metricCell, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}>
+              <View
+                style={[
+                  styles.metricCell,
+                  { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
+                ]}
+              >
                 <Text variant="label" style={[styles.metricLabel, { color: colors.textMuted }]}>
                   PLAY AREA
                 </Text>
@@ -213,10 +257,20 @@ export default function HostReviewScreen() {
             </Text>
             <View style={styles.chipsWrap}>
               {selectedRoles.map((rId) => (
-                <Chip key={rId} label={getModeModule(rId)?.name || rId} variant="accent" size="sm" />
+                <Chip
+                  key={rId}
+                  label={getModeModule(rId)?.name || rId}
+                  variant="accent"
+                  size="sm"
+                />
               ))}
               {selectedModifiers.map((mId) => (
-                <Chip key={mId} label={getModeModule(mId)?.name || mId} variant="default" size="sm" />
+                <Chip
+                  key={mId}
+                  label={getModeModule(mId)?.name || mId}
+                  variant="default"
+                  size="sm"
+                />
               ))}
             </View>
           </Card>
@@ -225,16 +279,33 @@ export default function HostReviewScreen() {
         {/* Pinpoint Target Drops Card (Method B: Host Pre-Drop) */}
         {modeId === 'pinpoint' && (
           <Card variant="default" style={{ padding: spacing.md, marginBottom: spacing.md }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs, gap: 8 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: spacing.xs,
+                gap: 8,
+              }}
+            >
               <Text variant="label" style={{ color: colors.accent, flex: 1 }}>
-                PINPOINT PHOTO SPOTS ({modeParams.pinpoint?.photo_source === 'host_drop' ? 'HOST PRE-DROP' : 'SCOUT & SWAP'})
+                PINPOINT PHOTO SPOTS (
+                {modeParams.pinpoint?.photo_source === 'host_drop'
+                  ? 'HOST PRE-DROP'
+                  : 'SCOUT & SWAP'}
+                )
               </Text>
               {modeParams.pinpoint?.photo_source === 'host_drop' && (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Edit pinpoint target drops"
                   onPress={() => router.push('/host/pinpoint-drops' as any)}
-                  style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 4, backgroundColor: colors.surfaceElevated }}
+                  style={{
+                    paddingVertical: 4,
+                    paddingHorizontal: 8,
+                    borderRadius: 4,
+                    backgroundColor: colors.surfaceElevated,
+                  }}
                 >
                   <Text variant="label" style={{ color: colors.radarScan, fontSize: 10 }}>
                     EDIT DROPS
@@ -242,7 +313,10 @@ export default function HostReviewScreen() {
                 </Pressable>
               )}
             </View>
-            <Text variant="body" style={{ color: colors.textMuted, fontSize: 12, marginBottom: spacing.sm }}>
+            <Text
+              variant="body"
+              style={{ color: colors.textMuted, fontSize: 12, marginBottom: spacing.sm }}
+            >
               {modeParams.pinpoint?.photo_source === 'host_drop'
                 ? `${modeParams.pinpoint?.drops?.length ?? 0} curated landmark drops placed within ${radius}m geofence.`
                 : 'Turn-based peer scouting: teams capture and swap real-world landmarks during Phase 1.'}
@@ -262,7 +336,9 @@ export default function HostReviewScreen() {
                   <Text style={{ fontFamily: 'Archivo-Bold', fontSize: 11, color: colors.text }}>
                     DROP {d.roundNumber}: {d.title}
                   </Text>
-                  <Text style={{ fontFamily: 'SegoeUI-Regular', fontSize: 11, color: colors.accent }}>
+                  <Text
+                    style={{ fontFamily: 'SegoeUI-Regular', fontSize: 11, color: colors.accent }}
+                  >
                     {Math.round(d.heading)}°
                   </Text>
                 </View>

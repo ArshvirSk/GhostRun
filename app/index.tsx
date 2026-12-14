@@ -73,11 +73,7 @@ export default function SplashScreen() {
 
       // Parallelize profile verification and consents check
       const [profileRes, consentsRes] = await Promise.all([
-        supabase
-          .from('profiles')
-          .select('id, display_name, color')
-          .eq('id', userId)
-          .maybeSingle(),
+        supabase.from('profiles').select('id, display_name, color').eq('id', userId).maybeSingle(),
         supabase.rpc('get_my_consents'),
       ]);
 
@@ -123,9 +119,7 @@ export default function SplashScreen() {
       )?.policy_ack;
       const acknowledgedVersion = ack?.granted ? (ack.policy_version ?? 0) : 0;
       router.replace(
-        acknowledgedVersion < PRIVACY_VERSION
-          ? ('/privacy?mode=gate' as any)
-          : ('/play' as any),
+        acknowledgedVersion < PRIVACY_VERSION ? ('/privacy?mode=gate' as any) : ('/play' as any),
       );
     } catch (err) {
       setHasError(true);
@@ -148,10 +142,7 @@ export default function SplashScreen() {
         <Image
           accessibilityLabel="GhostRun Logo"
           source={isDark ? GHOSTRUN_MARK_MINT : GHOSTRUN_MARK_OLIVE}
-          style={[
-            styles.logo,
-            { tintColor: isDark ? '#FFFFFF' : '#000000' },
-          ]}
+          style={[styles.logo, { tintColor: isDark ? '#FFFFFF' : '#000000' }]}
           resizeMode="contain"
         />
         <Text style={[styles.brandTitle, { color: isDark ? '#FFFFFF' : '#000000' }]}>

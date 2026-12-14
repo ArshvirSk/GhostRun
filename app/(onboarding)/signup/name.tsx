@@ -18,7 +18,6 @@ import { useSignupStore } from '../../../src/stores/signupStore';
 import { useUserStore } from '../../../src/stores/userStore';
 import { colors, radii, spacing } from '../../../src/theme/tokens';
 import { Button } from '../../../src/ui/Button';
-import { Card } from '../../../src/ui/Card';
 import { Text } from '../../../src/ui/Text';
 import { sanitizeCodename, validateCodename } from '../../../src/lib/codename';
 
@@ -39,7 +38,7 @@ export default function SignupNameScreen() {
     supabase.auth.getUser().then(({ data }) => {
       if (data?.user) {
         setIsAuthenticated(true);
-        if (!localName) {
+        if (!useSignupStore.getState().name) {
           const meta = data.user.user_metadata || {};
           const metaName = meta.full_name || meta.name || '';
           if (metaName) {
@@ -50,7 +49,7 @@ export default function SignupNameScreen() {
         }
       }
     });
-  }, []);
+  }, [setName]);
 
   const cleanInput = sanitizeCodename(localName);
   const isValid = cleanInput.length >= 2 && cleanInput.length <= 20;

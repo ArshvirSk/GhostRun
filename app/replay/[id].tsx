@@ -1,4 +1,10 @@
-import { Camera, GeoJSONSource, Layer, Map as MapLibreMap, type CameraRef } from '../../src/lib/map';
+import {
+  Camera,
+  GeoJSONSource,
+  Layer,
+  Map as MapLibreMap,
+  type CameraRef,
+} from '../../src/lib/map';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,11 +31,7 @@ import { supabase } from '../../src/lib/supabase';
 import { colors, radii, spacing } from '../../src/theme/tokens';
 import { Button, Card, Chip, Text } from '../../src/ui';
 import { StoryCardExportModal } from '../../src/components/StoryCardExportModal';
-import {
-  cycleReplaySpeed,
-  findNextTagTime,
-  findPrevTagTime,
-} from '../../src/lib/storyCardCore';
+import { cycleReplaySpeed, findNextTagTime, findPrevTagTime } from '../../src/lib/storyCardCore';
 import {
   interpolatePlayerPosition,
   buildVelocityVector,
@@ -106,7 +108,14 @@ type ReplayPing = {
   latitude: number;
   accuracy_m: number | null;
   position_age_s: number | null;
-  reason: 'scheduled' | 'boundary' | 'noise' | 'camping' | 'item' | 'ghost_sighting' | 'ai_gm_double_ping';
+  reason:
+    | 'scheduled'
+    | 'boundary'
+    | 'noise'
+    | 'camping'
+    | 'item'
+    | 'ghost_sighting'
+    | 'ai_gm_double_ping';
   released_at: string;
 };
 
@@ -439,7 +448,7 @@ export default function ReplayScreen() {
     if (!hasTimeline || !replay?.tags) return;
     const targetTime = findPrevTagTime(replay.tags, cursorRef.current, liveAtMs);
     seek(targetTime);
-  }, [hasTimeline, replay?.tags, liveAtMs, seek]);
+  }, [hasTimeline, replay, liveAtMs, seek]);
 
   const jumpToNextTag = useCallback(() => {
     if (!hasTimeline || !replay?.tags) return;
@@ -447,7 +456,7 @@ export default function ReplayScreen() {
     if (targetTime !== null) {
       seek(targetTime);
     }
-  }, [hasTimeline, replay?.tags, liveAtMs, durationS, seek]);
+  }, [hasTimeline, replay, liveAtMs, durationS, seek]);
 
   useEffect(() => {
     if (!playing || durationS <= 0) return;
@@ -480,7 +489,7 @@ export default function ReplayScreen() {
       if (found) return found;
     }
     return state.players[0] ?? null;
-  }, [state?.players, currentUserId]);
+  }, [state, currentUserId]);
 
   const myTrailPoints = useMemo(() => {
     if (!myPlayer) return [];
@@ -528,12 +537,16 @@ export default function ReplayScreen() {
     if (!state) return [];
     const ops: InterpolatedOperative[] = [];
     for (const player of state.players ?? []) {
-      const finalPosition = (state.positions ?? []).find((position) => position.player_id === player.id);
+      const finalPosition = (state.positions ?? []).find(
+        (position) => position.player_id === player.id,
+      );
       const points = trailsByPlayer.get(player.id) ?? [];
       const interp = interpolatePlayerPosition(
         points,
         hasTimeline ? cursorMs : Number.POSITIVE_INFINITY,
-        finalPosition ? { longitude: finalPosition.longitude, latitude: finalPosition.latitude } : null,
+        finalPosition
+          ? { longitude: finalPosition.longitude, latitude: finalPosition.latitude }
+          : null,
       );
       if (interp) {
         ops.push({
@@ -565,7 +578,7 @@ export default function ReplayScreen() {
         duration: 200,
       });
     }
-  }, [followOperative, selectedOperative?.longitude, selectedOperative?.latitude]);
+  }, [followOperative, selectedOperative]);
 
   const positionFeatures = useMemo(() => {
     return interpolatedOperatives.map((op) => ({
@@ -623,7 +636,11 @@ export default function ReplayScreen() {
       const pressedAt = Date.parse(mark.pressed_at);
       if (hasTimeline && pressedAt > cursorMs) continue;
       const color =
-        mark.result === 'hot' ? colors.heatHot : mark.result === 'cold' ? colors.heatCold : colors.textMuted;
+        mark.result === 'hot'
+          ? colors.heatHot
+          : mark.result === 'cold'
+            ? colors.heatCold
+            : colors.textMuted;
       features.push({
         type: 'Feature',
         properties: { color, result: mark.result, hunter: mark.display_name },
@@ -753,7 +770,12 @@ export default function ReplayScreen() {
       result.push({
         key: `heat-${mark.id}`,
         position: offset(mark.pressed_at) / durationS,
-        color: mark.result === 'hot' ? colors.heatHot : mark.result === 'cold' ? colors.heatCold : colors.textMuted,
+        color:
+          mark.result === 'hot'
+            ? colors.heatHot
+            : mark.result === 'cold'
+              ? colors.heatCold
+              : colors.textMuted,
         height: 8,
         top: 24,
       });
@@ -828,7 +850,15 @@ export default function ReplayScreen() {
       winner: game?.winner,
       endReason: game?.end_reason,
     });
-  }, [liveAtMs, durationS, replay?.tags, tagCoordsMap, state?.target, game?.winner, game?.end_reason]);
+  }, [
+    liveAtMs,
+    durationS,
+    replay?.tags,
+    tagCoordsMap,
+    state?.target,
+    game?.winner,
+    game?.end_reason,
+  ]);
 
   const activeClimax = useMemo(() => {
     return findNearestClimaxEvent(matchClimaxes, cursorS, 4.0);
@@ -848,7 +878,12 @@ export default function ReplayScreen() {
         <Text variant="headline" color={colors.danger} style={{ marginBottom: spacing.md }}>
           Operation not found.
         </Text>
-        <Button title="Return to Base" variant="primary" size="md" onPress={() => router.replace('/play' as any)} />
+        <Button
+          title="Return to Base"
+          variant="primary"
+          size="md"
+          onPress={() => router.replace('/play' as any)}
+        />
       </View>
     );
   }
@@ -869,7 +904,12 @@ export default function ReplayScreen() {
             <Text variant="body" color={colors.danger} style={{ marginBottom: spacing.md }}>
               {errorMessage}
             </Text>
-            <Button title="Return to Base" variant="secondary" size="md" onPress={() => router.replace('/play' as any)} />
+            <Button
+              title="Return to Base"
+              variant="secondary"
+              size="md"
+              onPress={() => router.replace('/play' as any)}
+            />
           </>
         ) : (
           <>
@@ -903,7 +943,11 @@ export default function ReplayScreen() {
   }
 
   const accent =
-    game?.winner === 'runners' ? colors.success : game?.winner === 'hunters' ? colors.danger : colors.textMuted;
+    game?.winner === 'runners'
+      ? colors.success
+      : game?.winner === 'hunters'
+        ? colors.danger
+        : colors.textMuted;
   const zoom = Math.max(10, Math.min(16, 15 - Math.log2((game?.area.radius_m ?? 600) / 200)));
 
   const positionsData: PointCollection = {
@@ -1042,7 +1086,13 @@ export default function ReplayScreen() {
 
   return (
     <View style={styles.screen}>
-      <MapLibreMap attribution={false} compass={false} logo={false} mapStyle={MAP_STYLE} style={StyleSheet.absoluteFill}>
+      <MapLibreMap
+        attribution={false}
+        compass={false}
+        logo={false}
+        mapStyle={MAP_STYLE}
+        style={StyleSheet.absoluteFill}
+      >
         <Camera
           ref={cameraRef}
           initialViewState={{
@@ -1330,16 +1380,32 @@ export default function ReplayScreen() {
         <View style={styles.topHudRow}>
           <Chip label={`REPLAY · #${game?.code ?? ''}`} variant="accent" size="sm" />
           <Chip
-            label={game?.winner === 'runners' ? 'RUNNERS WON' : game?.winner === 'hunters' ? 'HUNTERS WON' : 'ENDED'}
+            label={
+              game?.winner === 'runners'
+                ? 'RUNNERS WON'
+                : game?.winner === 'hunters'
+                  ? 'HUNTERS WON'
+                  : 'ENDED'
+            }
             variant="default"
             size="sm"
           />
         </View>
 
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: spacing.xs }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'baseline',
+            marginTop: spacing.xs,
+          }}
+        >
           <Text variant="headline" color={colors.textLight}>
             {formatClock(cursorS)}
-            <Text variant="caption" color={colors.textMuted}> / {formatClock(durationS)}</Text>
+            <Text variant="caption" color={colors.textMuted}>
+              {' '}
+              / {formatClock(durationS)}
+            </Text>
           </Text>
           <Text variant="caption" color={accent} weight="bold">
             {hasTimeline ? 'TIMELINE ACTIVE' : 'STATIC SNAPSHOT'}
@@ -1348,19 +1414,25 @@ export default function ReplayScreen() {
 
         <View style={styles.statsRow}>
           <View style={styles.stat}>
-            <Text variant="caption" color={colors.textMuted}>TAGS</Text>
+            <Text variant="caption" color={colors.textMuted}>
+              TAGS
+            </Text>
             <Text variant="body" weight="bold" color={colors.hunter}>
               {tagsSoFar ?? 0}/{tagCount}
             </Text>
           </View>
           <View style={styles.stat}>
-            <Text variant="caption" color={colors.textMuted}>PINGS</Text>
+            <Text variant="caption" color={colors.textMuted}>
+              PINGS
+            </Text>
             <Text variant="body" weight="bold" color={colors.radarScan}>
               {pingsSoFar ?? 0}/{pingCount}
             </Text>
           </View>
           <View style={styles.stat}>
-            <Text variant="caption" color={colors.textMuted}>PLAYERS</Text>
+            <Text variant="caption" color={colors.textMuted}>
+              PLAYERS
+            </Text>
             <Text variant="body" weight="bold" color={colors.textLight}>
               {(state.players ?? []).length}
             </Text>
@@ -1397,7 +1469,12 @@ export default function ReplayScreen() {
 
       {/* Bottom Controls Sheet */}
       <View style={styles.sheet}>
-        <ScrollView contentContainerStyle={[styles.sheetContent, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.sheetContent,
+            { paddingBottom: Math.max(insets.bottom, 16) + 12 },
+          ]}
+        >
           {/* Layer Filter Chips */}
           <Text variant="label" color={colors.primary} style={{ marginBottom: spacing.xs }}>
             MAP LAYERS
@@ -1427,21 +1504,13 @@ export default function ReplayScreen() {
               accessibilityRole="button"
               onPress={() => setVisibleLayers((l) => ({ ...l, pings: !l.pings }))}
             >
-              <Chip
-                label="Pings"
-                variant={visibleLayers.pings ? 'accent' : 'default'}
-                size="sm"
-              />
+              <Chip label="Pings" variant={visibleLayers.pings ? 'accent' : 'default'} size="sm" />
             </Pressable>
             <Pressable
               accessibilityRole="button"
               onPress={() => setVisibleLayers((l) => ({ ...l, heat: !l.heat }))}
             >
-              <Chip
-                label="Heat"
-                variant={visibleLayers.heat ? 'accent' : 'default'}
-                size="sm"
-              />
+              <Chip label="Heat" variant={visibleLayers.heat ? 'accent' : 'default'} size="sm" />
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -1457,21 +1526,13 @@ export default function ReplayScreen() {
               accessibilityRole="button"
               onPress={() => setVisibleLayers((l) => ({ ...l, npc: !l.npc }))}
             >
-              <Chip
-                label="Ghost"
-                variant={visibleLayers.npc ? 'accent' : 'default'}
-                size="sm"
-              />
+              <Chip label="Ghost" variant={visibleLayers.npc ? 'accent' : 'default'} size="sm" />
             </Pressable>
             <Pressable
               accessibilityRole="button"
               onPress={() => setVisibleLayers((l) => ({ ...l, drops: !l.drops }))}
             >
-              <Chip
-                label="Drops"
-                variant={visibleLayers.drops ? 'accent' : 'default'}
-                size="sm"
-              />
+              <Chip label="Drops" variant={visibleLayers.drops ? 'accent' : 'default'} size="sm" />
             </Pressable>
           </View>
 
@@ -1488,7 +1549,11 @@ export default function ReplayScreen() {
                 value={cursorS}
               />
             ) : (
-              <Text variant="caption" color={colors.textMuted} style={{ marginVertical: spacing.sm }}>
+              <Text
+                variant="caption"
+                color={colors.textMuted}
+                style={{ marginVertical: spacing.sm }}
+              >
                 No replay timeline recorded.
               </Text>
             )}
@@ -1517,7 +1582,9 @@ export default function ReplayScreen() {
               onPress={skipBackward15}
               style={[styles.controlPill, !hasTimeline && styles.disabled]}
             >
-              <Text variant="caption" weight="bold" color={colors.textLight}>-15s</Text>
+              <Text variant="caption" weight="bold" color={colors.textLight}>
+                -15s
+              </Text>
             </Pressable>
 
             {/* Play / Pause Primary */}
@@ -1529,7 +1596,12 @@ export default function ReplayScreen() {
               style={[styles.playButtonPrimary, !hasTimeline && styles.disabled]}
             >
               <Ionicons color={colors.backgroundDark} name={playing ? 'pause' : 'play'} size={18} />
-              <Text variant="body" weight="bold" color={colors.backgroundDark} style={{ marginLeft: 6 }}>
+              <Text
+                variant="body"
+                weight="bold"
+                color={colors.backgroundDark}
+                style={{ marginLeft: 6 }}
+              >
                 {playing ? 'Pause' : 'Play'}
               </Text>
             </Pressable>
@@ -1542,7 +1614,9 @@ export default function ReplayScreen() {
               onPress={skipForward15}
               style={[styles.controlPill, !hasTimeline && styles.disabled]}
             >
-              <Text variant="caption" weight="bold" color={colors.textLight}>+15s</Text>
+              <Text variant="caption" weight="bold" color={colors.textLight}>
+                +15s
+              </Text>
             </Pressable>
 
             {/* End */}
@@ -1565,7 +1639,9 @@ export default function ReplayScreen() {
               onPress={() => setSpeed((cur) => cycleReplaySpeed(cur))}
               style={[styles.controlPill, !hasTimeline && styles.disabled]}
             >
-              <Text variant="caption" weight="bold" color={colors.primary}>{speed}×</Text>
+              <Text variant="caption" weight="bold" color={colors.primary}>
+                {speed}×
+              </Text>
             </Pressable>
           </View>
 
@@ -1603,7 +1679,12 @@ export default function ReplayScreen() {
               onPress={jumpToNextTag}
               style={[styles.climaxPill, (!hasTimeline || tagCount === 0) && styles.disabled]}
             >
-              <Text color={colors.danger} style={{ marginRight: 4 }} variant="caption" weight="bold">
+              <Text
+                color={colors.danger}
+                style={{ marginRight: 4 }}
+                variant="caption"
+                weight="bold"
+              >
                 Next Tag
               </Text>
               <Ionicons color={colors.danger} name="arrow-forward" size={12} />
@@ -1612,7 +1693,13 @@ export default function ReplayScreen() {
 
           {/* Active Event Dossier Banner */}
           <Card variant="default" style={styles.eventCard}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
               <Text variant="caption" color={colors.primary} weight="bold">
                 {activeEvent
                   ? Math.abs(activeEvent.at - cursorS) <= 3
@@ -1644,7 +1731,14 @@ export default function ReplayScreen() {
           {/* Operative Telemetry Inspector */}
           {interpolatedOperatives.length > 0 && (
             <View style={styles.rosterSection}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: spacing.xs,
+                }}
+              >
                 <Text variant="label" color={colors.primary}>
                   PLAYERS ({interpolatedOperatives.length})
                 </Text>
@@ -1670,7 +1764,11 @@ export default function ReplayScreen() {
                   </Pressable>
                 )}
               </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rosterScroll}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.rosterScroll}
+              >
                 {interpolatedOperatives.map((op) => {
                   const isSelected = selectedOperativeId === op.playerId;
                   return (
@@ -1691,21 +1789,45 @@ export default function ReplayScreen() {
                         { borderLeftColor: op.color },
                       ]}
                     >
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Text variant="caption" weight="bold" color={colors.textLight} numberOfLines={1} style={{ maxWidth: 85 }}>
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <Text
+                          variant="caption"
+                          weight="bold"
+                          color={colors.textLight}
+                          numberOfLines={1}
+                          style={{ maxWidth: 85 }}
+                        >
                           {op.displayName}
                         </Text>
                         <Chip
                           label={op.isTagged ? 'TAGGED' : op.team.toUpperCase()}
-                          variant={op.isTagged ? 'default' : op.team === 'hunter' ? 'warning' : 'accent'}
+                          variant={
+                            op.isTagged ? 'default' : op.team === 'hunter' ? 'warning' : 'accent'
+                          }
                           size="sm"
                         />
                       </View>
                       <Text variant="caption" color={colors.textMuted} style={{ marginTop: 4 }}>
-                        Speed: <Text variant="caption" weight="bold" color={op.speedMps >= 0.4 ? colors.primary : colors.textMuted}>{formatTacticalSpeed(op.speedMps)}</Text>
+                        Speed:{' '}
+                        <Text
+                          variant="caption"
+                          weight="bold"
+                          color={op.speedMps >= 0.4 ? colors.primary : colors.textMuted}
+                        >
+                          {formatTacticalSpeed(op.speedMps)}
+                        </Text>
                       </Text>
                       <Text variant="caption" color={colors.textMuted} style={{ marginTop: 2 }}>
-                        Heading: <Text variant="caption" weight="bold" color={colors.textLight}>{formatCompassHeading(op.headingDeg)}</Text>
+                        Heading:{' '}
+                        <Text variant="caption" weight="bold" color={colors.textLight}>
+                          {formatCompassHeading(op.headingDeg)}
+                        </Text>
                       </Text>
                     </Pressable>
                   );

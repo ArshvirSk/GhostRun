@@ -1,11 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  Pressable,
-  ActivityIndicator,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,12 +7,10 @@ import * as Location from 'expo-location';
 import { useTheme } from '../src/theme/ThemeProvider';
 import { Text } from '../src/ui/Text';
 import { Card } from '../src/ui/Card';
-import { Button } from '../src/ui/Button';
 import { triggerHaptic } from '../src/motion/haptics';
 import {
   evaluatePreflightReadiness,
   formatPreflightSummary,
-  classifyGpsAccuracy,
   PreflightCheckData,
   PreflightResult,
 } from '../src/lib/preflightCore';
@@ -29,11 +21,11 @@ export default function PreflightScreen() {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
 
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
   const [foregroundGranted, setForegroundGranted] = useState(false);
   const [backgroundGranted, setBackgroundGranted] = useState(false);
-  const [batteryOptimizationIgnored, setBatteryOptimizationIgnored] = useState(true);
+  const [batteryOptimizationIgnored] = useState(true);
   const [audioTested, setAudioTested] = useState(false);
   const [hapticsTested, setHapticsTested] = useState(false);
   const [offlineMapCached, setOfflineMapCached] = useState(false);
@@ -90,7 +82,6 @@ export default function PreflightScreen() {
   };
 
   const result: PreflightResult = evaluatePreflightReadiness(checkData);
-  const gpsInfo = classifyGpsAccuracy(gpsAccuracy);
 
   const handleTestHardwareFeedback = () => {
     setTestingAudioHaptic(true);
@@ -129,7 +120,9 @@ export default function PreflightScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+    <View
+      style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}
+    >
       {/* Top Header Bar */}
       <View style={[styles.headerBar, { borderBottomColor: colors.borderDark }]}>
         <Pressable
@@ -162,7 +155,10 @@ export default function PreflightScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 20) + 32 }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 20) + 32 },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {/* Operational Status Summary Banner */}
@@ -174,14 +170,14 @@ export default function PreflightScreen() {
                 result.overallStatus === 'ready'
                   ? `${colors.primary}15`
                   : result.overallStatus === 'caution'
-                  ? `${colors.warning}15`
-                  : `${colors.danger}15`,
+                    ? `${colors.warning}15`
+                    : `${colors.danger}15`,
               borderColor:
                 result.overallStatus === 'ready'
                   ? colors.primary
                   : result.overallStatus === 'caution'
-                  ? colors.warning
-                  : colors.danger,
+                    ? colors.warning
+                    : colors.danger,
             },
           ]}
         >
@@ -190,16 +186,16 @@ export default function PreflightScreen() {
               result.overallStatus === 'ready'
                 ? 'shield-checkmark'
                 : result.overallStatus === 'caution'
-                ? 'alert-circle'
-                : 'close-circle'
+                  ? 'alert-circle'
+                  : 'close-circle'
             }
             size={18}
             color={
               result.overallStatus === 'ready'
                 ? colors.primary
                 : result.overallStatus === 'caution'
-                ? colors.warning
-                : colors.danger
+                  ? colors.warning
+                  : colors.danger
             }
           />
           <Text style={[styles.summaryText, { color: colors.text }]}>
@@ -208,27 +204,41 @@ export default function PreflightScreen() {
         </View>
 
         {/* Checklist Items */}
-        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
-          REQUIRED TO PLAY
-        </Text>
+        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>REQUIRED TO PLAY</Text>
 
-        <Card variant="default" style={[styles.checklistCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
+        <Card
+          variant="default"
+          style={[
+            styles.checklistCard,
+            { backgroundColor: colors.surface, borderColor: colors.borderDark },
+          ]}
+        >
           {result.items.map((item, index) => {
             const badge = getStatusBadge(item.status);
             return (
               <View key={item.id}>
-                {index > 0 && <View style={[styles.itemDivider, { backgroundColor: colors.borderDark }]} />}
+                {index > 0 && (
+                  <View style={[styles.itemDivider, { backgroundColor: colors.borderDark }]} />
+                )}
                 <View style={styles.checkItemRow}>
                   <View style={styles.itemTextCol}>
                     <Text variant="title" style={[styles.itemTitle, { color: colors.text }]}>
                       {item.title}
                     </Text>
-                    <Text variant="caption" style={[styles.itemDetail, { color: colors.textMuted }]}>
+                    <Text
+                      variant="caption"
+                      style={[styles.itemDetail, { color: colors.textMuted }]}
+                    >
                       {item.detail}
                     </Text>
                   </View>
 
-                  <Ionicons name={badge.icon} size={22} color={badge.color} accessibilityLabel={badge.label} />
+                  <Ionicons
+                    name={badge.icon}
+                    size={22}
+                    color={badge.color}
+                    accessibilityLabel={badge.label}
+                  />
                 </View>
               </View>
             );
@@ -259,8 +269,8 @@ export default function PreflightScreen() {
             {testingAudioHaptic
               ? 'Testing sound & vibration...'
               : audioTested && hapticsTested
-              ? 'Sound & Vibration Ready (Tap to Re-Test)'
-              : 'Test Sound & Vibration'}
+                ? 'Sound & Vibration Ready (Tap to Re-Test)'
+                : 'Test Sound & Vibration'}
           </Text>
         </Pressable>
 

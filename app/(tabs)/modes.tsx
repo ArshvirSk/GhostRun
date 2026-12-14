@@ -1,10 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  useWindowDimensions,
-} from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -45,7 +40,6 @@ export function ModesContent() {
   const { colors, spacing } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width: screenWidth } = useWindowDimensions();
 
   const [activeTab, setActiveTab] = useState<TabKey>('modes');
   const [playerFilter, setPlayerFilter] = useState<PlayerFilter>('all');
@@ -131,7 +125,10 @@ export function ModesContent() {
         >
           {/* Filter Chips - Sleek minimal single row, no text except ALL */}
           <View style={styles.filterSection}>
-            <Text variant="label" style={{ color: colors.textMuted, marginBottom: 8, fontSize: 11, letterSpacing: 0.8 }}>
+            <Text
+              variant="label"
+              style={{ color: colors.textMuted, marginBottom: 8, fontSize: 11, letterSpacing: 0.8 }}
+            >
               SQUAD SIZE
             </Text>
             <View style={styles.filterChipsRow}>
@@ -154,7 +151,16 @@ export function ModesContent() {
               ))}
             </View>
 
-            <Text variant="label" style={{ color: colors.textMuted, marginTop: spacing.md, marginBottom: 8, fontSize: 11, letterSpacing: 0.8 }}>
+            <Text
+              variant="label"
+              style={{
+                color: colors.textMuted,
+                marginTop: spacing.md,
+                marginBottom: 8,
+                fontSize: 11,
+                letterSpacing: 0.8,
+              }}
+            >
               COMPLEXITY
             </Text>
             <View style={styles.filterChipsRow}>
@@ -346,10 +352,7 @@ export function ModesContent() {
                 >
                   <View style={styles.modCardTop}>
                     <View
-                      style={[
-                        styles.modIconWrap,
-                        { backgroundColor: 'rgba(234, 179, 8, 0.12)' },
-                      ]}
+                      style={[styles.modIconWrap, { backgroundColor: 'rgba(234, 179, 8, 0.12)' }]}
                     >
                       <Ionicons name={iconName} size={18} color={colors.warning} />
                     </View>
@@ -453,10 +456,7 @@ export function ModesContent() {
                 >
                   <View style={styles.modCardTop}>
                     <View
-                      style={[
-                        styles.modIconWrap,
-                        { backgroundColor: 'rgba(184, 163, 255, 0.12)' },
-                      ]}
+                      style={[styles.modIconWrap, { backgroundColor: 'rgba(184, 163, 255, 0.12)' }]}
                     >
                       <Ionicons name={iconName} size={18} color={colors.accent} />
                     </View>

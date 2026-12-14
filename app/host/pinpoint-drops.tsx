@@ -25,8 +25,6 @@ import { circleRing, distanceM } from '../../src/lib/geo';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { Text } from '../../src/ui/Text';
 import { Button } from '../../src/ui/Button';
-import { Card } from '../../src/ui/Card';
-import { Chip } from '../../src/ui/Chip';
 import { useHostStore } from '../../src/stores/hostStore';
 import { PinpointHostDrop } from '../../src/modes/pinpoint/types';
 import { getHeadingCompassLabel } from '../../src/modes/pinpoint/engine';
@@ -88,7 +86,7 @@ export default function PinpointDropsScreen() {
     const sampleOffsets = [
       { dLng: 0.0015, dLat: 0.0015, title: 'Main Plaza Fountain', heading: 45 },
       { dLng: -0.0018, dLat: 0.0012, title: 'North Trail Pavilion', heading: 180 },
-      { dLng: 0.0010, dLat: -0.0020, title: 'Stone Arch Bridge', heading: 270 },
+      { dLng: 0.001, dLat: -0.002, title: 'Stone Arch Bridge', heading: 270 },
     ];
 
     return sampleOffsets.slice(0, Math.min(3, totalRounds)).map((offset, idx) => ({
@@ -113,7 +111,7 @@ export default function PinpointDropsScreen() {
       setDrops(newDrops);
       setModeParam('pinpoint', 'drops', newDrops);
     },
-    [setModeParam]
+    [setModeParam],
   );
 
   // Handle map tap to place or reposition current drop
@@ -124,7 +122,7 @@ export default function PinpointDropsScreen() {
 
     const distFromCenter = distanceM(
       { longitude: center[0], latitude: center[1] },
-      { longitude: tapLng, latitude: tapLat }
+      { longitude: tapLng, latitude: tapLat },
     );
 
     if (distFromCenter > radius) {
@@ -214,8 +212,10 @@ export default function PinpointDropsScreen() {
   const handleUpdateHeading = (deltaDeg: number) => {
     if (!activeDrop) return;
     triggerHaptic('buttonTap');
-    const newHeading = ((activeDrop.heading + deltaDeg) % 360 + 360) % 360;
-    const updated = drops.map((d, idx) => (idx === activeDropIndex ? { ...d, heading: newHeading } : d));
+    const newHeading = (((activeDrop.heading + deltaDeg) % 360) + 360) % 360;
+    const updated = drops.map((d, idx) =>
+      idx === activeDropIndex ? { ...d, heading: newHeading } : d,
+    );
     persistDrops(updated);
   };
 
@@ -235,7 +235,9 @@ export default function PinpointDropsScreen() {
   const handleSelectSamplePhoto = (sampleUrl: string) => {
     if (!activeDrop) return;
     triggerHaptic('buttonTap');
-    const updated = drops.map((d, idx) => (idx === activeDropIndex ? { ...d, photoUrl: sampleUrl } : d));
+    const updated = drops.map((d, idx) =>
+      idx === activeDropIndex ? { ...d, photoUrl: sampleUrl } : d,
+    );
     persistDrops(updated);
   };
 
@@ -254,14 +256,14 @@ export default function PinpointDropsScreen() {
         padding: DROP_MAP_PADDING,
       });
     }
-  }, [activeDropIndex]);
+  }, [activeDrop, activeDropIndex]);
 
   const activeDistance = activeDrop
     ? Math.round(
         distanceM(
           { longitude: center[0], latitude: center[1] },
-          { longitude: activeDrop.longitude, latitude: activeDrop.latitude }
-        )
+          { longitude: activeDrop.longitude, latitude: activeDrop.latitude },
+        ),
       )
     : 0;
 
@@ -435,7 +437,11 @@ export default function PinpointDropsScreen() {
       >
         {/* Drop Selector Tabs Row */}
         <View style={styles.dropSelectorRow}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dropTabsScroll}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.dropTabsScroll}
+          >
             {drops.map((drop, idx) => {
               const isActive = idx === activeDropIndex;
               return (
@@ -579,16 +585,17 @@ export default function PinpointDropsScreen() {
                   <Text style={styles.snapPhotoBtnText}>SNAP REAL PHOTO</Text>
                 </Pressable>
               </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoPresetsRow}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.photoPresetsRow}
+              >
                 {SAMPLE_PHOTO_PRESETS.map((preset, idx) => {
                   const isSelected = activeDrop.photoUrl === preset.url;
                   return (
                     <Pressable
                       key={preset.title}
-                      style={[
-                        styles.photoPresetCard,
-                        isSelected && styles.photoPresetCardActive,
-                      ]}
+                      style={[styles.photoPresetCard, isSelected && styles.photoPresetCardActive]}
                       onPress={() => handleSelectSamplePhoto(preset.url)}
                     >
                       <Image source={{ uri: preset.url }} style={styles.photoPresetThumb} />
@@ -649,7 +656,8 @@ export default function PinpointDropsScreen() {
                       roundId: activeDrop?.id,
                       kind: 'scout',
                     });
-                    const finalUrl = uploadRes.ok && uploadRes.publicUrl ? uploadRes.publicUrl : photo.uri;
+                    const finalUrl =
+                      uploadRes.ok && uploadRes.publicUrl ? uploadRes.publicUrl : photo.uri;
                     handleSelectSamplePhoto(finalUrl);
                     setSnapModalOpen(false);
                   }

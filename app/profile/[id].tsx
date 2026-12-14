@@ -73,7 +73,10 @@ export default function OperativeProfileScreen() {
   }, [targetId, id]);
 
   useEffect(() => {
-    void loadProfile();
+    const rafId = requestAnimationFrame(() => {
+      void loadProfile();
+    });
+    return () => cancelAnimationFrame(rafId);
   }, [loadProfile]);
 
   const onRefresh = useCallback(() => {
@@ -83,7 +86,9 @@ export default function OperativeProfileScreen() {
 
   const handleSendRequest = async () => {
     if (!dossier) return;
-    const identifier = dossier.tagline ? `${dossier.displayName}#${dossier.tagline}` : (dossier.handle || dossier.displayName);
+    const identifier = dossier.tagline
+      ? `${dossier.displayName}#${dossier.tagline}`
+      : dossier.handle || dossier.displayName;
     if (!identifier) return;
 
     triggerHaptic('buttonTap');
@@ -131,38 +136,34 @@ export default function OperativeProfileScreen() {
   const handleRemoveOperative = () => {
     if (!dossier) return;
     triggerHaptic('buttonTap');
-    Alert.alert(
-      'Remove Friend',
-      `Remove @${dossier.displayName} from your friends?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: async () => {
-            setActionLoading(true);
-            const ok = await removeFriend(dossier.userId);
-            setActionLoading(false);
-            if (ok) {
-              triggerHaptic('tagConfirmed');
-              setDossier((prev) =>
-                prev
-                  ? {
-                      ...prev,
-                      friendshipStatus: 'none',
-                      isFriend: false,
-                      isRedacted: prev.visibility === 'private',
-                    }
-                  : null,
-              );
-            } else {
-              triggerHaptic('error');
-              Alert.alert('Error', 'Failed to remove friend');
-            }
-          },
+    Alert.alert('Remove Friend', `Remove @${dossier.displayName} from your friends?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          setActionLoading(true);
+          const ok = await removeFriend(dossier.userId);
+          setActionLoading(false);
+          if (ok) {
+            triggerHaptic('tagConfirmed');
+            setDossier((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    friendshipStatus: 'none',
+                    isFriend: false,
+                    isRedacted: prev.visibility === 'private',
+                  }
+                : null,
+            );
+          } else {
+            triggerHaptic('error');
+            Alert.alert('Error', 'Failed to remove friend');
+          }
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const displayName = (dossier?.displayName || name || 'OPERATIVE').toUpperCase();
@@ -250,7 +251,9 @@ export default function OperativeProfileScreen() {
             </View>
 
             <View style={styles.identityMeta}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+              <View
+                style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}
+              >
                 <Text numberOfLines={1} style={[styles.displayName, { color: colors.text }]}>
                   {displayName}
                 </Text>
@@ -296,9 +299,7 @@ export default function OperativeProfileScreen() {
                     ]}
                   >
                     <Ionicons name="shield-checkmark" size={12} color={colors.success} />
-                    <Text style={[styles.pillBadgeText, { color: colors.success }]}>
-                      FRIENDS
-                    </Text>
+                    <Text style={[styles.pillBadgeText, { color: colors.success }]}>FRIENDS</Text>
                   </View>
                 ) : dossier?.isRedacted ? (
                   <View
@@ -363,9 +364,7 @@ export default function OperativeProfileScreen() {
         {loading ? (
           <View style={styles.stateContainer}>
             <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={[styles.stateText, { color: colors.textMuted }]}>
-              Loading profile…
-            </Text>
+            <Text style={[styles.stateText, { color: colors.textMuted }]}>Loading profile…</Text>
           </View>
         ) : !dossier ? (
           <View style={styles.stateContainer}>
@@ -374,7 +373,15 @@ export default function OperativeProfileScreen() {
               Could not load profile. Pull to retry.
             </Text>
             {errorDetail ? (
-              <Text style={{ color: colors.danger, marginTop: 8, fontSize: 12, textAlign: 'center', paddingHorizontal: 20 }}>
+              <Text
+                style={{
+                  color: colors.danger,
+                  marginTop: 8,
+                  fontSize: 12,
+                  textAlign: 'center',
+                  paddingHorizontal: 20,
+                }}
+              >
                 {errorDetail}
               </Text>
             ) : null}
@@ -395,11 +402,10 @@ export default function OperativeProfileScreen() {
               ]}
             >
               <Ionicons name="shield-half-outline" size={48} color={colors.textMuted} />
-              <Text style={[styles.redactedTitle, { color: colors.text }]}>
-                PRIVATE PROFILE
-              </Text>
+              <Text style={[styles.redactedTitle, { color: colors.text }]}>PRIVATE PROFILE</Text>
               <Text style={[styles.redactedSub, { color: colors.textMuted }]}>
-                This player has a private profile. Match history, points, and stats are only visible to friends.
+                This player has a private profile. Match history, points, and stats are only visible
+                to friends.
               </Text>
             </Card>
 
@@ -415,12 +421,7 @@ export default function OperativeProfileScreen() {
                 />
               )}
               {dossier.friendshipStatus === 'pending_outgoing' && (
-                <Button
-                  title="Friend Request Sent"
-                  variant="secondary"
-                  size="lg"
-                  disabled
-                />
+                <Button title="Friend Request Sent" variant="secondary" size="lg" disabled />
               )}
               {dossier.friendshipStatus === 'pending_incoming' && (
                 <Button
@@ -464,7 +465,8 @@ export default function OperativeProfileScreen() {
                     <Text style={{ fontSize: 13, fontWeight: '700' }}>PTS</Text>
                   </Text>
                   <Text style={[styles.rateLine, { color: colors.textMuted }]}>
-                    {Math.round(dossier.avgGhost ?? 0)}% Ghost • {Math.round(dossier.avgCash ?? 0)}% Cash
+                    {Math.round(dossier.avgGhost ?? 0)}% Ghost • {Math.round(dossier.avgCash ?? 0)}%
+                    Cash
                   </Text>
                 </View>
               </View>
@@ -481,9 +483,7 @@ export default function OperativeProfileScreen() {
                   },
                 ]}
               >
-                <Text style={[styles.statVal, { color: colors.text }]}>
-                  {dossier.rounds ?? 0}
-                </Text>
+                <Text style={[styles.statVal, { color: colors.text }]}>{dossier.rounds ?? 0}</Text>
                 <Text style={[styles.statLbl, { color: colors.textMuted }]}>GAMES</Text>
               </View>
               <View
@@ -555,7 +555,7 @@ export default function OperativeProfileScreen() {
               <Text style={[styles.sectionSubtitle, { color: colors.textMuted, marginBottom: 10 }]}>
                 BADGES ({dossier.badges?.length || 0})
               </Text>
-              {(!dossier.badges || dossier.badges.length === 0) ? (
+              {!dossier.badges || dossier.badges.length === 0 ? (
                 <Card
                   variant="default"
                   style={[
@@ -580,9 +580,7 @@ export default function OperativeProfileScreen() {
                         style={[
                           styles.badgeChip,
                           {
-                            backgroundColor: isDark
-                              ? 'rgba(255,255,255,0.05)'
-                              : 'rgba(0,0,0,0.04)',
+                            backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)',
                             borderColor: colors.border,
                           },
                         ]}
@@ -592,7 +590,10 @@ export default function OperativeProfileScreen() {
                           size={15}
                           color={colors.primary}
                         />
-                        <Text numberOfLines={1} style={[styles.badgeChipText, { color: colors.text }]}>
+                        <Text
+                          numberOfLines={1}
+                          style={[styles.badgeChipText, { color: colors.text }]}
+                        >
                           {meta?.title || badgeId}
                         </Text>
                       </View>
@@ -605,7 +606,9 @@ export default function OperativeProfileScreen() {
             {/* Friend-Only Head-to-Head */}
             {dossier.isFriend && !dossier.isSelf && dossier.headToHead && (
               <View style={{ marginTop: 22 }}>
-                <Text style={[styles.sectionSubtitle, { color: colors.textMuted, marginBottom: 10 }]}>
+                <Text
+                  style={[styles.sectionSubtitle, { color: colors.textMuted, marginBottom: 10 }]}
+                >
                   HEAD-TO-HEAD VS YOU
                 </Text>
                 <Card
@@ -634,10 +637,16 @@ export default function OperativeProfileScreen() {
                   </View>
                   <View style={[styles.h2hDetailRow, { borderTopColor: colors.border }]}>
                     <Text style={[styles.h2hDetailText, { color: colors.textMuted }]}>
-                      Times Ghosted: <Text style={{ color: colors.success, fontWeight: '700' }}>{dossier.headToHead.timesGhostedThem}</Text>
+                      Times Ghosted:{' '}
+                      <Text style={{ color: colors.success, fontWeight: '700' }}>
+                        {dossier.headToHead.timesGhostedThem}
+                      </Text>
                     </Text>
                     <Text style={[styles.h2hDetailText, { color: colors.textMuted }]}>
-                      Times Tagged: <Text style={{ color: colors.danger, fontWeight: '700' }}>{dossier.headToHead.timesTheyCashedMe}</Text>
+                      Times Tagged:{' '}
+                      <Text style={{ color: colors.danger, fontWeight: '700' }}>
+                        {dossier.headToHead.timesTheyCashedMe}
+                      </Text>
                     </Text>
                   </View>
                 </Card>
@@ -645,55 +654,65 @@ export default function OperativeProfileScreen() {
             )}
 
             {/* Friend-Only Recent Matches */}
-            {dossier.isFriend && !dossier.isSelf && dossier.recentMatches && dossier.recentMatches.length > 0 && (
-              <View style={{ marginTop: 22 }}>
-                <Text style={[styles.sectionSubtitle, { color: colors.textMuted, marginBottom: 10 }]}>
-                  RECENT MATCHES
-                </Text>
-                {dossier.recentMatches.map((m, idx) => (
-                  <Card
-                    key={`${m.game_id}_${idx}`}
-                    variant="default"
-                    style={[
-                      styles.matchRow,
-                      {
-                        backgroundColor: isDark ? colors.surfaceElevated : colors.surface,
-                        borderColor: colors.border,
-                      },
-                    ]}
+            {dossier.isFriend &&
+              !dossier.isSelf &&
+              dossier.recentMatches &&
+              dossier.recentMatches.length > 0 && (
+                <View style={{ marginTop: 22 }}>
+                  <Text
+                    style={[styles.sectionSubtitle, { color: colors.textMuted, marginBottom: 10 }]}
                   >
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.matchMode, { color: colors.text }]}>
-                        {m.mode_id ? m.mode_id.toUpperCase() : 'STANDARD'} • {m.team ? m.team.toUpperCase() : 'RUNNER'}
-                      </Text>
-                      <Text style={[styles.matchDate, { color: colors.textMuted }]}>
-                        {m.created_at ? new Date(m.created_at).toLocaleDateString() : 'Recent'}
-                      </Text>
-                    </View>
-                    <View
+                    RECENT MATCHES
+                  </Text>
+                  {dossier.recentMatches.map((m, idx) => (
+                    <Card
+                      key={`${m.game_id}_${idx}`}
+                      variant="default"
                       style={[
-                        styles.outcomeBadge,
+                        styles.matchRow,
                         {
-                          backgroundColor: m.won
-                            ? isDark ? 'rgba(74, 222, 128, 0.15)' : 'rgba(22, 101, 52, 0.12)'
-                            : isDark ? 'rgba(248, 113, 113, 0.15)' : 'rgba(153, 27, 27, 0.12)',
-                          borderColor: m.won ? colors.success : colors.danger,
+                          backgroundColor: isDark ? colors.surfaceElevated : colors.surface,
+                          borderColor: colors.border,
                         },
                       ]}
                     >
-                      <Text
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.matchMode, { color: colors.text }]}>
+                          {m.mode_id ? m.mode_id.toUpperCase() : 'STANDARD'} •{' '}
+                          {m.team ? m.team.toUpperCase() : 'RUNNER'}
+                        </Text>
+                        <Text style={[styles.matchDate, { color: colors.textMuted }]}>
+                          {m.created_at ? new Date(m.created_at).toLocaleDateString() : 'Recent'}
+                        </Text>
+                      </View>
+                      <View
                         style={[
-                          styles.outcomeText,
-                          { color: m.won ? colors.success : colors.danger },
+                          styles.outcomeBadge,
+                          {
+                            backgroundColor: m.won
+                              ? isDark
+                                ? 'rgba(74, 222, 128, 0.15)'
+                                : 'rgba(22, 101, 52, 0.12)'
+                              : isDark
+                                ? 'rgba(248, 113, 113, 0.15)'
+                                : 'rgba(153, 27, 27, 0.12)',
+                            borderColor: m.won ? colors.success : colors.danger,
+                          },
                         ]}
                       >
-                        {m.won ? 'VICTORY' : 'DEFEAT'}
-                      </Text>
-                    </View>
-                  </Card>
-                ))}
-              </View>
-            )}
+                        <Text
+                          style={[
+                            styles.outcomeText,
+                            { color: m.won ? colors.success : colors.danger },
+                          ]}
+                        >
+                          {m.won ? 'VICTORY' : 'DEFEAT'}
+                        </Text>
+                      </View>
+                    </Card>
+                  ))}
+                </View>
+              )}
 
             {/* Friendship Action Area at Bottom (Only if not already friends) */}
             {!dossier.isSelf && !dossier.isFriend && dossier.friendshipStatus ? (

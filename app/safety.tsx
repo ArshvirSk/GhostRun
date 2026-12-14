@@ -78,7 +78,10 @@ export default function SafetyScreen() {
         <Text variant="display" style={{ color: colors.text, marginTop: spacing.md }}>
           SAFETY GUIDELINES
         </Text>
-        <Text variant="body" style={{ color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.lg }}>
+        <Text
+          variant="body"
+          style={{ color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.lg }}
+        >
           Outdoor safety rules and built-in checks for every GhostRun match.
         </Text>
 
@@ -86,17 +89,33 @@ export default function SafetyScreen() {
           variant="elevated"
           style={[
             styles.alertCard,
-            { backgroundColor: colors.dangerSurface, borderColor: colors.dangerBorder, marginBottom: spacing.lg },
+            {
+              backgroundColor: colors.dangerSurface,
+              borderColor: colors.dangerBorder,
+              marginBottom: spacing.lg,
+            },
           ]}
         >
           <View style={styles.alertHeader}>
             <MaterialCommunityIcons name="alert-circle" size={24} color={colors.danger} />
-            <Text variant="title" style={{ color: colors.dangerText, marginLeft: spacing.sm, flex: 1 }}>
+            <Text
+              variant="title"
+              style={{ color: colors.dangerText, marginLeft: spacing.sm, flex: 1 }}
+            >
               REAL-WORLD SAFETY FIRST
             </Text>
           </View>
-          <Text variant="body" style={{ color: colors.dangerText, marginTop: spacing.xs, fontSize: 13, lineHeight: 18 }}>
-            No in-game objective, high score, or escape is worth physical injury. If conditions become hazardous, abort the match immediately.
+          <Text
+            variant="body"
+            style={{
+              color: colors.dangerText,
+              marginTop: spacing.xs,
+              fontSize: 13,
+              lineHeight: 18,
+            }}
+          >
+            No in-game objective, high score, or escape is worth physical injury. If conditions
+            become hazardous, abort the match immediately.
           </Text>
         </Card>
 
@@ -108,18 +127,27 @@ export default function SafetyScreen() {
                 {rule.title}
               </Text>
             </View>
-            <Text variant="body" style={{ color: colors.text, marginTop: spacing.sm, lineHeight: 20 }}>
+            <Text
+              variant="body"
+              style={{ color: colors.text, marginTop: spacing.sm, lineHeight: 20 }}
+            >
               {rule.body}
             </Text>
           </Card>
         ))}
 
-        <View style={[styles.footerNote, { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.md }]}>
+        <View
+          style={[
+            styles.footerNote,
+            { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.md },
+          ]}
+        >
           <Text variant="label" style={{ color: colors.textMuted }}>
             GUARDIAN & EVENT HOST RESPONSIBILITY
           </Text>
           <Text variant="caption" style={{ color: colors.textMuted, marginTop: 4, lineHeight: 18 }}>
-            Game hosts must inspect the play boundary prior to launching a match. Verify that terrain is free of hazards and that emergency contacts are accessible.
+            Game hosts must inspect the play boundary prior to launching a match. Verify that
+            terrain is free of hazards and that emergency contacts are accessible.
           </Text>
         </View>
       </ScrollView>

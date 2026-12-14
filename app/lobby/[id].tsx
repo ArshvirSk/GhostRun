@@ -21,11 +21,9 @@ import { Card } from '../../src/ui/Card';
 import { Chip } from '../../src/ui/Chip';
 import { Button } from '../../src/ui/Button';
 import { SegmentBar } from '../../src/ui/SegmentBar';
-import { RulesCard } from '../../src/ui/RulesCard';
 import { RoleBriefingCard } from '../../src/ui/RoleBriefingCard';
 import { MatchDurationTimeline } from '../../src/ui/MatchDurationTimeline';
 import { TacticalDivider } from '../../src/ui/TacticalDivider';
-import { TacticalMetricChip } from '../../src/ui/TacticalMetricChip';
 import { getModeModule } from '../../src/modes/registry';
 import { useUnits } from '../../src/utils/units';
 import { supabase } from '../../src/lib/supabase';
@@ -37,7 +35,13 @@ import { triggerHaptic } from '../../src/motion/haptics';
 import { buildInvitePayload } from '../../src/lib/invite';
 import { pregenerateQrUri } from '../../src/lib/qrCache';
 import type { OfflineMatchBundle } from '../../src/lib/offlineStartSyncCore';
-import { Camera, GeoJSONSource, Layer, Map as MapLibreMap, type CameraRef } from '../../src/lib/map';
+import {
+  Camera,
+  GeoJSONSource,
+  Layer,
+  Map as MapLibreMap,
+  type CameraRef,
+} from '../../src/lib/map';
 import { setGameVisibilityOnServer, toggleCoHostOnServer } from '../../src/lib/publicDiscovery';
 import { circleRing } from '../../src/lib/geo';
 import { getInstantLocation } from '../../src/lib/locationCache';
@@ -48,6 +52,35 @@ import {
 
 const DARK_MAP_STYLE =
   process.env.EXPO_PUBLIC_MAP_DARK_STYLE_URL || 'https://tiles.openfreemap.org/styles/dark';
+
+function resolveLobbyCenterCoords(game?: LobbyGame | null): [number, number] {
+  const area = game?.area;
+  if (area && typeof area.longitude === 'number' && typeof area.latitude === 'number') {
+    return [area.longitude, area.latitude];
+  }
+  const ac = game?.area_center;
+  if (ac) {
+    if (Array.isArray(ac)) {
+      return [ac[0], ac[1]];
+    }
+    if (typeof ac === 'object') {
+      return [ac.longitude, ac.latitude];
+    }
+  }
+  const instant = getInstantLocation();
+  if (instant) return instant;
+  return [0, 0];
+}
+
+function resolveLobbyTargetCoords(
+  game: LobbyGame | null | undefined,
+  centerCoords: [number, number],
+): [number, number] {
+  if (game?.extraction) {
+    return [game.extraction.longitude, game.extraction.latitude];
+  }
+  return [centerCoords[0] + 0.0018, centerCoords[1] + 0.0012];
+}
 
 type Team = 'runner' | 'hunter' | 'unassigned';
 
@@ -134,7 +167,7 @@ export default function LobbyScreen() {
   const [kickingPlayerId, setKickingPlayerId] = useState<string | null>(null);
   const [bannerMessage, setBannerMessage] = useState<string>('');
   const [shareChoice, setShareChoice] = useState<boolean | null | undefined>(undefined);
-  const [savingShare, setSavingShare] = useState(false);
+  const [, setSavingShare] = useState(false);
   const [mySecretRole, setMySecretRole] = useState<string | null>(null);
   const [roleAcknowledged, setRoleAcknowledged] = useState(false);
 
@@ -262,12 +295,11 @@ export default function LobbyScreen() {
         const isBlackout = Boolean(
           (loaded.game.mode_params as any)?.blackout ||
           (loaded.game.mode_params as any)?.radar_only ||
-          (loaded.game as any).difficulty === 'blackout'
+          (loaded.game as any).difficulty === 'blackout',
         );
         setDraftBlackout(isBlackout);
         const daParams = loaded.game.mode_params?.double_agent as
-          | { scramble_charges?: number }
-          | undefined;
+          { scramble_charges?: number } | undefined;
         if (daParams?.scramble_charges) {
           setScrambleCharges(Number(daParams.scramble_charges));
         }
@@ -338,7 +370,10 @@ export default function LobbyScreen() {
 
   const isHost = Boolean(state && userId && state.game.host_id === userId);
   const isCoHost = Boolean(
-    state && userId && Array.isArray(state.game.co_host_ids) && state.game.co_host_ids.includes(userId),
+    state &&
+    userId &&
+    Array.isArray(state.game.co_host_ids) &&
+    state.game.co_host_ids.includes(userId),
   );
   const isOrganiser = isHost || isCoHost;
   const activePlayers = useMemo(
@@ -361,28 +396,31 @@ export default function LobbyScreen() {
     }
   }, [state?.game?.code, state?.game?.mode_id, activePlayers.length, activeModule?.name]);
 
-  const isSoloMode = state?.game.mode_id === 'ghost_duel' || state?.game.mode_id === 'assassin_ring';
+  const isSoloMode =
+    state?.game.mode_id === 'ghost_duel' || state?.game.mode_id === 'assassin_ring';
   const isJailbreak = state?.game.mode_id === 'jailbreak';
   const isRelayHeist = state?.game.mode_id === 'relay_heist';
   const isOutbreakMode = state?.game.mode_id === 'outbreak_horde';
   const isZombieLottery =
-    isOutbreakMode &&
-    Boolean((state?.game.mode_params as any)?.outbreak_horde?.zombie_lottery);
+    isOutbreakMode && Boolean((state?.game.mode_params as any)?.outbreak_horde?.zombie_lottery);
 
   const hasBothTeams = isSoloMode
     ? activePlayers.length >= (state?.game.mode_id === 'assassin_ring' ? 3 : 1)
     : isZombieLottery
-    ? activePlayers.length >= 2
-    : activePlayers.some((p) => p.team === 'runner') &&
-      activePlayers.some((p) => p.team === 'hunter');
+      ? activePlayers.length >= 2
+      : activePlayers.some((p) => p.team === 'runner') &&
+        activePlayers.some((p) => p.team === 'hunter');
 
   const everyoneReady =
-    activePlayers.length >= (state?.game.mode_id === 'ghost_duel' ? 1 : state?.game.mode_id === 'assassin_ring' ? 3 : 2) &&
-    activePlayers.every((p) => p.is_ready);
+    activePlayers.length >=
+      (state?.game.mode_id === 'ghost_duel'
+        ? 1
+        : state?.game.mode_id === 'assassin_ring'
+          ? 3
+          : 2) && activePlayers.every((p) => p.is_ready);
 
-  const everyoneAssigned = isSoloMode || isZombieLottery
-    ? true
-    : activePlayers.every((p) => p.team !== 'unassigned');
+  const everyoneAssigned =
+    isSoloMode || isZombieLottery ? true : activePlayers.every((p) => p.team !== 'unassigned');
 
   const jailPlaced = Boolean(state?.game.jail);
   const canStart = hasBothTeams && everyoneAssigned && (!isJailbreak || jailPlaced);
@@ -390,37 +428,23 @@ export default function LobbyScreen() {
   const cameraRef = useRef<CameraRef>(null);
   const [mapZoom, setMapZoom] = useState(14.2);
 
-  const centerCoords = useMemo<[number, number]>(() => {
-    const area = state?.game?.area;
-    if (area && typeof area.longitude === 'number' && typeof area.latitude === 'number') {
-      return [area.longitude, area.latitude];
-    }
-    if (state?.game?.area_center) {
-      if (Array.isArray(state.game.area_center)) {
-        return [state.game.area_center[0], state.game.area_center[1]];
-      }
-      if (typeof state.game.area_center === 'object') {
-        return [state.game.area_center.longitude, state.game.area_center.latitude];
-      }
-    }
-    const instant = getInstantLocation();
-    if (instant) return instant;
-    return [0, 0];
-  }, [state?.game?.area, state?.game?.area_center]);
+  const [fallbackStartMs] = useState(() => Date.now());
+  const centerCoords = useMemo<[number, number]>(
+    () => resolveLobbyCenterCoords(state?.game),
+    [state?.game],
+  );
 
   const boundaryGeoJSON = useMemo(() => {
     return circleRing(
       { longitude: centerCoords[0], latitude: centerCoords[1] },
       state?.game?.area?.radius_m || state?.game?.area_radius_m || 500,
     );
-  }, [centerCoords, state?.game?.area?.radius_m, state?.game?.area_radius_m]);
+  }, [centerCoords, state?.game]);
 
-  const targetCoords = useMemo<[number, number]>(() => {
-    if (state?.game?.extraction) {
-      return [state.game.extraction.longitude, state.game.extraction.latitude];
-    }
-    return [centerCoords[0] + 0.0018, centerCoords[1] + 0.0012];
-  }, [state?.game?.extraction, centerCoords]);
+  const targetCoords = useMemo<[number, number]>(
+    () => resolveLobbyTargetCoords(state?.game, centerCoords),
+    [state?.game, centerCoords],
+  );
 
   const targetGeoJSON = useMemo(() => {
     return {
@@ -503,17 +527,6 @@ export default function LobbyScreen() {
     );
   }
 
-  async function toggleRemote(player: LobbyPlayer) {
-    if (!supabase || !gameId) return;
-    await runAction('remote', () =>
-      supabase!.rpc('set_player_remote', {
-        p_game_id: gameId,
-        p_is_remote: !player.is_remote,
-        p_player_id: player.id,
-      }),
-    );
-  }
-
   async function toggleZombieVolunteer(player: LobbyPlayer) {
     if (!supabase || !gameId) return;
     await runAction('lottery', () =>
@@ -534,14 +547,7 @@ export default function LobbyScreen() {
 
   async function rotateRoles() {
     if (!supabase || !gameId) return;
-    await runAction('rotate', () =>
-      (supabase!.rpc as any)('rotate_teams', { game_id: gameId }),
-    );
-  }
-
-  async function continueLobby() {
-    if (!supabase || !gameId) return;
-    await runAction('continue', () => supabase!.rpc('begin_target_selection', { game_id: gameId }));
+    await runAction('rotate', () => (supabase!.rpc as any)('rotate_teams', { game_id: gameId }));
   }
 
   async function startRound() {
@@ -559,9 +565,7 @@ export default function LobbyScreen() {
     if (healthReport) {
       void submitHealth(healthReport.overall);
     }
-    await runAction('ready', () =>
-      supabase!.rpc('set_ready', { game_id: gameId, ready: true }),
-    );
+    await runAction('ready', () => supabase!.rpc('set_ready', { game_id: gameId, ready: true }));
   }
 
   async function toggleReady() {
@@ -570,9 +574,7 @@ export default function LobbyScreen() {
 
     // If standing down, unready immediately
     if (ownPlayer?.is_ready) {
-      await runAction('ready', () =>
-        supabase!.rpc('set_ready', { game_id: gameId, ready: false }),
-      );
+      await runAction('ready', () => supabase!.rpc('set_ready', { game_id: gameId, ready: false }));
       return;
     }
 
@@ -611,9 +613,7 @@ export default function LobbyScreen() {
       void submitHealth(healthReport.overall);
     }
 
-    await runAction('ready', () =>
-      supabase!.rpc('set_ready', { game_id: gameId, ready: true }),
-    );
+    await runAction('ready', () => supabase!.rpc('set_ready', { game_id: gameId, ready: true }));
   }
 
   async function confirmKick(player: LobbyPlayer) {
@@ -694,9 +694,7 @@ export default function LobbyScreen() {
     draftTouchedRef.current = true;
     setModesMessage('');
     const setter = list === 'modifiers' ? setDraftModifiers : setDraftRoles;
-    setter((curr) =>
-      curr.includes(modId) ? curr.filter((v) => v !== modId) : [...curr, modId],
-    );
+    setter((curr) => (curr.includes(modId) ? curr.filter((v) => v !== modId) : [...curr, modId]));
   }
 
   async function saveModeConfig() {
@@ -821,7 +819,7 @@ export default function LobbyScreen() {
     void chooseShare(share);
   }
 
-  const TAB_SEGMENTS: Array<'roster' | 'rules' | 'map'> = ['roster', 'rules', 'map'];
+  const TAB_SEGMENTS: ('roster' | 'rules' | 'map')[] = ['roster', 'rules', 'map'];
 
   function handleTabPress(segment: 'roster' | 'rules' | 'map') {
     triggerHaptic('buttonTap');
@@ -879,7 +877,10 @@ export default function LobbyScreen() {
             accessibilityRole="button"
             accessibilityLabel={isHost ? 'Cancel Game' : 'Leave Lobby'}
             onPress={handleExitLobby}
-            style={[styles.exitIconButton, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}
+            style={[
+              styles.exitIconButton,
+              { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
+            ]}
           >
             <Ionicons name="arrow-back" size={18} color={colors.text} />
           </Pressable>
@@ -910,10 +911,20 @@ export default function LobbyScreen() {
             onPress={() => void shareCode()}
             accessibilityRole="button"
             accessibilityLabel={`Room code ${state.game.code}`}
-            style={[styles.tacticalCodePill, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}
+            style={[
+              styles.tacticalCodePill,
+              { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
+            ]}
           >
-            <Text numberOfLines={1} style={[styles.tacticalPillPrefix, { color: colors.textMuted }]}>CODE</Text>
-            <Text numberOfLines={1} style={[styles.tacticalPillCode, { color: colors.accent }]}>{state.game.code}</Text>
+            <Text
+              numberOfLines={1}
+              style={[styles.tacticalPillPrefix, { color: colors.textMuted }]}
+            >
+              CODE
+            </Text>
+            <Text numberOfLines={1} style={[styles.tacticalPillCode, { color: colors.accent }]}>
+              {state.game.code}
+            </Text>
             <Ionicons name="share-outline" size={14} color={colors.accent} />
           </Pressable>
 
@@ -921,14 +932,20 @@ export default function LobbyScreen() {
             onPress={() => setInviteModalVisible(true)}
             accessibilityRole="button"
             accessibilityLabel="Show QR invite"
-            style={[styles.tacticalIconPill, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}
+            style={[
+              styles.tacticalIconPill,
+              { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
+            ]}
           >
             <Ionicons name="qr-code-outline" size={16} color={colors.accent} />
           </Pressable>
 
           <Pressable
             onPress={handleTogglePrivacy}
-            style={[styles.tacticalIconPill, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}
+            style={[
+              styles.tacticalIconPill,
+              { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
+            ]}
             accessibilityRole="button"
             accessibilityLabel="Configure route privacy"
           >
@@ -949,7 +966,9 @@ export default function LobbyScreen() {
               },
             ]}
             accessibilityRole="button"
-            accessibilityLabel={state.game.is_public ? 'Lobby is nearby public' : 'Lobby is private'}
+            accessibilityLabel={
+              state.game.is_public ? 'Lobby is nearby public' : 'Lobby is private'
+            }
           >
             <Ionicons
               name={state.game.is_public ? 'globe-outline' : 'eye-off-outline'}
@@ -963,7 +982,14 @@ export default function LobbyScreen() {
         {bannerMessage !== '' && (
           <Card
             variant="elevated"
-            style={[styles.bannerCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.warning, marginBottom: 8 }]}
+            style={[
+              styles.bannerCard,
+              {
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.warning,
+                marginBottom: 8,
+              },
+            ]}
           >
             <Text variant="body" style={{ color: colors.warning, fontSize: 12 }}>
               {bannerMessage}
@@ -974,7 +1000,14 @@ export default function LobbyScreen() {
         {errorMessage !== '' && (
           <Card
             variant="elevated"
-            style={[styles.bannerCard, { backgroundColor: colors.dangerSurface, borderColor: colors.dangerBorder, marginBottom: 8 }]}
+            style={[
+              styles.bannerCard,
+              {
+                backgroundColor: colors.dangerSurface,
+                borderColor: colors.dangerBorder,
+                marginBottom: 8,
+              },
+            ]}
           >
             <Text variant="body" style={{ color: colors.dangerText, fontSize: 12 }}>
               {errorMessage}
@@ -1043,7 +1076,14 @@ export default function LobbyScreen() {
                     },
                   ]}
                 >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: 6,
+                    }}
+                  >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <Ionicons name="skull-outline" size={16} color={colors.hunter} />
                       <Text style={[styles.unassignedPromptTitle, { color: colors.hunter }]}>
@@ -1058,7 +1098,11 @@ export default function LobbyScreen() {
                     Patient Zero is drawn at launch from volunteers (or random if none volunteer).
                   </Text>
                   <Button
-                    title={ownPlayer.zombie_volunteer ? 'VOLUNTEERING AS PATIENT ZERO' : 'VOLUNTEER AS PATIENT ZERO'}
+                    title={
+                      ownPlayer.zombie_volunteer
+                        ? 'VOLUNTEERING AS PATIENT ZERO'
+                        : 'VOLUNTEER AS PATIENT ZERO'
+                    }
                     variant={ownPlayer.zombie_volunteer ? 'danger' : 'secondary'}
                     size="sm"
                     disabled={busyAction === 'lottery'}
@@ -1069,8 +1113,15 @@ export default function LobbyScreen() {
 
               {/* Unassigned Operative Prompt (if local player has no squad yet) */}
               {!isSoloMode && !isZombieLottery && ownPlayer?.team === 'unassigned' && (
-                <View style={[styles.unassignedPromptCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.accent }]}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                <View
+                  style={[
+                    styles.unassignedPromptCard,
+                    { backgroundColor: colors.surfaceElevated, borderColor: colors.accent },
+                  ]}
+                >
+                  <View
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}
+                  >
                     <Ionicons name="shield-outline" size={16} color={colors.accent} />
                     <Text style={[styles.unassignedPromptTitle, { color: colors.accent }]}>
                       CHOOSE A TEAM
@@ -1082,7 +1133,10 @@ export default function LobbyScreen() {
                   <View style={styles.unassignedPromptButtons}>
                     <Pressable
                       onPress={() => void setTeam(ownPlayer, 'runner')}
-                      style={[styles.unassignedSquadBtn, { backgroundColor: 'rgba(52, 199, 89, 0.15)', borderColor: colors.runner }]}
+                      style={[
+                        styles.unassignedSquadBtn,
+                        { backgroundColor: 'rgba(52, 199, 89, 0.15)', borderColor: colors.runner },
+                      ]}
                     >
                       <Ionicons name="walk" size={16} color={colors.runner} />
                       <Text style={[styles.unassignedSquadBtnText, { color: colors.runner }]}>
@@ -1091,7 +1145,10 @@ export default function LobbyScreen() {
                     </Pressable>
                     <Pressable
                       onPress={() => void setTeam(ownPlayer, 'hunter')}
-                      style={[styles.unassignedSquadBtn, { backgroundColor: 'rgba(255, 69, 58, 0.15)', borderColor: colors.hunter }]}
+                      style={[
+                        styles.unassignedSquadBtn,
+                        { backgroundColor: 'rgba(255, 69, 58, 0.15)', borderColor: colors.hunter },
+                      ]}
                     >
                       <Ionicons name="skull" size={16} color={colors.hunter} />
                       <Text style={[styles.unassignedSquadBtnText, { color: colors.hunter }]}>
@@ -1139,13 +1196,25 @@ export default function LobbyScreen() {
                   />
 
                   {/* RUNNERS SQUAD CARD */}
-                  <View style={[styles.squadSectionCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
+                  <View
+                    style={[
+                      styles.squadSectionCard,
+                      { backgroundColor: colors.surface, borderColor: colors.borderDark },
+                    ]}
+                  >
                     <View style={styles.squadSectionHeader}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <View style={[styles.squadIconBadge, { backgroundColor: 'rgba(52, 199, 89, 0.15)' }]}>
+                        <View
+                          style={[
+                            styles.squadIconBadge,
+                            { backgroundColor: 'rgba(52, 199, 89, 0.15)' },
+                          ]}
+                        >
                           <Ionicons name="walk" size={16} color={colors.runner} />
                         </View>
-                        <Text style={[styles.squadSectionTitle, { color: colors.text }]}>RUNNERS</Text>
+                        <Text style={[styles.squadSectionTitle, { color: colors.text }]}>
+                          RUNNERS
+                        </Text>
                       </View>
                       <Chip
                         label={`${runners.length}`}
@@ -1191,7 +1260,9 @@ export default function LobbyScreen() {
                                   style={[styles.switchSquadLink, { borderColor: colors.hunter }]}
                                 >
                                   <Ionicons name="skull-outline" size={12} color={colors.hunter} />
-                                  <Text style={[styles.switchSquadLinkText, { color: colors.hunter }]}>
+                                  <Text
+                                    style={[styles.switchSquadLinkText, { color: colors.hunter }]}
+                                  >
                                     Switch to Hunters
                                   </Text>
                                 </Pressable>
@@ -1199,7 +1270,11 @@ export default function LobbyScreen() {
                                   onPress={() => void setTeam(p, 'unassigned')}
                                   style={styles.benchLink}
                                 >
-                                  <Ionicons name="pause-outline" size={12} color={colors.textMuted} />
+                                  <Ionicons
+                                    name="pause-outline"
+                                    size={12}
+                                    color={colors.textMuted}
+                                  />
                                   <Text style={[styles.benchLinkText, { color: colors.textMuted }]}>
                                     Bench
                                   </Text>
@@ -1213,13 +1288,25 @@ export default function LobbyScreen() {
                   </View>
 
                   {/* HUNTERS SQUAD CARD */}
-                  <View style={[styles.squadSectionCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
+                  <View
+                    style={[
+                      styles.squadSectionCard,
+                      { backgroundColor: colors.surface, borderColor: colors.borderDark },
+                    ]}
+                  >
                     <View style={styles.squadSectionHeader}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <View style={[styles.squadIconBadge, { backgroundColor: 'rgba(255, 69, 58, 0.15)' }]}>
+                        <View
+                          style={[
+                            styles.squadIconBadge,
+                            { backgroundColor: 'rgba(255, 69, 58, 0.15)' },
+                          ]}
+                        >
                           <Ionicons name="skull" size={16} color={colors.hunter} />
                         </View>
-                        <Text style={[styles.squadSectionTitle, { color: colors.text }]}>HUNTERS</Text>
+                        <Text style={[styles.squadSectionTitle, { color: colors.text }]}>
+                          HUNTERS
+                        </Text>
                       </View>
                       <Chip
                         label={`${hunters.length}`}
@@ -1265,7 +1352,9 @@ export default function LobbyScreen() {
                                   style={[styles.switchSquadLink, { borderColor: colors.runner }]}
                                 >
                                   <Ionicons name="walk-outline" size={12} color={colors.runner} />
-                                  <Text style={[styles.switchSquadLinkText, { color: colors.runner }]}>
+                                  <Text
+                                    style={[styles.switchSquadLinkText, { color: colors.runner }]}
+                                  >
                                     Switch to Runners
                                   </Text>
                                 </Pressable>
@@ -1273,7 +1362,11 @@ export default function LobbyScreen() {
                                   onPress={() => void setTeam(p, 'unassigned')}
                                   style={styles.benchLink}
                                 >
-                                  <Ionicons name="pause-outline" size={12} color={colors.textMuted} />
+                                  <Ionicons
+                                    name="pause-outline"
+                                    size={12}
+                                    color={colors.textMuted}
+                                  />
                                   <Text style={[styles.benchLinkText, { color: colors.textMuted }]}>
                                     Bench
                                   </Text>
@@ -1288,7 +1381,12 @@ export default function LobbyScreen() {
 
                   {/* UNASSIGNED / BENCH OPERATIVES (if other players are unassigned) */}
                   {unassigned.filter((p) => p.id !== state.my_player_id).length > 0 && (
-                    <View style={[styles.squadSectionCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
+                    <View
+                      style={[
+                        styles.squadSectionCard,
+                        { backgroundColor: colors.surface, borderColor: colors.borderDark },
+                      ]}
+                    >
                       <View style={styles.squadSectionHeader}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                           <Ionicons name="people-outline" size={16} color={colors.textMuted} />
@@ -1330,7 +1428,12 @@ export default function LobbyScreen() {
 
                   {/* HOST TACTICAL CONTROLS */}
                   {isOrganiser && (
-                    <View style={[styles.hostControlsCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark }]}>
+                    <View
+                      style={[
+                        styles.hostControlsCard,
+                        { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
+                      ]}
+                    >
                       <Text style={styles.hostControlsLabel}>HOST CONTROLS</Text>
                       <View style={styles.hostControlsButtons}>
                         <Button
@@ -1374,151 +1477,181 @@ export default function LobbyScreen() {
             ]}
           >
             <View style={{ gap: 12, marginTop: 4 }}>
-            {/* GAME MODE CARD */}
-            <View style={[styles.rulesSectionCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
-              <Text style={styles.rulesCardCaption}>GAME MODE</Text>
-              <View style={styles.modeTitleRow}>
-                <View style={[styles.modeIconSquare, { backgroundColor: colors.surfaceElevated }]}>
-                  <Ionicons name="map-outline" size={20} color={colors.accent} />
-                </View>
-                <Text style={styles.modeTitleText}>
-                  {activeModule?.name || 'Classic Chase'}
-                </Text>
-              </View>
-              <Text style={styles.modeDescriptionText}>
-                {activeModule?.rules?.summary ||
-                  activeModule?.tagline ||
-                  'One runner team infiltrates to reach a secret extraction target or survive the clock. Hunters must track, corner, and physically tag them.'}
-              </Text>
-            </View>
-
-            {/* GAME RULES CARD */}
-            <View style={[styles.rulesSectionCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
-              <Text style={styles.rulesCardCaption}>GAME RULES</Text>
-
-              {/* 3-Segment Timeline Formula (Start > Play > End) */}
-              <MatchDurationTimeline
-                headStartS={((state.game.mode_params as any)?.head_start_seconds || 90)}
-                durationMinutes={((state.game.mode_params as any)?.time_limit_minutes || 15)}
-                regroupMinutes={2}
-              />
-
-              <View style={styles.tacticalRulesList}>
-                {/* Game Duration */}
-                <View style={styles.tacticalRuleRow}>
-                  <View style={styles.ruleIconCircle}>
-                    <Ionicons name="time-outline" size={18} color="#A1A1AA" />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.ruleTitle}>Game Duration</Text>
-                    <Text style={styles.ruleSubtext}>
-                      {((state.game.mode_params as any)?.time_limit_minutes || 15)} mins
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Head Start */}
-                <View style={styles.tacticalRuleRow}>
-                  <View style={styles.ruleIconCircle}>
-                    <Ionicons name="walk-outline" size={18} color="#A1A1AA" />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.ruleTitle}>Head Start</Text>
-                    <Text style={styles.ruleSubtext}>
-                      {((state.game.mode_params as any)?.head_start_seconds || 90)}s head start before hunters release
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Radar Pings */}
-                <View style={styles.tacticalRuleRow}>
-                  <View style={styles.ruleIconCircle}>
-                    <Ionicons name="radio-outline" size={18} color="#A1A1AA" />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.ruleTitle}>Location Pings</Text>
-                    <Text style={styles.ruleSubtext}>
-                      Every {((state.game.mode_params as any)?.ping_interval_seconds || 45)}s (shown {((state.game.mode_params as any)?.ping_duration_seconds || 10)}s)
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Victory Conditions */}
-                <View style={styles.tacticalRuleRow}>
-                  <View style={styles.ruleIconCircle}>
-                    <Ionicons name="locate-outline" size={18} color="#A1A1AA" />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.ruleTitle}>Goal</Text>
-                    <Text style={styles.ruleSubtext}>
-                      {state.game.mode_id === 'jailbreak'
-                        ? 'Runners free teammates; Hunters jail all runners.'
-                        : 'Runners reach extraction or survive; Hunters tag all.'}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-
-            {/* SAFETY & FAIR PLAY ALERT CARD */}
-            <View style={[styles.safetyCard, { backgroundColor: 'rgba(239, 68, 68, 0.08)', borderColor: 'rgba(239, 68, 68, 0.3)' }]}>
-              <View style={styles.safetyHeader}>
-                <Ionicons name="warning-outline" size={15} color="#F87171" style={{ marginRight: 6 }} />
-                <Text style={styles.safetyTitle}>SAFETY</Text>
-              </View>
-              <Text style={styles.safetyBody}>
-                Play in public areas, watch traffic, and use SOS for emergencies.
-              </Text>
-            </View>
-
-            {/* Private Role Briefing Card (if assigned) */}
-            {mySecretRole && (
-              <RoleBriefingCard
-                roleId={mySecretRole || ownPlayer?.team || 'runner'}
-                team={ownPlayer?.team}
-                acknowledged={roleAcknowledged}
-                onToggleAcknowledge={setRoleAcknowledged}
-              />
-            )}
-
-            {/* Host Modifiers Management (For Host & Co-Host) */}
-            {isOrganiser && (
-              <Card
-                variant="default"
-                style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}
+              {/* GAME MODE CARD */}
+              <View
+                style={[
+                  styles.rulesSectionCard,
+                  { backgroundColor: colors.surface, borderColor: colors.borderDark },
+                ]}
               >
-                <Text variant="label" style={{ color: colors.warning, marginBottom: spacing.xs }}>
-                  HOST MODIFIER MANAGEMENT
-                </Text>
-                <View style={styles.chipRow}>
-                  {['ai_gm', 'hot_cold', 'noise_meter', 'shrinking_zone', 'dead_drops'].map((mod) => {
-                    const active = draftModifiers.includes(mod);
-                    return (
-                      <Chip
-                        key={mod}
-                        label={mod.replace(/_/g, ' ').toUpperCase()}
-                        variant={active ? 'accent' : 'muted'}
-                        size="sm"
-                        onPress={() => toggleDraft('modifiers', mod)}
-                      />
-                    );
-                  })}
+                <Text style={styles.rulesCardCaption}>GAME MODE</Text>
+                <View style={styles.modeTitleRow}>
+                  <View
+                    style={[styles.modeIconSquare, { backgroundColor: colors.surfaceElevated }]}
+                  >
+                    <Ionicons name="map-outline" size={20} color={colors.accent} />
+                  </View>
+                  <Text style={styles.modeTitleText}>{activeModule?.name || 'Classic Chase'}</Text>
                 </View>
-                <Button
-                  title={savingModes ? 'Saving...' : 'Apply Modifier Updates'}
-                  variant="secondary"
-                  size="sm"
-                  style={{ marginTop: spacing.sm }}
-                  disabled={savingModes}
-                  onPress={() => void saveModeConfig()}
+                <Text style={styles.modeDescriptionText}>
+                  {activeModule?.rules?.summary ||
+                    activeModule?.tagline ||
+                    'One runner team infiltrates to reach a secret extraction target or survive the clock. Hunters must track, corner, and physically tag them.'}
+                </Text>
+              </View>
+
+              {/* GAME RULES CARD */}
+              <View
+                style={[
+                  styles.rulesSectionCard,
+                  { backgroundColor: colors.surface, borderColor: colors.borderDark },
+                ]}
+              >
+                <Text style={styles.rulesCardCaption}>GAME RULES</Text>
+
+                {/* 3-Segment Timeline Formula (Start > Play > End) */}
+                <MatchDurationTimeline
+                  headStartS={(state.game.mode_params as any)?.head_start_seconds || 90}
+                  durationMinutes={(state.game.mode_params as any)?.time_limit_minutes || 15}
+                  regroupMinutes={2}
                 />
-                {modesMessage !== '' && (
-                  <Text variant="caption" style={{ color: colors.primary, marginTop: 4 }}>
-                    {modesMessage}
+
+                <View style={styles.tacticalRulesList}>
+                  {/* Game Duration */}
+                  <View style={styles.tacticalRuleRow}>
+                    <View style={styles.ruleIconCircle}>
+                      <Ionicons name="time-outline" size={18} color="#A1A1AA" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.ruleTitle}>Game Duration</Text>
+                      <Text style={styles.ruleSubtext}>
+                        {(state.game.mode_params as any)?.time_limit_minutes || 15} mins
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Head Start */}
+                  <View style={styles.tacticalRuleRow}>
+                    <View style={styles.ruleIconCircle}>
+                      <Ionicons name="walk-outline" size={18} color="#A1A1AA" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.ruleTitle}>Head Start</Text>
+                      <Text style={styles.ruleSubtext}>
+                        {(state.game.mode_params as any)?.head_start_seconds || 90}s head start
+                        before hunters release
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Radar Pings */}
+                  <View style={styles.tacticalRuleRow}>
+                    <View style={styles.ruleIconCircle}>
+                      <Ionicons name="radio-outline" size={18} color="#A1A1AA" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.ruleTitle}>Location Pings</Text>
+                      <Text style={styles.ruleSubtext}>
+                        Every {(state.game.mode_params as any)?.ping_interval_seconds || 45}s (shown{' '}
+                        {(state.game.mode_params as any)?.ping_duration_seconds || 10}s)
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Victory Conditions */}
+                  <View style={styles.tacticalRuleRow}>
+                    <View style={styles.ruleIconCircle}>
+                      <Ionicons name="locate-outline" size={18} color="#A1A1AA" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.ruleTitle}>Goal</Text>
+                      <Text style={styles.ruleSubtext}>
+                        {state.game.mode_id === 'jailbreak'
+                          ? 'Runners free teammates; Hunters jail all runners.'
+                          : 'Runners reach extraction or survive; Hunters tag all.'}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              </View>
+
+              {/* SAFETY & FAIR PLAY ALERT CARD */}
+              <View
+                style={[
+                  styles.safetyCard,
+                  {
+                    backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                    borderColor: 'rgba(239, 68, 68, 0.3)',
+                  },
+                ]}
+              >
+                <View style={styles.safetyHeader}>
+                  <Ionicons
+                    name="warning-outline"
+                    size={15}
+                    color="#F87171"
+                    style={{ marginRight: 6 }}
+                  />
+                  <Text style={styles.safetyTitle}>SAFETY</Text>
+                </View>
+                <Text style={styles.safetyBody}>
+                  Play in public areas, watch traffic, and use SOS for emergencies.
+                </Text>
+              </View>
+
+              {/* Private Role Briefing Card (if assigned) */}
+              {mySecretRole && (
+                <RoleBriefingCard
+                  roleId={mySecretRole || ownPlayer?.team || 'runner'}
+                  team={ownPlayer?.team}
+                  acknowledged={roleAcknowledged}
+                  onToggleAcknowledge={setRoleAcknowledged}
+                />
+              )}
+
+              {/* Host Modifiers Management (For Host & Co-Host) */}
+              {isOrganiser && (
+                <Card
+                  variant="default"
+                  style={[
+                    styles.card,
+                    { backgroundColor: colors.surface, borderColor: colors.borderDark },
+                  ]}
+                >
+                  <Text variant="label" style={{ color: colors.warning, marginBottom: spacing.xs }}>
+                    HOST MODIFIER MANAGEMENT
                   </Text>
-                )}
-              </Card>
-            )}
+                  <View style={styles.chipRow}>
+                    {['ai_gm', 'hot_cold', 'noise_meter', 'shrinking_zone', 'dead_drops'].map(
+                      (mod) => {
+                        const active = draftModifiers.includes(mod);
+                        return (
+                          <Chip
+                            key={mod}
+                            label={mod.replace(/_/g, ' ').toUpperCase()}
+                            variant={active ? 'accent' : 'muted'}
+                            size="sm"
+                            onPress={() => toggleDraft('modifiers', mod)}
+                          />
+                        );
+                      },
+                    )}
+                  </View>
+                  <Button
+                    title={savingModes ? 'Saving...' : 'Apply Modifier Updates'}
+                    variant="secondary"
+                    size="sm"
+                    style={{ marginTop: spacing.sm }}
+                    disabled={savingModes}
+                    onPress={() => void saveModeConfig()}
+                  />
+                  {modesMessage !== '' && (
+                    <Text variant="caption" style={{ color: colors.primary, marginTop: 4 }}>
+                      {modesMessage}
+                    </Text>
+                  )}
+                </Card>
+              )}
             </View>
           </ScrollView>
         </View>
@@ -1549,236 +1682,277 @@ export default function LobbyScreen() {
                   touchRotate={false}
                   touchPitch={false}
                 >
-                <Camera
-                  ref={cameraRef}
-                  initialViewState={{ center: centerCoords, zoom: mapZoom }}
-                />
+                  <Camera
+                    ref={cameraRef}
+                    initialViewState={{ center: centerCoords, zoom: mapZoom }}
+                  />
 
-                {/* Boundary Geofence Circle */}
-                <GeoJSONSource id="lobby-boundary" data={boundaryGeoJSON}>
-                  <Layer
-                    id="lobby-boundary-fill"
-                    type="fill"
-                    paint={{
-                      'fill-color': '#8B5CF6',
-                      'fill-opacity': 0.08,
-                    }}
-                  />
-                  <Layer
-                    id="lobby-boundary-line"
-                    type="line"
-                    paint={{
-                      'line-color': '#A78BFA',
-                      'line-width': 2.5,
-                      'line-opacity': 0.85,
-                    }}
-                  />
-                </GeoJSONSource>
+                  {/* Boundary Geofence Circle */}
+                  <GeoJSONSource id="lobby-boundary" data={boundaryGeoJSON}>
+                    <Layer
+                      id="lobby-boundary-fill"
+                      type="fill"
+                      paint={{
+                        'fill-color': '#8B5CF6',
+                        'fill-opacity': 0.08,
+                      }}
+                    />
+                    <Layer
+                      id="lobby-boundary-line"
+                      type="line"
+                      paint={{
+                        'line-color': '#A78BFA',
+                        'line-width': 2.5,
+                        'line-opacity': 0.85,
+                      }}
+                    />
+                  </GeoJSONSource>
 
-                {/* Extraction Target Concentric Rings */}
-                <GeoJSONSource id="lobby-target" data={targetGeoJSON}>
-                  <Layer
-                    id="lobby-target-outer"
-                    type="circle"
-                    paint={{
-                      'circle-radius': 28,
-                      'circle-color': '#A3E635',
-                      'circle-opacity': 0.15,
-                    }}
-                  />
-                  <Layer
-                    id="lobby-target-ring"
-                    type="circle"
-                    paint={{
-                      'circle-radius': 18,
-                      'circle-color': '#A3E635',
-                      'circle-opacity': 0.35,
-                      'circle-stroke-width': 2,
-                      'circle-stroke-color': '#A3E635',
-                    }}
-                  />
-                  <Layer
-                    id="lobby-target-core"
-                    type="circle"
-                    paint={{
-                      'circle-radius': 7,
-                      'circle-color': '#A3E635',
-                    }}
-                  />
-                </GeoJSONSource>
+                  {/* Extraction Target Concentric Rings */}
+                  <GeoJSONSource id="lobby-target" data={targetGeoJSON}>
+                    <Layer
+                      id="lobby-target-outer"
+                      type="circle"
+                      paint={{
+                        'circle-radius': 28,
+                        'circle-color': '#A3E635',
+                        'circle-opacity': 0.15,
+                      }}
+                    />
+                    <Layer
+                      id="lobby-target-ring"
+                      type="circle"
+                      paint={{
+                        'circle-radius': 18,
+                        'circle-color': '#A3E635',
+                        'circle-opacity': 0.35,
+                        'circle-stroke-width': 2,
+                        'circle-stroke-color': '#A3E635',
+                      }}
+                    />
+                    <Layer
+                      id="lobby-target-core"
+                      type="circle"
+                      paint={{
+                        'circle-radius': 7,
+                        'circle-color': '#A3E635',
+                      }}
+                    />
+                  </GeoJSONSource>
 
-                {/* Operative YOU Marker */}
-                <GeoJSONSource id="lobby-you" data={youGeoJSON}>
-                  <Layer
-                    id="lobby-you-halo"
-                    type="circle"
-                    paint={{
-                      'circle-radius': 18,
-                      'circle-color': '#A78BFA',
-                      'circle-opacity': 0.3,
-                    }}
-                  />
-                  <Layer
-                    id="lobby-you-core"
-                    type="circle"
-                    paint={{
-                      'circle-radius': 8,
-                      'circle-color': '#A78BFA',
-                      'circle-stroke-width': 2,
-                      'circle-stroke-color': '#FFFFFF',
-                    }}
-                  />
-                </GeoJSONSource>
-              </MapLibreMap>
+                  {/* Operative YOU Marker */}
+                  <GeoJSONSource id="lobby-you" data={youGeoJSON}>
+                    <Layer
+                      id="lobby-you-halo"
+                      type="circle"
+                      paint={{
+                        'circle-radius': 18,
+                        'circle-color': '#A78BFA',
+                        'circle-opacity': 0.3,
+                      }}
+                    />
+                    <Layer
+                      id="lobby-you-core"
+                      type="circle"
+                      paint={{
+                        'circle-radius': 8,
+                        'circle-color': '#A78BFA',
+                        'circle-stroke-width': 2,
+                        'circle-stroke-color': '#FFFFFF',
+                      }}
+                    />
+                  </GeoJSONSource>
+                </MapLibreMap>
 
-              {/* Floating Badges on Map */}
-              <View style={styles.mapPlayAreaBadge}>
-                <Text style={styles.mapPlayAreaBadgeText}>
-                  PLAY AREA ({formatDistance(state.game.area_radius_m || 500)})
-                </Text>
-              </View>
+                {/* Floating Badges on Map */}
+                <View style={styles.mapPlayAreaBadge}>
+                  <Text style={styles.mapPlayAreaBadgeText}>
+                    PLAY AREA ({formatDistance(state.game.area_radius_m || 500)})
+                  </Text>
+                </View>
 
-              {/* Map Zoom Controls (+ / -) */}
-              <View style={styles.mapZoomControls}>
+                {/* Map Zoom Controls (+ / -) */}
+                <View style={styles.mapZoomControls}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Zoom In"
+                    onPress={() => {
+                      const next = Math.min(mapZoom + 1, 18);
+                      setMapZoom(next);
+                      cameraRef.current?.easeTo({
+                        center: centerCoords,
+                        zoom: next,
+                        duration: 250,
+                      });
+                    }}
+                    style={styles.mapZoomBtn}
+                  >
+                    <Ionicons name="add" size={18} color="#FFFFFF" />
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Zoom Out"
+                    onPress={() => {
+                      const next = Math.max(mapZoom - 1, 10);
+                      setMapZoom(next);
+                      cameraRef.current?.easeTo({
+                        center: centerCoords,
+                        zoom: next,
+                        duration: 250,
+                      });
+                    }}
+                    style={styles.mapZoomBtn}
+                  >
+                    <Ionicons name="remove" size={18} color="#FFFFFF" />
+                  </Pressable>
+                </View>
+
+                {/* Re-Center Button */}
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Zoom In"
+                  accessibilityLabel="Re-center Map"
                   onPress={() => {
-                    const next = Math.min(mapZoom + 1, 18);
-                    setMapZoom(next);
-                    cameraRef.current?.easeTo({ center: centerCoords, zoom: next, duration: 250 });
+                    cameraRef.current?.easeTo({ center: centerCoords, zoom: 14.5, duration: 300 });
                   }}
-                  style={styles.mapZoomBtn}
+                  style={styles.mapRecenterPill}
                 >
-                  <Ionicons name="add" size={18} color="#FFFFFF" />
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Zoom Out"
-                  onPress={() => {
-                    const next = Math.max(mapZoom - 1, 10);
-                    setMapZoom(next);
-                    cameraRef.current?.easeTo({ center: centerCoords, zoom: next, duration: 250 });
-                  }}
-                  style={styles.mapZoomBtn}
-                >
-                  <Ionicons name="remove" size={18} color="#FFFFFF" />
+                  <Ionicons name="search" size={12} color="#FFFFFF" style={{ marginRight: 4 }} />
+                  <Text style={styles.mapRecenterText}>RE-CENTER</Text>
                 </Pressable>
               </View>
 
-              {/* Re-Center Button */}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Re-center Map"
-                onPress={() => {
-                  cameraRef.current?.easeTo({ center: centerCoords, zoom: 14.5, duration: 300 });
-                }}
-                style={styles.mapRecenterPill}
+              {/* AREA DETAILS CARD */}
+              <View
+                style={[
+                  styles.areaDetailsCard,
+                  { backgroundColor: colors.surface, borderColor: colors.borderDark },
+                ]}
               >
-                <Ionicons name="search" size={12} color="#FFFFFF" style={{ marginRight: 4 }} />
-                <Text style={styles.mapRecenterText}>RE-CENTER</Text>
-              </Pressable>
-            </View>
-
-            {/* AREA DETAILS CARD */}
-            <View style={[styles.areaDetailsCard, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}>
-              <View style={styles.areaDetailsHeader}>
-                <Ionicons name="location-sharp" size={16} color="#EF4444" style={{ marginRight: 6 }} />
-                <Text style={styles.areaDetailsHeaderTitle}>PEDESTRIAN PLAY ZONE</Text>
-              </View>
-
-              <View style={styles.areaDetailRow}>
-                <Ionicons name="earth-outline" size={16} color="#8E8E93" style={styles.areaDetailIcon} />
-                <Text style={styles.areaDetailLabel}>Area Radius</Text>
-                <Text style={styles.areaDetailValue}>
-                  {formatDistance(state.game.area_radius_m || 500)} (Safe pedestrian boundary)
-                </Text>
-              </View>
-
-              <View style={styles.areaDetailRow}>
-                <Ionicons name="key-outline" size={16} color="#8E8E93" style={styles.areaDetailIcon} />
-                <Text style={styles.areaDetailLabel}>extraction</Text>
-                <Text style={styles.areaDetailValue}>Secret location within boundary</Text>
-              </View>
-
-              <View style={styles.areaDetailRow}>
-                <Ionicons name="ban-outline" size={16} color="#8E8E93" style={styles.areaDetailIcon} />
-                <Text style={styles.areaDetailLabel}>out of bounds</Text>
-                <Text style={styles.areaDetailValue}>Stealth penalty triggers after 30s exiting geofence</Text>
-              </View>
-
-              {isOrganiser && (
-                <Button
-                  title="CHANGE AREA"
-                  variant="secondary"
-                  size="sm"
-                  icon="location-outline"
-                  style={{ marginTop: 12 }}
-                  onPress={() => router.push('/host/area' as any)}
-                />
-              )}
-            </View>
-
-            {/* Jailbreak Placement Helper Card */}
-            {isJailbreak && (
-              <Card
-                variant="default"
-                style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}
-              >
-                <View style={styles.placementHeader}>
-                  <Text variant="label" style={{ color: colors.warning }}>
-                    JAILBREAK FACILITY
-                  </Text>
-                  <Chip
-                    label={jailPlaced ? 'PLACED' : 'REQUIRED'}
-                    variant={jailPlaced ? 'accent' : 'danger'}
-                    size="sm"
+                <View style={styles.areaDetailsHeader}>
+                  <Ionicons
+                    name="location-sharp"
+                    size={16}
+                    color="#EF4444"
+                    style={{ marginRight: 6 }}
                   />
+                  <Text style={styles.areaDetailsHeaderTitle}>PEDESTRIAN PLAY ZONE</Text>
                 </View>
-                <Text variant="caption" style={{ color: colors.textMuted, marginTop: 4 }}>
-                  {jailPlaced
-                    ? `Facility armed at coordinates (${state.game.jail?.latitude.toFixed(4)}, ${state.game.jail?.longitude.toFixed(4)})`
-                    : 'The jail facility must be set inside the boundary before the match can launch.'}
-                </Text>
-                {isOrganiser && !jailPlaced && (
-                  <Button
-                    title="Set Jail at Boundary Center"
-                    variant="primary"
-                    size="sm"
-                    style={{ marginTop: spacing.sm }}
-                    onPress={() => void placeJail()}
-                  />
-                )}
-              </Card>
-            )}
 
-            {/* Relay Heist Placement Helper Card */}
-            {isRelayHeist && (
-              <Card
-                variant="default"
-                style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderDark }]}
-              >
-                <View style={styles.placementHeader}>
-                  <Text variant="label" style={{ color: colors.radarScan }}>
-                    EXTRACTION TOUCHDOWN
-                  </Text>
-                  <Chip
-                    label={state.game.extraction ? 'PLACED' : 'STANDBY'}
-                    variant={state.game.extraction ? 'accent' : 'muted'}
-                    size="sm"
+                <View style={styles.areaDetailRow}>
+                  <Ionicons
+                    name="earth-outline"
+                    size={16}
+                    color="#8E8E93"
+                    style={styles.areaDetailIcon}
                   />
+                  <Text style={styles.areaDetailLabel}>Area Radius</Text>
+                  <Text style={styles.areaDetailValue}>
+                    {formatDistance(state.game.area_radius_m || 500)} (Safe pedestrian boundary)
+                  </Text>
                 </View>
-                {isOrganiser && !state.game.extraction && (
+
+                <View style={styles.areaDetailRow}>
+                  <Ionicons
+                    name="key-outline"
+                    size={16}
+                    color="#8E8E93"
+                    style={styles.areaDetailIcon}
+                  />
+                  <Text style={styles.areaDetailLabel}>extraction</Text>
+                  <Text style={styles.areaDetailValue}>Secret location within boundary</Text>
+                </View>
+
+                <View style={styles.areaDetailRow}>
+                  <Ionicons
+                    name="ban-outline"
+                    size={16}
+                    color="#8E8E93"
+                    style={styles.areaDetailIcon}
+                  />
+                  <Text style={styles.areaDetailLabel}>out of bounds</Text>
+                  <Text style={styles.areaDetailValue}>
+                    Stealth penalty triggers after 30s exiting geofence
+                  </Text>
+                </View>
+
+                {isOrganiser && (
                   <Button
-                    title="Set Extraction at Boundary Center"
+                    title="CHANGE AREA"
                     variant="secondary"
                     size="sm"
-                    style={{ marginTop: spacing.sm }}
-                    onPress={() => void placeExtraction()}
+                    icon="location-outline"
+                    style={{ marginTop: 12 }}
+                    onPress={() => router.push('/host/area' as any)}
                   />
                 )}
-              </Card>
-            )}
+              </View>
+
+              {/* Jailbreak Placement Helper Card */}
+              {isJailbreak && (
+                <Card
+                  variant="default"
+                  style={[
+                    styles.card,
+                    { backgroundColor: colors.surface, borderColor: colors.borderDark },
+                  ]}
+                >
+                  <View style={styles.placementHeader}>
+                    <Text variant="label" style={{ color: colors.warning }}>
+                      JAILBREAK FACILITY
+                    </Text>
+                    <Chip
+                      label={jailPlaced ? 'PLACED' : 'REQUIRED'}
+                      variant={jailPlaced ? 'accent' : 'danger'}
+                      size="sm"
+                    />
+                  </View>
+                  <Text variant="caption" style={{ color: colors.textMuted, marginTop: 4 }}>
+                    {jailPlaced
+                      ? `Facility armed at coordinates (${state.game.jail?.latitude.toFixed(4)}, ${state.game.jail?.longitude.toFixed(4)})`
+                      : 'The jail facility must be set inside the boundary before the match can launch.'}
+                  </Text>
+                  {isOrganiser && !jailPlaced && (
+                    <Button
+                      title="Set Jail at Boundary Center"
+                      variant="primary"
+                      size="sm"
+                      style={{ marginTop: spacing.sm }}
+                      onPress={() => void placeJail()}
+                    />
+                  )}
+                </Card>
+              )}
+
+              {/* Relay Heist Placement Helper Card */}
+              {isRelayHeist && (
+                <Card
+                  variant="default"
+                  style={[
+                    styles.card,
+                    { backgroundColor: colors.surface, borderColor: colors.borderDark },
+                  ]}
+                >
+                  <View style={styles.placementHeader}>
+                    <Text variant="label" style={{ color: colors.radarScan }}>
+                      EXTRACTION TOUCHDOWN
+                    </Text>
+                    <Chip
+                      label={state.game.extraction ? 'PLACED' : 'STANDBY'}
+                      variant={state.game.extraction ? 'accent' : 'muted'}
+                      size="sm"
+                    />
+                  </View>
+                  {isOrganiser && !state.game.extraction && (
+                    <Button
+                      title="Set Extraction at Boundary Center"
+                      variant="secondary"
+                      size="sm"
+                      style={{ marginTop: spacing.sm }}
+                      onPress={() => void placeExtraction()}
+                    />
+                  )}
+                </Card>
+              )}
             </View>
           </ScrollView>
         </View>
@@ -1804,8 +1978,8 @@ export default function LobbyScreen() {
               canStart && everyoneReady && isOrganiser
                 ? 'Launch mission'
                 : ownPlayer?.is_ready
-                ? 'Stand down'
-                : 'Ready up'
+                  ? 'Stand down'
+                  : 'Ready up'
             }
             onPress={() => {
               if (canStart && everyoneReady && isOrganiser) {
@@ -1821,8 +1995,8 @@ export default function LobbyScreen() {
                   canStart && everyoneReady && isOrganiser
                     ? '#CCFF00'
                     : ownPlayer?.is_ready
-                    ? colors.surfaceElevated
-                    : '#CCFF00',
+                      ? colors.surfaceElevated
+                      : '#CCFF00',
               },
             ]}
           >
@@ -1834,16 +2008,16 @@ export default function LobbyScreen() {
                     canStart && everyoneReady && isOrganiser
                       ? '#000000'
                       : ownPlayer?.is_ready
-                      ? colors.accent
-                      : '#000000',
+                        ? colors.accent
+                        : '#000000',
                 },
               ]}
             >
               {canStart && everyoneReady && isOrganiser
                 ? 'START GAME'
                 : ownPlayer?.is_ready
-                ? 'NOT READY'
-                : 'READY UP'}
+                  ? 'NOT READY'
+                  : 'READY UP'}
             </Text>
             {canStart && everyoneReady && isOrganiser && (
               <Ionicons name="rocket-outline" size={16} color="#000000" style={{ marginLeft: 6 }} />
@@ -1892,7 +2066,7 @@ export default function LobbyScreen() {
                 durationS: Number((state.game.mode_params as any)?.time_limit_minutes ?? 25) * 60,
                 endRallyS: Number((state.game.mode_params as any)?.end_rally_s ?? 0),
                 pingIntervalS: Number((state.game.mode_params as any)?.ping_interval_seconds ?? 90),
-                startedAtMs: Date.now(),
+                startedAtMs: fallbackStartMs,
                 area: {
                   latitude: centerCoords[1],
                   longitude: centerCoords[0],
@@ -1901,7 +2075,7 @@ export default function LobbyScreen() {
                 ...(state.game.mode_id === 'outbreak_horde'
                   ? {
                       initialHealthS: Number(
-                        (state.game.mode_params as any)?.outbreak_horde?.initial_health_s ?? 360
+                        (state.game.mode_params as any)?.outbreak_horde?.initial_health_s ?? 360,
                       ),
                     }
                   : {}),
@@ -1984,8 +2158,15 @@ function PlayerRow({
         }}
         style={styles.playerInfo}
       >
-        <View style={[styles.avatarDot, { backgroundColor: player.color || colors.primary, borderRadius: radii.pill }]} />
-        <View style={{ flex: 1, marginLeft: 8, marginRight: 8, justifyContent: 'center', minWidth: 0 }}>
+        <View
+          style={[
+            styles.avatarDot,
+            { backgroundColor: player.color || colors.primary, borderRadius: radii.pill },
+          ]}
+        />
+        <View
+          style={{ flex: 1, marginLeft: 8, marginRight: 8, justifyContent: 'center', minWidth: 0 }}
+        >
           <View style={styles.nameRow}>
             <Text
               variant="title"
@@ -2035,13 +2216,22 @@ function PlayerRow({
             name={player.is_ready ? 'checkmark-circle' : 'time-outline'}
             size={20}
             color={player.is_ready ? colors.accent : colors.textMuted}
-            accessibilityLabel={player.is_ready ? `${player.display_name} is ready` : `${player.display_name} not ready`}
+            accessibilityLabel={
+              player.is_ready
+                ? `${player.display_name} is ready`
+                : `${player.display_name} not ready`
+            }
           />
         </View>
       </Pressable>
 
       {isHost && !isSelf && (
-        <View style={[styles.playerActionsRow, { borderTopWidth: 1, borderTopColor: colors.borderDark }]}>
+        <View
+          style={[
+            styles.playerActionsRow,
+            { borderTopWidth: 1, borderTopColor: colors.borderDark },
+          ]}
+        >
           {canManageCoHost && onToggleCoHost && (
             <Button
               title={isGameCoHost ? 'Revoke Co-Host' : 'Make Co-Host'}

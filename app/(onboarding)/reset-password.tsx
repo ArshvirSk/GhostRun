@@ -203,7 +203,9 @@ export default function ResetPasswordScreen() {
       const cooldownDeadline = await getResendCooldown(cleanEmail);
       if (cooldownDeadline > Date.now()) {
         setCooldownUntil(cooldownDeadline);
-        setErrorMessage('A reset request was recently dispatched. Wait for the cooldown to elapse.');
+        setErrorMessage(
+          'A reset request was recently dispatched. Wait for the cooldown to elapse.',
+        );
         setBusy(false);
         return;
       }
@@ -404,9 +406,7 @@ export default function ResetPasswordScreen() {
                 disabled={!email.includes('@') || isCooldownActive}
                 onPress={handleRequestReset}
                 size="lg"
-                title={
-                  isCooldownActive ? `Resend in ${remainingSeconds}s` : 'Send Recovery Link'
-                }
+                title={isCooldownActive ? `Resend in ${remainingSeconds}s` : 'Send Recovery Link'}
                 variant="primary"
               />
               <Button
