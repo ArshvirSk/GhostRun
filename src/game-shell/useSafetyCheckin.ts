@@ -20,8 +20,8 @@ export function useSafetyCheckin({
   const [modalVisible, setModalVisible] = useState(false);
   const [countdown, setCountdown] = useState(60);
 
-  const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const checkinTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const countdownIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const checkinTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearAllTimers = useCallback(() => {
     if (checkinTimerRef.current) {

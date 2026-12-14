@@ -149,7 +149,7 @@ export default function HostAreaScreen() {
 
   // Smooth, glitch-free camera zoom adjustment when radius changes
   const lastAnimatedRadiusRef = useRef(radius);
-  const zoomDebounceRef = useRef<NodeJS.Timeout | null>(null);
+  const zoomDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (lastAnimatedRadiusRef.current === radius) return;
