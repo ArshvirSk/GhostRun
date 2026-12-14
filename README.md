@@ -4,8 +4,8 @@
 
 ![GhostRun](banner.png)
 
-[![GitHub Release](https://img.shields.io/github/v/release/ArshvirSk/GhostRun?color=38BDF8&label=Release)](https://github.com/ArshvirSk/GhostRun/releases/tag/v2.9.0)
-[![Platform](https://img.shields.io/badge/Platform-Android-34D399.svg)](https://github.com/ArshvirSk/GhostRun/releases/tag/v2.9.0)
+[![GitHub Release](https://img.shields.io/github/v/release/ArshvirSk/GhostRun?color=38BDF8&label=Release)](https://github.com/ArshvirSk/GhostRun/releases/latest)
+[![Platform](https://img.shields.io/badge/Platform-Android-34D399.svg)](https://github.com/ArshvirSk/GhostRun/releases/latest)
 [![Expo SDK](https://img.shields.io/badge/Expo-v58.0-000000.svg)](https://expo.dev)
 [![React Native](https://img.shields.io/badge/React%20Native-0.88-61DAFB.svg)](https://reactnative.dev)
 [![Supabase](https://img.shields.io/badge/Backend-Supabase%20PostGIS-3ECF8E.svg)](https://supabase.com)
@@ -15,23 +15,23 @@
 
 </div>
 
-> **GhostRun is an open-world, real-life tactical GPS stealth chase game played on smartphones.**A blend of real-world manhunt, cops & robbers, and espionage radar mechanics. One team—the **Runners**—infiltrates the area to reach a secret extraction target or survive the clock. The other team—the **Hunters**—must track, corner, and physically tag them.Unlike typical GPS trackers, **Hunters do not see live runner coordinates**. Instead, the server periodically broadcasts **delayed radar pings**. Gameplay revolves around bluffing, predictive pathing, stealth, and situational awareness—not chasing a moving dot on a screen.
+> **GhostRun is an open-world, real-life tactical GPS stealth chase game played on smartphones.** A blend of real-world manhunt, cops & robbers, and espionage radar mechanics. One team—the **Runners**—infiltrates the area to reach a secret extraction target or survive the clock. The other team—the **Hunters**—must track, corner, and physically tag them. Unlike typical GPS trackers, **Hunters do not see live runner coordinates**. Instead, the server periodically broadcasts **delayed radar pings**. Gameplay revolves around bluffing, predictive pathing, stealth, and situational awareness—not chasing a moving dot on a screen.
 
 ---
 
 ## Screenshots
 
-| Home | Play hub |
+| Play Hub (Afterimage Dark) | Mode Catalogue |
 | --- | --- |
-| ![Home](docs/screenshots/01-home.png) | ![Play hub](docs/screenshots/02-play-hub.png) |
+| ![Play Hub](docs/screenshots/preview_afterimage_dark.png) | ![Mode catalogue](docs/screenshots/03-modes.png) |
 
-| Mode catalogue | Live HUD |
+| Host Wizard (Zone Setup) | Live Tactical HUD |
 | --- | --- |
-| ![Mode catalogue](docs/screenshots/03-modes.png) | ![Live HUD](docs/screenshots/04-live-hud.png) |
+| ![Zone setup](screenshots/verify_step4_zone.png) | ![Live HUD](screenshots/verify_gameshell_live.png) |
 
-![Round result](docs/screenshots/05-result.png)
+![Holographic Operative Medals](screenshots/verify_badges_holo.png)
 
-Captured from the standalone Android build on a 1080×2340 device.
+Captured from the standalone Android build and Afterimage design system previews.
 
 ---
 
@@ -219,26 +219,15 @@ The starting palette and visual acceptance rules live in [`docs/UI_RESTRUCTURE.m
 
 - **Auto-Release:** Unrescued prisoners are automatically released after 5 minutes (`auto_release_s = 300`). If a shrinking zone overruns the jail, prisoners are evacuated immediately.
 
-### 4. Hot & Cold Hunt (Directionless Proximity Pulse)
+### 4. Territory Pulse, Ghost Duel, Outbreak Horde & Pinpoint
 
-- **The Mission:** Hunter radar receives directionless heat pulses instead of coordinate snapshots.
+In addition to Classic Chase, Tag Hunt, Jailbreak, Assassin Ring, and Relay Heist, GhostRun **v2.9.24** ships **9 active base modes** (enforced via `src/modes/registry.ts`):
+- **Territory Pulse:** 7 radial sectors evaluated on synchronized pulse ticks with 60s contest-tag incapacitation.
+- **Ghost Duel:** Solo 1v1 runner vs. historical ghost route time-trial or pursuit.
+- **Outbreak Horde:** Asymmetric PvP infection swarm (`minPlayers = 3`) with biological lifespan decay, drifting Antidote drops, Zombie Lottery, and coin-purchased powerups.
+- **Pinpoint:** IRL OpenGuessr landmark deduction with progressive clues (Sonar, Sector, Azimuth) and up to 5,000 pts camera alignment scoring.
 
-- **Proximity Feedback:** Pressing `PULSE` queries runner distances within the area without exposing coordinates:
-  - **HOT:** nearest runner $$\le 75\text{ m}$$.
-  - **WARM:** nearest runner $$75\text{ m} < d \le 175\text{ m}$$.
-  - **COLD:** nearest runner $$> 175\text{ m}$$.
-
-- **Counter-Detection:** Runners inside the $$175\text{ m}$$ radius receive a physical vibration and `sensed` pulse alert, warning them that hunters are closing in.
-
-### 5. Haunted Map & Ghost NPCs (Asymmetric AI Haunting)
-
-- **The Mission:** Match dynamics are haunted by historical runner routes replayed as autonomous Ghost NPCs.
-
-- **Autonomous Patrol:** At countdown completion, the engine selects verified ghost routes from the library, spawning spectral entities that patrol the area with realistic physics and time-scaled velocities.
-
-- **Proximity Threat:** Ghosts emit radar anomalies to living runners. If a runner steps within $$12\text{ m}$$ of a ghost entity, they suffer an immediate haunted tag.
-
-- **Stealth Invisibility:** Ghost entities are rendered invisible to hunters, forcing runners to navigate both the human pursuit and spectral hazards.
+*(Note: `Haunted Map` is defined in server specs but intentionally held behind `CLIENT_DENY_LIST` pending physical outdoor collision verification.)*
 
 ### 6. Assassin Ring (Circular Contract Hunt)
 
@@ -272,15 +261,19 @@ The starting palette and visual acceptance rules live in [`docs/UI_RESTRUCTURE.m
 
 ## 🎛️ Modifiers (Stackable Match Dynamics)
 
-Lobbies can stack one or more modifiers to alter match mechanics:
+Lobbies can stack one or more of the **5 shipping modifiers** to alter match mechanics:
 
 1. **Noise Meter:** Real-time speed and accelerometer tracking. Sprinting or erratic movement raises your noise bar. Crossing 60 alerts hunters with an acoustic spark; hitting 100 triggers an instant radar ping. Stationary camping (>4 min) releases a camping radar ping.
 
 1. **Dead Drops:** Physical caches spawn across the play area. Players who discover a drop within 40 m and hold position inside 15 m for 4 seconds unlock team tactical utilities (Veil, Decoy, Recon).
 
-1. **QR Tagging:** Backup physical verification using high-entropy HMAC-SHA256 rotating QR tokens (20 s TTL), preventing GPS drift disputes in tight indoor/urban corridors. Features an integrated camera viewfinder scanner for hunters and rotating dynamic QR cards for runners.
+1. **Hot & Cold Hunt:** Directionless proximity pulse modifier (`HOT` ≤ 75 m, `WARM` 75–175 m, `COLD` > 175 m) with counter-detection haptics for nearby runners.
 
 1. **Shrinking Zone:** In the final third of the round, the play boundary contracts inward across timed stages (100% → 70% → 45%), forcing remaining runners and hunters into an intense endgame bottleneck.
+
+1. **AI Game Master:** Dynamic match-pacing events and optional spoken TTS tactical narration.
+
+*(Note: `QR Tagging` is held behind `CLIENT_DENY_LIST` pending daylight camera validation; QR codes remain active for Lobby/Friend invites and Offline Start Sync.)*
 
 ---
 
@@ -542,34 +535,40 @@ jobs:
 
 ```
 GhostRun/
-├── android/                    # Native Android Gradle project configuration
-├── app/                        # Expo Router application screens & navigation
+├── app/                        # Expo Router screens (50 routes)
 │   ├── _layout.tsx             # Root navigation stack & theme providers
-│   ├── index.tsx               # Entry router / splash redirection
-│   ├── auth.tsx                # Email & password authentication
-│   ├── onboarding.tsx          # Full-bleed tutorial & role walkthrough
-│   ├── home.tsx                # Main menu (Create, Join, Active Games)
-│   ├── privacy.tsx             # Privacy controls, consent toggles, export & deletion
-│   ├── create.tsx              # Game creation & map boundary configuration
-│   ├── lobby/[id].tsx          # Pre-game lobby, team assignment, room code
-│   ├── game/[id].tsx           # Active match: tactical radar, tags, geofencing
-│   └── result/[id].tsx         # Post-match recap, stats & interactive replay
+│   ├── index.tsx               # Entry router / session & policy gate redirection
+│   ├── (onboarding)/           # Welcome, offline 8-beat briefing & 4-step sign-up
+│   ├── (tabs)/                 # Floating 3-tab shell (play, modes, you)
+│   ├── host/                   # 5-step Host Wizard (mode, rules, extras, area, review)
+│   ├── join.tsx                # 4-char CodeBoxes join modal & QR scanner
+│   ├── lobby/[id].tsx          # Pre-game 3-segment lobby, roster & ready check
+│   ├── game/[id].tsx           # Active match wrapper rendering GameShell
+│   ├── result/[id].tsx         # 7-card post-match outcome dossier
+│   └── replay/[id].tsx         # Tactical replay timeline (±15s scrubber)
 ├── assets/                     # App icons, splash screens, vector illustrations
 ├── docs/                       # Product (PRD), Architecture (TRD), Specs & Playtest Guide
-│   ├── MODES.md                # v2 modes, modifiers and role specifications
+│   ├── MODES.md                # Mode, modifier and role specifications
 │   ├── PLAYTEST.md             # Outdoor playtest protocol, debrief questions & checklists
 │   ├── DECISIONS.md            # Architecture decision records
 │   └── V2_AUDIT.md             # Schema audit and migration roadmap
-├── scripts/                    # Test suites, simulation tools & cooldown checkers
+├── public/                     # Static web gateway (landing, /join, /invite, /privacy, /safety, .well-known)
+├── scripts/                    # 61 automated test suites, RLS check, calibration & simulator
+│   ├── run-all-tests.mjs       # Unified test runner (61 test-* suites)
 │   ├── rls-check.ts            # Anti-cheat RLS secrecy matrix verification
-│   └── sim/index.ts            # Multi-agent game simulator (all modes & modifiers)
+│   └── sim/index.ts            # Multi-agent game simulator
 ├── src/                        # Core application business logic
-│   ├── components/             # Reusable UI components & HUD widgets
-│   ├── hooks/                  # Custom location, game state & device hooks
-│   ├── lib/                    # Supabase client, map abstractions, utilities
-│   ├── state/                  # Zustand global game & player stores
-│   └── theme/                  # Design tokens, color palette, typography
-├── app.json                    # Expo project configuration & Android permissions
+│   ├── components/             # Reusable tactical modals, map overlays & cards
+│   ├── game-shell/             # Decoupled live HUD, map canvas & role layouts
+│   ├── lib/                    # Supabase client, geo, audio, invites, echo & privacy helpers
+│   ├── modes/                  # Modular mode/modifier/role engines & HUD registries
+│   ├── motion/                 # RadarSweep, GhostEcho, PingRipple & haptics
+│   ├── stores/                 # Zustand stores (hostStore, signupStore, userStore)
+│   ├── theme/                  # Afterimage design tokens & ThemeProvider
+│   ├── tour/                   # Offline 8-beat briefing engine
+│   └── ui/                     # Tokenized UI primitives (Button, Card, Chip, Sheet, etc.)
+├── supabase/                   # 201 SQL migrations & Edge Functions
+├── app.json                    # Expo project configuration & permissions
 └── package.json                # Dependencies, scripts & build tooling
 ```
 
