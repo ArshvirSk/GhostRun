@@ -44,4 +44,5 @@ if (failed > 0) {
   for (const r of results.filter(r => r.status === 'FAIL')) {
     console.log(` - ${r.file}: ${r.error}`);
   }
+  process.exit(1);
 }
