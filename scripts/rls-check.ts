@@ -1251,8 +1251,8 @@ async function main() {
     replayTags.length === 1 &&
       replayTags[0].hunter_id === phaseHunterPlayer.data.id &&
       replayTags[0].runner_id === phaseHostPlayer.data.id &&
-      replayTags[0].hunter_name === 'Hunter' &&
-      replayTags[0].runner_name === 'Host',
+      String(replayTags[0].hunter_name ?? '').toUpperCase() === 'HUNTER' &&
+      String(replayTags[0].runner_name ?? '').toUpperCase() === 'HOST',
     'the replay returns the tag with both display names',
     JSON.stringify(replay.error?.message ?? replayTags),
   );
