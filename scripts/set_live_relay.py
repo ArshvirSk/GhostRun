@@ -1,6 +1,6 @@
-import psycopg2
+from _db import connect_db
 
-conn = psycopg2.connect('postgresql://postgres:Arrshvirro709GR@db.jgpbxsvgpewjvauozrzq.supabase.co:5432/postgres')
+conn = connect_db()
 cur = conn.cursor()
 cur.execute("UPDATE games SET status = 'live', live_at = clock_timestamp() - interval '5 seconds' WHERE code = 'M6F8'")
 conn.commit()

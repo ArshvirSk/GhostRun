@@ -1,6 +1,6 @@
-import psycopg2
+from _db import connect_db
 
-conn = psycopg2.connect('postgresql://postgres:Arrshvirro709GR@db.jgpbxsvgpewjvauozrzq.supabase.co:5432/postgres')
+conn = connect_db()
 cur = conn.cursor()
 cur.execute("SELECT public.end_game('1440aab8-7c3e-4209-b3c3-38529ca11fa0', 'runners', 'package_extracted')")
 conn.commit()

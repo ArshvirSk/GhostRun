@@ -1,6 +1,6 @@
-import psycopg2
+from _db import connect_db
 
-conn = psycopg2.connect('postgresql://postgres:Arrshvirro709GR@db.jgpbxsvgpewjvauozrzq.supabase.co:5432/postgres')
+conn = connect_db()
 cur = conn.cursor()
 cur.execute("SELECT id, code, mode_id, area_center, area_radius_m FROM games WHERE code = 'X2HD'")
 game = cur.fetchone()

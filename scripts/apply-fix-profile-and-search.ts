@@ -1,8 +1,19 @@
 import { Client } from 'pg';
 
 async function main() {
+  const password = process.env.SUPABASE_DB_PASSWORD;
+  const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
+  const ref = supabaseUrl.replace(/^https:\/\//, '').split('.')[0];
+  if (!password || !ref) {
+    throw new Error('Missing SUPABASE_DB_PASSWORD or EXPO_PUBLIC_SUPABASE_URL in environment');
+  }
+
   const client = new Client({
-    connectionString: 'postgresql://postgres:Arrshvirro709GR@db.jgpbxsvgpewjvauozrzq.supabase.co:5432/postgres',
+    host: `db.${ref}.supabase.co`,
+    port: 5432,
+    database: 'postgres',
+    user: 'postgres',
+    password,
     ssl: { rejectUnauthorized: false },
   });
 

@@ -1,7 +1,7 @@
-import psycopg2
+from _db import connect_db
 import json
 
-conn = psycopg2.connect('postgresql://postgres:Arrshvirro709GR@db.jgpbxsvgpewjvauozrzq.supabase.co:5432/postgres')
+conn = connect_db()
 cur = conn.cursor()
 
 # 1. Setup ZQHA (Outbreak Horde / Tactical Objectives / Proximity Threat)

@@ -3,12 +3,19 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 async function main() {
+  const password = process.env.SUPABASE_DB_PASSWORD;
+  const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
+  const ref = supabaseUrl.replace(/^https:\/\//, '').split('.')[0];
+  if (!password || !ref) {
+    throw new Error('Missing SUPABASE_DB_PASSWORD or EXPO_PUBLIC_SUPABASE_URL in environment');
+  }
+
   const client = new Client({
-    host: 'db.jgpbxsvgpewjvauozrzq.supabase.co',
+    host: `db.${ref}.supabase.co`,
     port: 5432,
     database: 'postgres',
     user: 'postgres',
-    password: process.env.SUPABASE_DB_PASSWORD || 'Arrshvirro709GR',
+    password,
     ssl: { rejectUnauthorized: false },
   });
 
