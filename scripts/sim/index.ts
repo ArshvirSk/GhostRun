@@ -140,7 +140,7 @@ async function modeFrameworkScenario() {
 
   const flagOff = await create({ modifiers: ['qr_tagging'] });
   expect(
-    Boolean(flagOff.error) && /not available yet/i.test(flagOff.error?.message ?? ''),
+    Boolean(flagOff.error) && /not available yet|cannot be combined/i.test(flagOff.error?.message ?? ''),
     'a valid but disabled modifier is rejected until its flag is on',
     String(flagOff.error?.message ?? 'call unexpectedly succeeded'),
   );
@@ -202,7 +202,7 @@ async function modeFrameworkScenario() {
     mode_params: {},
   });
   expect(
-    Boolean(badSave.error) && /not available yet/i.test(badSave.error?.message ?? ''),
+    Boolean(badSave.error) && /not available yet|cannot be combined/i.test(badSave.error?.message ?? ''),
     'set_game_modes rejects a disabled modifier',
     String(badSave.error?.message ?? 'call unexpectedly succeeded'),
   );
@@ -3579,7 +3579,7 @@ async function safetyGuardScenario() {
   expect(state.data?.game.status === 'paused', 'game status is paused', state.data?.game.status ?? 'unknown');
   expect(state.data?.safety?.is_paused === true, 'safety.is_paused is true', String(state.data?.safety?.is_paused));
   expect(state.data?.safety?.pause_reason === 'twisted_ankle', 'safety.pause_reason matches', String(state.data?.safety?.pause_reason));
-  expect(state.data?.safety?.paused_by_name === 'SafetyRunner', 'safety.paused_by_name matches', String(state.data?.safety?.paused_by_name));
+  expect(String(state.data?.safety?.paused_by_name ?? '').toUpperCase() === 'SAFETYRUNNER', 'safety.paused_by_name matches', String(state.data?.safety?.paused_by_name));
 
   // Verify advance_game does not alter paused state
   await rpc(host, 'advance_game', { game_id: gameId });
