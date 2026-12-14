@@ -3,260 +3,631 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GhostRun — Operative Network</title>
-  <meta name="description" content="Deploy with me on GhostRun, the real-world GPS tactical game.">
+  <title>GhostRun — Real-World Tactical Pursuit App</title>
+  <meta name="description" content="Turn your neighborhood, campus, or park into a live tactical pursuit arena. Real players, periodic radar pings, shrinking zones, and instant deep-link squad play.">
   <link rel="icon" type="image/png" href="./assets/favicon.png">
-  <meta property="og:title" content="GhostRun — Tactical Operative Network">
-  <meta property="og:description" content="Deploy on GhostRun: Real-world GPS tactical multiplayer tag.">
-  <meta property="og:image" content="./assets/splash-logo.png">
+  <meta property="og:title" content="GhostRun — Real-World Tactical Pursuit">
+  <meta property="og:description" content="Friends split into Runners and Hunters across real streets. Powered by periodic radar pings, encrypted team radio, and 9 game modes.">
+  <meta property="og:image" content="https://arshvirsk.github.io/GhostRun/assets/ghostrun-mark-mint.png">
   <meta name="theme-color" content="#101014">
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      background-color: #101014;
-      color: #F3F4F6;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      padding: 24px 16px;
-      overflow-x: hidden;
-    }
-    .container {
-      width: 100%;
-      max-width: 440px;
-      background-color: #18181F;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 24px;
-      padding: 32px 24px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
-      text-align: center;
-      position: relative;
-    }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      background-color: rgba(199, 243, 107, 0.12);
-      border: 1px solid rgba(199, 243, 107, 0.3);
-      border-radius: 20px;
-      color: #C7F36B;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      margin-bottom: 20px;
-    }
-    .badge-dot {
-      width: 6px;
-      height: 6px;
-      background-color: #C7F36B;
-      border-radius: 50%;
-      animation: pulse 2s infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.85); }
-    }
-    .logo-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    .logo-img {
-      width: 28px;
-      height: 28px;
-    }
-    .logo-title {
-      font-size: 22px;
-      font-weight: 900;
-      letter-spacing: 1px;
-      color: #FFFFFF;
-    }
-    .logo-title span {
-      color: #C7F36B;
-    }
-    .avatar-circle {
-      width: 68px;
-      height: 68px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #EC4899, #8B5CF6);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 28px;
-      font-weight: 900;
-      color: #FFFFFF;
-      margin: 0 auto 16px auto;
-      border: 3px solid #101014;
-      box-shadow: 0 0 20px rgba(236, 72, 153, 0.3);
-    }
-    h1 {
-      font-size: 22px;
-      font-weight: 800;
-      margin-bottom: 8px;
-      color: #FFFFFF;
-    }
-    p.subtext {
-      font-size: 14px;
-      line-height: 20px;
-      color: #9CA3AF;
-      margin-bottom: 28px;
-    }
-    .btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      width: 100%;
-      padding: 16px;
-      border-radius: 14px;
-      font-size: 15px;
-      font-weight: 800;
-      text-decoration: none;
-      transition: transform 0.15s ease, opacity 0.15s ease;
-      cursor: pointer;
-      margin-bottom: 12px;
-    }
-    .btn:active {
-      transform: scale(0.98);
-    }
-    .btn-primary {
-      background-color: #C7F36B;
-      color: #101014;
-      box-shadow: 0 4px 14px rgba(199, 243, 107, 0.25);
-    }
-    .btn-secondary {
-      background-color: rgba(255, 255, 255, 0.05);
-      color: #E5E7EB;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-    .btn-secondary:hover {
-      background-color: rgba(255, 255, 255, 0.08);
-    }
-    .info-footer {
-      font-size: 12px;
-      color: #6B7280;
-      margin-top: 18px;
-      line-height: 18px;
-    }
-    .status-note {
-      font-size: 12px;
-      color: #10B981;
-      margin-bottom: 16px;
-      display: none;
-    }
-  </style>
+  <link rel="stylesheet" href="./assets/site.css">
 </head>
 <body>
-  <div class="container">
-    <div class="badge">
-      <div class="badge-dot"></div>
-      <span id="badge-text">Tactical Connection</span>
-    </div>
+  <!-- Floating Adaptive Nav -->
+  <div class="nav-wrap">
+    <nav class="nav" data-nav-theme="dark" aria-label="Main navigation">
+      <a href="#top" class="nav-brand">
+        <img src="./assets/ghostrun-mark-mint.png" alt="GhostRun mark">
+        <div>GHOST<span>RUN</span></div>
+      </a>
 
-    <div class="logo-row">
-      <img src="./assets/ghostrun-mark-mint.png" alt="GhostRun" class="logo-img">
-      <div class="logo-title">GHOST<span>RUN</span></div>
-    </div>
+      <ul class="nav-links">
+        <li><a href="#connect">App Connect</a></li>
+        <li><a href="#how">How It Works</a></li>
+        <li><a href="#modes">9 Modes</a></li>
+        <li><a href="./privacy/">Privacy</a></li>
+        <li><a href="./safety/">Safety</a></li>
+        <li><a href="./support/">Support</a></li>
+      </ul>
 
-    <div class="avatar-circle" id="avatar-initial">?</div>
-
-    <h1 id="headline">Connect Operative</h1>
-    <p class="subtext" id="subtext">Deploy on real-world tactical GPS missions together.</p>
-
-    <div class="status-note" id="status-note">
-      ⚡ Launching GhostRun...
-    </div>
-
-    <a href="#" id="open-app-btn" class="btn btn-primary">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="5 3 19 12 5 21 5 3"></polygon>
-      </svg>
-      <span>Open in GhostRun</span>
-    </a>
-
-    <a href="https://github.com/ArshvirSk/GhostRun/releases/latest" class="btn btn-secondary" id="download-btn">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-        <polyline points="7 10 12 15 17 10"></polyline>
-        <line x1="12" y1="15" x2="12" y2="3"></line>
-      </svg>
-      <span>Download GhostRun APK (v2.9.9)</span>
-    </a>
-
-    <div class="info-footer">
-      GhostRun is an IRL tactical GPS predator-prey tag game.<br>Available on Android ARM64.
-    </div>
+      <div class="nav-actions">
+        <a href="./join/" class="nav-pill nav-pill-ghost">Join Code</a>
+        <a href="#download" id="nav-download-cta" class="nav-pill nav-pill-primary">Get the App</a>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-label="Toggle menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="3" y1="7" x2="21" y2="7"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="17" x2="21" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </nav>
   </div>
 
-  <script>
-    (function() {
-      const urlParams = new URLSearchParams(window.location.search);
-      const addParam = urlParams.get('add') || urlParams.get('friend') || urlParams.get('friend_invite');
-      const codeParam = urlParams.get('code');
+  <div class="nav-drawer" id="nav-drawer">
+    <a href="#connect">App Connect &amp; QR</a>
+    <a href="#how">How It Works</a>
+    <a href="#modes">9 Game Modes</a>
+    <a href="./join/">Join by 4-Char Code</a>
+    <a href="./invite/">Operative Beacon Invite</a>
+    <a href="./privacy/">Privacy Guarantees</a>
+    <a href="./safety/">Safety Protocol</a>
+    <a href="./support/">Support &amp; Help</a>
+    <a href="https://github.com/ArshvirSk/GhostRun/releases/latest">Download Android APK (v2.9.24)</a>
+  </div>
 
-      const headlineEl = document.getElementById('headline');
-      const subtextEl = document.getElementById('subtext');
-      const avatarEl = document.getElementById('avatar-initial');
-      const openBtn = document.getElementById('open-app-btn');
-      const badgeText = document.getElementById('badge-text');
-      const statusNote = document.getElementById('status-note');
+  <!-- 1. HERO BAND -->
+  <section id="top" class="hero-band" data-theme="dark">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow hero-eyebrow">
+          <span class="eyebrow-dot"></span>
+          <span>Real-World Tactical Pursuit · v2.9.24</span>
+        </div>
 
-      let deepLink = 'ghost-run://friends';
-      let intentUrl = 'intent://friends#Intent;scheme=ghost-run;package=com.ghostrun.app;end';
+        <h1>The city is your arena. <span class="accent">Run before the ping.</span></h1>
 
-      if (addParam) {
-        const cleanName = decodeURIComponent(addParam).replace(/^@/, '');
-        headlineEl.textContent = 'Connect with @' + cleanName;
-        subtextEl.textContent = cleanName + ' invites you to connect your operative network on GhostRun.';
-        avatarEl.textContent = cleanName.charAt(0).toUpperCase();
-        badgeText.textContent = 'Operative Invite';
+        <p class="lede">
+          Friends split into Runners and Hunters on foot across parks, campuses, and city blocks.
+          The phone runs the radar clock, enforces boundaries, verifies in-person tags, and wipes raw routes when you're done.
+        </p>
 
-        deepLink = 'ghost-run://friends?add=' + encodeURIComponent(cleanName);
-        intentUrl = 'intent://friends?add=' + encodeURIComponent(cleanName) + '#Intent;scheme=ghost-run;package=com.ghostrun.app;end';
-      } else if (codeParam) {
-        const cleanCode = codeParam.toUpperCase();
-        headlineEl.textContent = 'Deploy to Match ' + cleanCode;
-        subtextEl.textContent = 'You have been invited to join a tactical match lobby.';
-        avatarEl.textContent = cleanCode.charAt(0);
-        badgeText.textContent = 'Squad Infiltration';
+        <!-- Immediate Web-to-App Match Joiner -->
+        <form id="hero-join-form" class="hero-join-box">
+          <div class="hero-join-label">
+            <span>Instant App Bridge</span>
+            <span>Enter Host's 4-Letter Code</span>
+          </div>
+          <div class="hero-join-row">
+            <input
+              id="hero-code-input"
+              class="code-input"
+              type="text"
+              maxlength="4"
+              autocomplete="off"
+              autocapitalize="characters"
+              placeholder="WXYZ"
+              aria-label="Enter 4-character match code"
+            >
+            <button type="submit" class="btn btn-lime">Deploy →</button>
+          </div>
+        </form>
 
-        deepLink = 'ghost-run://join?code=' + encodeURIComponent(cleanCode);
-        intentUrl = 'intent://join?code=' + encodeURIComponent(cleanCode) + '#Intent;scheme=ghost-run;package=com.ghostrun.app;end';
-      }
+        <div class="hero-ctas">
+          <a href="https://github.com/ArshvirSk/GhostRun/releases/latest" class="btn btn-lime">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Download Android APK (v2.9.24)</span>
+          </a>
+          <a href="#connect" class="btn btn-outline">Scan / Share Invite</a>
+        </div>
 
-      openBtn.href = deepLink;
+        <div class="hero-chips">
+          <span class="meta-chip solid">9 Shipping Modes</span>
+          <span class="meta-chip">100% Free &amp; Open Repo</span>
+          <span class="meta-chip">Offline QR Mode Included</span>
+          <span class="meta-chip">18+ or Guardian Supervised</span>
+        </div>
+      </div>
 
-      // Smart launch for Android / iOS
-      openBtn.addEventListener('click', function(e) {
-        const isAndroid = /Android/i.test(navigator.userAgent);
-        if (isAndroid) {
-          window.location.href = intentUrl;
-        } else {
-          window.location.href = deepLink;
-        }
-      });
+      <!-- Layered Radar Stage + Real App Phone + Push Toast -->
+      <div class="hero-stage">
+        <div class="radar-backdrop" aria-hidden="true">
+          <div class="radar-grid"></div>
+          <div class="radar-ring r3"></div>
+          <div class="radar-ring r2"></div>
+          <div class="radar-ring r1"></div>
+          <div class="radar-sweep"></div>
+          <div class="map-pin" style="top: 16%; left: 10%;">VESPER · 0:12 ago</div>
+          <div class="map-pin hunter" style="top: 22%; right: 8%;">HUNTER · LOCKED</div>
+        </div>
 
-      // Auto-attempt redirect on mobile devices
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-      if (isMobile) {
-        statusNote.style.display = 'block';
-        setTimeout(function() {
-          const isAndroid = /Android/i.test(navigator.userAgent);
-          window.location.href = isAndroid ? intentUrl : deepLink;
-        }, 500);
-      }
-    })();
-  </script>
+        <button type="button" id="hero-theme-flip" class="theme-flip-pill">
+          Radar HUD · Dark ↻
+        </button>
+
+        <div class="phone-frame">
+          <img
+            id="hero-phone-img"
+            src="./assets/screens/hud-ping-dark.png"
+            alt="GhostRun live radar HUD screen on mobile"
+          >
+        </div>
+
+        <div class="push-toast">
+          <img src="./assets/ghostrun-mark-mint.png" alt="GhostRun notification icon" class="push-toast-icon">
+          <div>
+            <strong>GHOSTRUN · NOW</strong>
+            <p id="hero-toast-text">3 Runners swept 12s ago. Sector shrinks in 02:00.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. ARCHITECTURAL NUMBERS BAR (DAYLIGHT CONTRAST) -->
+  <section class="band band-white" data-theme="light">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="eyebrow" style="color: var(--lime-deep);">BUILT FOR REAL STREETS</div>
+          <h2>Fair mechanics. Zero guesswork.</h2>
+        </div>
+        <p class="lede" style="color: var(--day-muted); max-width: 440px;">
+          Anti-cheat RLS enforcement, server-side clocks, and offline QR fallbacks work automatically behind the scenes.
+        </p>
+      </div>
+
+      <div class="stat-grid reveal">
+        <div class="stat-cell">
+          <div class="stat-num">9<span>+5</span></div>
+          <div class="stat-desc">9 distinct game modes plus 5 tactical modifiers like Shrinking Zone &amp; AI Game Master.</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-num">150<span>m</span></div>
+          <div class="stat-desc">Origin &amp; destination route trimming on every recap so your home stays private.</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-num">&le;20<span>m</span></div>
+          <div class="stat-desc">Server-verified proximity tag radius with 8s anti-spam cooldowns &amp; telemetry.</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-num">0<span>ads</span></div>
+          <div class="stat-desc">Zero trackers, zero data brokers, zero in-app subscriptions. Host &amp; play freely.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. INTERACTIVE WEBSITE <-> APP CONNECTION PORTAL -->
+  <section id="connect" class="band band-surface" data-theme="dark">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="eyebrow" style="color: var(--lime);">WEBSITE ↔ APP BRIDGE</div>
+          <h2>From link to lobby in 5 seconds.</h2>
+        </div>
+        <p class="lede" style="max-width: 460px;">
+          Share a 4-letter match code or operative beacon from WhatsApp, Discord, or desktop browser. One tap launches straight into the app screen.
+        </p>
+      </div>
+
+      <div class="connect-grid">
+        <!-- Interactive Link & QR Workbench -->
+        <div class="workbench reveal">
+          <div class="seg-tabs" role="tablist">
+            <button type="button" class="seg-tab active" data-wb-mode="code">Match Lobby Code</button>
+            <button type="button" class="seg-tab" data-wb-mode="friend">Operative @Handle</button>
+          </div>
+
+          <div>
+            <label for="wb-input" style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">
+              Type a code or operative handle to preview the live deep link &amp; scannable QR:
+            </label>
+            <input
+              id="wb-input"
+              class="code-input"
+              type="text"
+              maxlength="4"
+              value="K7P2"
+              style="width:100%;"
+              aria-label="Preview code or handle"
+            >
+          </div>
+
+          <div class="workbench-preview">
+            <div class="qr-box" id="wb-qr" aria-label="Scannable invite QR code"></div>
+            <div style="display:grid; gap:10px; min-width:0;">
+              <h3 id="wb-preview-title">Lobby K7P2 · Match Invite</h3>
+              <p style="font-size:13.5px; color:var(--muted);">
+                Point the GhostRun scanner or phone camera at this QR, or tap Open App on mobile.
+              </p>
+              <div class="uri-pill" id="wb-uri">ghost-run://join?code=K7P2</div>
+              <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                <a href="ghost-run://join?code=K7P2" id="wb-open-btn" class="btn btn-lime" style="padding:10px 16px;">Open in App</a>
+                <button type="button" id="wb-copy-btn" class="btn btn-outline" style="padding:10px 16px;">Copy Invite Link</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Steps Deployment Flow -->
+        <div id="how" class="steps-stack reveal">
+          <div class="step-card">
+            <div class="step-num">01</div>
+            <div>
+              <h3>Host sets the arena on the map</h3>
+              <p>Pick a base mode, tweak radar ping cadence and radius (300m–3km), and spin up a 4-letter lobby code.</p>
+            </div>
+          </div>
+          <div class="step-card">
+            <div class="step-num">02</div>
+            <div>
+              <h3>Share the web link or QR card</h3>
+              <p>Friends click the <code>/join/CODE</code> link or scan the QR. Mobile browsers launch <code>ghost-run://</code> automatically or prompt APK install.</p>
+            </div>
+          </div>
+          <div class="step-card">
+            <div class="step-num">03</div>
+            <div>
+              <h3>Scatter during the head start</h3>
+              <p>Runners bolt out of the spawn block while Hunters stay locked. GPS telemetry stays isolated per squad.</p>
+            </div>
+          </div>
+          <div class="step-card">
+            <div class="step-num">04</div>
+            <div>
+              <h3>Track echoes &amp; confirm the tag</h3>
+              <p>Hunters sweep decaying radar echoes, coordinate on Team Radio, and close inside tag range to score the intercept.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. TWO TEAMS & LIVING FEATURE BENTO (DAYLIGHT GROUND) -->
+  <section id="features" class="band band-day" data-theme="light">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="eyebrow" style="color: var(--lime-deep);">TWO SIDES. REAL TENSION.</div>
+          <h2>Pick your role, then run.</h2>
+        </div>
+      </div>
+
+      <div class="sides-grid reveal">
+        <div class="side-card side-hunters">
+          <div class="eyebrow">HUNTERS · PURSUIT SQUAD</div>
+          <h3>Close the net between sweeps.</h3>
+          <p>
+            Runners only appear in timed radar snapshots—showing where they <em>were</em>, never a live streaming dot.
+          </p>
+          <ul class="side-list">
+            <li>Coordinate live intercepts with teammates and Operator sector scans</li>
+            <li>Track Hot/Cold proximity pulses and out-of-bounds breach alerts</li>
+            <li>Close inside tag range (&le;20m) to capture or freeze targets</li>
+          </ul>
+        </div>
+
+        <div class="side-card side-runners">
+          <div class="eyebrow">RUNNERS · EVASION SQUAD</div>
+          <h3>Break line of sight before the sweep.</h3>
+          <p>
+            You get a timed head start, live teammate positions, and full awareness of when Hunters are reading your old echo.
+          </p>
+          <ul class="side-list">
+            <li>Double back right after a radar ping drops to fake out pursuers</li>
+            <li>Watch your Noise Meter &amp; claim Dead Drops for tactical buffs</li>
+            <li>Outlast the match timer, reach Extraction, or hold Territory Zones</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 6-Card Living Bento Grid -->
+      <div class="bento-grid">
+        <div class="bento-card bento-ink reveal">
+          <div class="bento-visual" style="align-items:center;">
+            <div style="width:92px; height:92px; border-radius:50%; border:2px dashed rgba(199,243,107,0.55); display:flex; align-items:center; justify-content:center; position:relative;">
+              <div style="width:14px; height:14px; border-radius:50%; background:var(--lime); box-shadow:0 0 18px var(--lime);"></div>
+            </div>
+            <div style="margin-top:10px; font-family:var(--mono); font-size:12px; color:var(--lime);">PING RELEASED · ECHO DECAYS OVER 90S</div>
+          </div>
+          <div>
+            <h3>Radar Echoes, Not Constant Stalking</h3>
+            <p>Hunters get timed positional snapshots so chasing stays athletic and strategic instead of stare-at-map.</p>
+          </div>
+        </div>
+
+        <div class="bento-card bento-white reveal">
+          <div class="bento-visual" style="align-items:center; gap:8px;">
+            <div style="width:112px; height:112px; border-radius:50%; border:2px solid var(--coral); display:flex; align-items:center; justify-content:center;">
+              <div style="width:68px; height:68px; border-radius:50%; border:2px dashed #141318; display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:11px; font-weight:800;">
+                STAGE 2
+              </div>
+            </div>
+            <span style="font-family:var(--mono); font-size:11px; color:var(--day-muted);">30S BREACH WARNING BEFORE EXPOSE</span>
+          </div>
+          <div>
+            <h3>Shrinking Zone Compression</h3>
+            <p>Turn on dynamic stages so camping stalls collapse into intense endgame chases inside safe boundaries.</p>
+          </div>
+        </div>
+
+        <div class="bento-card bento-lime reveal">
+          <div class="bento-visual">
+            <div class="radio-msg">Ping! Vesper spotted east side</div>
+            <div class="radio-msg self">Copy — cutting off Main Ave</div>
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-top:6px;">
+              <div class="wave-bars"><span></span><span></span><span></span><span></span><span></span></div>
+              <span style="font-family:var(--mono); font-size:11px; font-weight:800;">SILENT MORSE HAPTICS</span>
+            </div>
+          </div>
+          <div>
+            <h3>Encrypted Radio &amp; Stealth Buzzes</h3>
+            <p>Zero external group chats needed. Alerts buzz silently in your pocket so hiding spots stay quiet.</p>
+          </div>
+        </div>
+
+        <div class="bento-card bento-white bento-span-2 reveal">
+          <div class="bento-flip-grid">
+            <div>
+              <div class="eyebrow" style="color:var(--lime-deep); margin-bottom:8px;">AFTERIMAGE UI SYSTEM</div>
+              <h3>Switch Stealth Dark ↔ Daylight Field</h3>
+              <p style="margin-bottom:16px;">
+                Built for both night urban chases (low-glare OLED obsidian) and bright park afternoons (high-contrast daylight parchment) — persisted across screens and maps.
+              </p>
+              <button type="button" id="bento-theme-flip" class="btn btn-dark" style="padding:10px 16px;">
+                Switch to Daylight
+              </button>
+            </div>
+            <div style="background:#0b0b0e; border-radius:20px; padding:5px; border:1px solid rgba(20,19,24,0.2);">
+              <img
+                id="bento-theme-img"
+                src="./assets/screens/play-hub-dark.png"
+                alt="GhostRun Afterimage theme switch preview"
+                style="border-radius:15px; aspect-ratio:9/17; object-fit:cover; object-position:top;"
+              >
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-card bento-ink reveal">
+          <div class="bento-visual" style="gap:8px;">
+            <div style="font-family:var(--mono); font-size:12px; color:var(--violet);">OFFLINE SYNC PACK</div>
+            <div style="font-family:var(--mono); font-size:20px; font-weight:800; color:var(--text); letter-spacing:0.14em;">START CODE · QR</div>
+            <div style="font-size:12px; color:var(--muted);">Works in dead-zone forests &amp; trails</div>
+          </div>
+          <div>
+            <h3>Offline Round &amp; QR Sync</h3>
+            <p>Lost cellular signal? Start rounds with deterministic shared codes and log proximity tags offline.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 9 SHIPPING GAME MODES (DARK BAND) -->
+  <section id="modes" class="band band-dark" data-theme="dark">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="eyebrow" style="color: var(--violet);">9 SHIPPING MODES + 5 MODIFIERS</div>
+          <h2>Never play the same chase twice.</h2>
+        </div>
+        <div class="filter-row">
+          <button type="button" class="filter-pill active" data-mode-filter="all">All 9</button>
+          <button type="button" class="filter-pill" data-mode-filter="pursuit">Pursuit</button>
+          <button type="button" class="filter-pill" data-mode-filter="squad">Squad &amp; Objective</button>
+          <button type="button" class="filter-pill" data-mode-filter="solo">Solo &amp; Stealth</button>
+        </div>
+      </div>
+
+      <div class="modes-grid reveal">
+        <div class="mode-card" data-mode-cat="pursuit">
+          <div class="mode-tag">PURSUIT · 2+ PLAYERS</div>
+          <h3>Classic Chase</h3>
+          <p>Runners set a hidden target inside the play sector and race to reach extraction before Hunters tag everyone.</p>
+        </div>
+        <div class="mode-card" data-mode-cat="pursuit">
+          <div class="mode-tag">PURSUIT · 2+ PLAYERS</div>
+          <h3>Tag Hunt</h3>
+          <p>Open-map timed survival chase. Stay inside the sector boundary until the clock hits zero.</p>
+        </div>
+        <div class="mode-card" data-mode-cat="squad">
+          <div class="mode-tag">SQUAD · 5+ PLAYERS</div>
+          <h3>Jailbreak</h3>
+          <p>Tagged runners are held inside a mapped jail zone until free teammates physically dash in to spring them.</p>
+        </div>
+        <div class="mode-card" data-mode-cat="squad">
+          <div class="mode-tag">OBJECTIVE · 3+ PLAYERS</div>
+          <h3>Relay Heist</h3>
+          <p>Pass a physical package handoff between teammates within 5m and extract before Hunters secure a dropped pack.</p>
+        </div>
+        <div class="mode-card" data-mode-cat="pursuit">
+          <div class="mode-tag">INFECTION · 3+ PLAYERS</div>
+          <h3>Outbreak Horde</h3>
+          <p>Tagged runners flip into zombie hunters with antidote drops, health decay, and chaotic final-minute swarms.</p>
+        </div>
+        <div class="mode-card" data-mode-cat="squad">
+          <div class="mode-tag">CONTROL · 2+ PLAYERS</div>
+          <h3>Territory Pulse</h3>
+          <p>7 radial sectors pulse every cycle. Hold ground with squadmates to flip zones and lock down control.</p>
+        </div>
+        <div class="mode-card" data-mode-cat="solo">
+          <div class="mode-tag">RING · 3+ PLAYERS</div>
+          <h3>Assassin Ring</h3>
+          <p>Every player hunts an assigned circular target while secretly evading the hunter assigned to them.</p>
+        </div>
+        <div class="mode-card" data-mode-cat="solo">
+          <div class="mode-tag">SCOUT · 1+ PLAYERS</div>
+          <h3>Pinpoint</h3>
+          <p>Geo-detective real-world landmark rounds: scout a target photo spot across the arena before time expires.</p>
+        </div>
+        <div class="mode-card" data-mode-cat="solo">
+          <div class="mode-tag">SOLO · 1 PLAYER</div>
+          <h3>Solo Ghost Duel</h3>
+          <p>Train anywhere solo against deterministic autonomous ghost agents on Time Trial, Mirror Chase, or Evade rules.</p>
+        </div>
+      </div>
+
+      <div style="margin-top:26px; padding:22px 24px; border-radius:18px; background:var(--surface); border:1px solid var(--border); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px;">
+        <div>
+          <div class="eyebrow" style="color:var(--lime); margin-bottom:4px;">STACKABLE MODIFIERS &amp; SECRET ROLES</div>
+          <p style="font-size:14.5px; color:var(--muted);">
+            Layer <strong>AI Game Master</strong>, <strong>Dead Drops</strong>, <strong>Noise Meter</strong>, <strong>Shrinking Zone</strong>, <strong>Hot &amp; Cold</strong>, plus secret <strong>VIP Escort</strong>, <strong>Double Agent</strong>, and <strong>Remote Operator</strong> roles.
+          </p>
+        </div>
+        <a href="./join/" class="btn btn-outline" style="padding:10px 16px;">Open Join Portal</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. INSIDE THE APP SCREENS -->
+  <section class="band band-surface" data-theme="dark">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="eyebrow" style="color:var(--lime);">INSIDE v2.9.24</div>
+          <h2>Clean field HUD. Zero menu mazes.</h2>
+        </div>
+      </div>
+
+      <div class="screens-grid reveal">
+        <div class="screen-item">
+          <div class="shot-bezel"><img src="./assets/screens/play-hub-dark.png" alt="Play hub with quick 4-letter join"></div>
+          <span>Play Hub &amp; Quick Join</span>
+        </div>
+        <div class="screen-item">
+          <div class="shot-bezel"><img src="./assets/screens/modes-dark.png" alt="9 modes library screen"></div>
+          <span>9-Mode Tactical Library</span>
+        </div>
+        <div class="screen-item">
+          <div class="shot-bezel"><img src="./assets/screens/area-map-dark.png" alt="Boundary and extraction pin placement"></div>
+          <span>Sector Map Builder</span>
+        </div>
+        <div class="screen-item">
+          <div class="shot-bezel"><img src="./assets/screens/lobby-dark.png" alt="Live match lobby WXYZ"></div>
+          <span>Ready Check &amp; Roles</span>
+        </div>
+        <div class="screen-item">
+          <div class="shot-bezel"><img src="./assets/screens/case-file-dark.png" alt="Operative case file and match stats"></div>
+          <span>Case File &amp; Debrief</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. PRIVACY & SAFETY GUARANTEES -->
+  <section class="band band-dark" data-theme="dark">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="eyebrow" style="color:var(--coral);">PRIVACY &amp; FIELD SAFETY</div>
+          <h2>Built for trust among real friends.</h2>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <a href="./privacy/" class="btn btn-outline" style="padding:10px 16px;">Read Privacy Policy</a>
+          <a href="./safety/" class="btn btn-outline" style="padding:10px 16px;">Safety Protocol</a>
+        </div>
+      </div>
+
+      <div class="bento-grid reveal">
+        <div class="bento-card bento-ink" style="min-height:auto;">
+          <div>
+            <h3 style="color:var(--lime);">1. Private Invite Only</h3>
+            <p>Zero public stranger maps. Players only ever join matches via a 4-letter lobby code, QR scan, or mutually accepted friend request.</p>
+          </div>
+        </div>
+        <div class="bento-card bento-ink" style="min-height:auto;">
+          <div>
+            <h3 style="color:var(--lime);">2. 150m Endpoint Trimming</h3>
+            <p>Route summaries automatically clip the first and last 150m. Delete your entire account anytime with 1 tap inside Settings.</p>
+          </div>
+        </div>
+        <div class="bento-card bento-ink" style="min-height:auto;">
+          <div>
+            <h3 style="color:var(--coral);">3. SOS, Curfews &amp; Speed Guard</h3>
+            <p>One-tap Emergency SOS broadcast, scheduled safety check-ins, and automatic vehicle speed warnings (&gt;8 m/s) keep chases on foot.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. FAQ (DAYLIGHT) -->
+  <section id="faq" class="band band-day" data-theme="light">
+    <div class="wrap faq-grid">
+      <div class="reveal">
+        <div class="eyebrow" style="color:var(--lime-deep);">QUESTIONS</div>
+        <h2 style="margin-top:8px;">Before you deploy.</h2>
+        <p style="margin-top:12px; color:var(--day-muted);">
+          More troubleshooting steps, battery tips, and direct engineering email live on our Support page.
+        </p>
+        <div style="margin-top:20px;">
+          <a href="./support/" class="btn btn-outline-dark">Visit Support &amp; Diagnostics</a>
+        </div>
+      </div>
+
+      <div class="faq-list reveal">
+        <details open>
+          <summary>How do website invite links connect to the phone app?</summary>
+          <p>Every share link points to <code>/join/CODE</code> or <code>/invite?add=HANDLE</code>. On mobile browsers, tapping Open launches <code>ghost-run://</code> (and Chrome Android Intent URLs) directly into the lobby or operative dossier. On desktop, the page renders a live scannable QR code.</p>
+        </details>
+        <details>
+          <summary>How do I install GhostRun on Android right now?</summary>
+          <p>Download the signed <code>GhostRun-v2.9.24.apk</code> directly from the official GitHub Releases page, open it on your Android device, and install. No waitlist or invite key needed.</p>
+        </details>
+        <details>
+          <summary>Can I try GhostRun alone before getting a group together?</summary>
+          <p>Yes — pick <strong>Solo Ghost Duel</strong> or the interactive <strong>Tactical Tour</strong> right from the home hub to practice pings, radar sweeps, and stealth timing against simulated ghosts.</p>
+        </details>
+        <details>
+          <summary>What happens if cell signal drops inside a park or forest?</summary>
+          <p>Switch to <strong>Offline Round Mode</strong>. Everyone syncs a deterministic Offline Start Code / QR at the trailhead, and proximity tags work locally until you reconnect.</p>
+        </details>
+        <details>
+          <summary>How old do players need to be?</summary>
+          <p>GhostRun is rated for adults 18+ or minors playing under direct guardian supervision. Never run into traffic or onto private property.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. CLOSING LIME CTA -->
+  <section id="download" class="band band-lime" data-theme="lime">
+    <div class="wrap cta-split">
+      <div class="reveal">
+        <div class="eyebrow">READY FOR FIELD TEST</div>
+        <h2 style="margin:10px 0 14px; font-size:clamp(36px, 4.4vw, 60px);">Bring sneakers. Charge your phone.</h2>
+        <p style="font-size:18px; max-width:540px; opacity:0.88; margin-bottom:26px;">
+          Download GhostRun v2.9.24, open a lobby with friends in 30 seconds, or inspect the full source code and automated test suites on GitHub.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:12px;">
+          <a href="https://github.com/ArshvirSk/GhostRun/releases/latest" class="btn btn-dark">
+            Download Android APK (v2.9.24)
+          </a>
+          <a href="./join/" class="btn btn-outline-dark">
+            Enter 4-Letter Match Code
+          </a>
+          <a href="https://github.com/ArshvirSk/GhostRun" class="btn btn-outline-dark" target="_blank" rel="noopener">
+            View GitHub Repo ↗
+          </a>
+        </div>
+      </div>
+
+      <div class="platform-card reveal">
+        <div class="eyebrow" style="color:var(--lime-deep);">CROSS-PLATFORM PROTOCOL</div>
+        <h3 style="font-size:26px; margin:8px 0;">Android live. iOS ready.</h3>
+        <p style="font-size:15px; color:var(--day-muted); margin-bottom:18px;">
+          Shared Supabase real-time state, Universal Links (<code>/join/*</code>), and Play App Links verify every invite across platforms cleanly.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <span class="meta-chip" style="background:#141318; color:#fff;">Android 8+ ARM64 APK</span>
+          <span class="meta-chip" style="background:var(--day-ground); color:#141318; border-color:var(--day-line);">iOS Expo Build Target</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>© 2026 GhostRun Operations · Open-source real-world tactical pursuit (v2.9.24).</div>
+      <div class="footer-links">
+        <a href="./join/">Join Match</a>
+        <a href="./invite/">Invite Portal</a>
+        <a href="./safety/">Safety</a>
+        <a href="./privacy/">Privacy</a>
+        <a href="./support/">Support</a>
+        <a href="https://github.com/ArshvirSk/GhostRun" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./assets/qr-bundle.js"></script>
+  <script src="./assets/site.js"></script>
 </body>
 </html>

@@ -3,90 +3,158 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GhostRun — Operative Invite</title>
-  <meta name="description" content="Deploy with me on GhostRun: Real-world GPS tactical pursuit.">
-  <meta property="og:title" content="GhostRun — Operative Invite">
-  <meta property="og:description" content="Deploy on GhostRun: Real-world GPS tactical multiplayer tag. Connect and join the operative network.">
-  <meta property="og:image" content="https://ghostrun.app/assets/ghostrun-mark-mint.png">
-  <meta property="og:type" content="website">
+  <title>GhostRun — Operative Beacon &amp; Squad Invite</title>
+  <meta name="description" content="Connect with an operative or join a live tactical match on GhostRun.">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <meta property="og:title" content="GhostRun Operative Invite">
+  <meta property="og:description" content="Connect your GhostRun squad network or launch into a live match lobby.">
   <meta name="theme-color" content="#101014">
-  <style>
-    :root {
-      --bg: #101014;
-      --surface: #1B1A22;
-      --primary: #C7F36B;
-      --text: #F1EEE8;
-      --text-muted: #B7B2BF;
-      --border: #393743;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body {
-      background-color: var(--bg);
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      padding: 24px;
-      text-align: center;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 24px;
-      max-width: 380px;
-      width: 100%;
-      padding: 32px 24px;
-      box-shadow: 0 16px 36px rgba(0,0,0,0.6);
-    }
-    .brand {
-      font-size: 20px;
-      font-weight: 900;
-      letter-spacing: 1px;
-      color: var(--primary);
-      margin-bottom: 8px;
-    }
-    .title {
-      font-size: 22px;
-      font-weight: 800;
-      margin: 12px 0 6px;
-    }
-    .sub {
-      color: var(--text-muted);
-      font-size: 14px;
-      margin-bottom: 24px;
-    }
-    .btn {
-      display: block;
-      width: 100%;
-      padding: 14px;
-      border-radius: 14px;
-      background: var(--primary);
-      color: #000000;
-      font-size: 15px;
-      font-weight: 800;
-      text-decoration: none;
-      letter-spacing: 0.5px;
-    }
-  </style>
+  <link rel="stylesheet" href="../assets/site.css">
 </head>
-<body>
-  <div class="card">
-    <div class="brand">GHOSTRUN</div>
-    <div class="title" id="operativeName">Operative Invite</div>
-    <div class="sub">Deploy together on the tactical grid.</div>
-    <a href="#" id="openBtn" class="btn">OPEN GHOSTRUN</a>
+<body class="portal-page">
+  <div class="nav-wrap">
+    <nav class="nav" data-nav-theme="dark">
+      <a href="../" class="nav-brand">
+        <img src="../assets/ghostrun-mark-mint.png" alt="GhostRun mark">
+        <div>GHOST<span>RUN</span></div>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../">Home</a></li>
+        <li><a href="../join/">Join Code</a></li>
+        <li><a href="../privacy/">Privacy</a></li>
+        <li><a href="../safety/">Safety</a></li>
+        <li><a href="../support/">Support</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a href="https://github.com/ArshvirSk/GhostRun/releases/latest" class="nav-pill nav-pill-primary">Download APK</a>
+      </div>
+    </nav>
   </div>
+
+  <main class="portal-main">
+    <div class="portal-card">
+      <div class="eyebrow" style="color:var(--lime); margin-bottom:14px;">
+        <span class="eyebrow-dot"></span>
+        <span id="inv-badge">Operative Network</span>
+      </div>
+
+      <div
+        id="inv-avatar"
+        style="width:72px; height:72px; border-radius:50%; margin:0 auto 14px; background:linear-gradient(135deg, var(--violet), var(--lime)); color:#101014; display:flex; align-items:center; justify-content:center; font-family:var(--archivo); font-size:30px; font-weight:900;"
+      >
+        G
+      </div>
+
+      <h1 style="font-size:30px; margin-bottom:8px;" id="inv-headline">Connect Operative</h1>
+      <p style="font-size:14.5px; color:var(--muted); margin-bottom:16px;" id="inv-subtext">
+        Type a handle below or open directly in GhostRun to add to your squad roster.
+      </p>
+
+      <input
+        id="inv-handle-input"
+        class="code-input"
+        type="text"
+        maxlength="20"
+        placeholder="@HANDLE"
+        style="width:100%; text-align:center; font-size:18px; letter-spacing:0.12em; margin-bottom:14px;"
+        aria-label="Operative handle"
+      >
+
+      <div id="inv-status" style="display:none; font-size:13px; color:var(--teal); font-weight:700; margin-bottom:10px;">
+        Launching GhostRun...
+      </div>
+
+      <div class="portal-qr-wrap" id="inv-qr" aria-label="Operative Beacon QR code"></div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:18px;">
+        Scan inside Friends → Beacon Scanner
+      </p>
+
+      <div style="display:grid; gap:10px;">
+        <a href="ghost-run://friends" id="inv-open-btn" class="btn btn-lime" style="width:100%;">
+          Open in GhostRun App
+        </a>
+        <button type="button" id="inv-copy-btn" class="btn btn-outline" style="width:100%;">
+          Copy Operative Link
+        </button>
+        <a href="https://github.com/ArshvirSk/GhostRun/releases/latest" class="btn btn-dark" style="width:100%;">
+          Download Android APK (v2.9.24)
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/qr-bundle.js"></script>
+  <script src="../assets/site.js"></script>
   <script>
-    const params = new URLSearchParams(window.location.search);
-    const add = params.get('add');
-    if (add) {
-      document.getElementById('operativeName').textContent = '@' + decodeURIComponent(add);
-      const appUrl = 'ghost-run://friends?add=' + encodeURIComponent(add);
-      document.getElementById('openBtn').href = appUrl;
-      window.location.href = appUrl;
-    }
+    (function () {
+      var web = window.GhostRunWeb;
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('code')) {
+        window.location.replace('../join/?code=' + encodeURIComponent(web.normalizeCode(params.get('code'))));
+        return;
+      }
+
+      var rawAdd = params.get('add') || params.get('friend') || params.get('friend_invite') || '';
+      var input = document.getElementById('inv-handle-input');
+      var avatar = document.getElementById('inv-avatar');
+      var headline = document.getElementById('inv-headline');
+      var subtext = document.getElementById('inv-subtext');
+      var badge = document.getElementById('inv-badge');
+      var qrEl = document.getElementById('inv-qr');
+      var openBtn = document.getElementById('inv-open-btn');
+      var copyBtn = document.getElementById('inv-copy-btn');
+      var statusEl = document.getElementById('inv-status');
+
+      function applyHandle(raw) {
+        var clean = web.normalizeHandle(raw);
+        if (clean) {
+          var urls = web.buildFriendUrls(clean);
+          avatar.textContent = clean.charAt(0).toUpperCase();
+          headline.textContent = 'Connect with @' + clean;
+          subtext.textContent = clean + ' invites you to connect on the GhostRun Operative Network.';
+          badge.textContent = 'Operative Beacon';
+          openBtn.href = urls.deepLink;
+          openBtn.setAttribute('data-intent', urls.intentUrl);
+          copyBtn.setAttribute('data-copy', urls.webUrl);
+          web.renderQR(qrEl, urls.webUrl);
+        } else {
+          var baseWeb = web.BASE_URL + '/invite/';
+          avatar.textContent = 'G';
+          headline.textContent = 'Connect Operative';
+          subtext.textContent = 'Enter a friend handle above to generate an instant operative QR beacon & deep link.';
+          badge.textContent = 'Operative Network';
+          openBtn.href = 'ghost-run://friends';
+          openBtn.setAttribute('data-intent', 'intent://friends#Intent;scheme=ghost-run;package=com.ghostrun.app;end');
+          copyBtn.setAttribute('data-copy', baseWeb);
+          web.renderQR(qrEl, baseWeb);
+        }
+      }
+
+      input.value = rawAdd.replace(/^@/, '');
+      applyHandle(input.value);
+
+      input.addEventListener('input', function () {
+        applyHandle(input.value);
+      });
+
+      openBtn.addEventListener('click', function (e) {
+        if (web.isAndroidUA()) {
+          e.preventDefault();
+          web.launchAppUrl(openBtn.href, openBtn.getAttribute('data-intent'));
+        }
+      });
+
+      copyBtn.addEventListener('click', function () {
+        web.copyWithFeedback(copyBtn, copyBtn.getAttribute('data-copy'), 'Copy Operative Link');
+      });
+
+      if (rawAdd && web.isMobileUA()) {
+        statusEl.style.display = 'block';
+        setTimeout(function () {
+          web.launchAppUrl(openBtn.href, openBtn.getAttribute('data-intent'));
+        }, 450);
+      }
+    })();
   </script>
 </body>
 </html>

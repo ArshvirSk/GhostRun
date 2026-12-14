@@ -2,33 +2,47 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>GhostRun — Redirecting</title>
+  <title>GhostRun — Routing</title>
   <script>
-    (function() {
-      // In GitHub Pages, if someone hits /join/ABCD or /invite?add=AlphaOP, redirect to /invite/ with query
-      const path = window.location.pathname;
-      const search = window.location.search;
-      const hash = window.location.hash;
+    (function () {
+      var path = window.location.pathname;
+      var search = window.location.search;
+      var hash = window.location.hash;
+      var base = path.indexOf('/GhostRun') === 0 ? '/GhostRun' : '';
 
-      // Extract match code if path looks like /join/ABCD
-      const match = path.match(/\/join\/([A-Za-z0-9]{4})/i);
-      if (match) {
-        window.location.replace('/GhostRun/invite/?code=' + match[1].toUpperCase());
+      var joinMatch = path.match(/\/join\/([A-Za-z0-9]{4})/i);
+      if (joinMatch) {
+        window.location.replace(base + '/join/?code=' + joinMatch[1].toUpperCase());
         return;
       }
 
-      // If search params exist, forward to /invite/
-      if (search) {
-        window.location.replace('/GhostRun/invite/' + search + hash);
+      var crewMatch = path.match(/\/crew\/([A-Za-z0-9]+)/i);
+      if (crewMatch) {
+        window.location.replace(base + '/join/?crew=' + encodeURIComponent(crewMatch[1].toUpperCase()));
         return;
       }
 
-      // Otherwise go to home
-      window.location.replace('/GhostRun/invite/');
+      var inviteMatch = path.match(/\/invite\/([^\/?#]+)/i);
+      if (inviteMatch && inviteMatch[1] !== 'index.html') {
+        window.location.replace(base + '/invite/?add=' + encodeURIComponent(inviteMatch[1]));
+        return;
+      }
+
+      if (search && /add=|friend=|friend_invite=/i.test(search)) {
+        window.location.replace(base + '/invite/' + search + hash);
+        return;
+      }
+
+      if (search && /code=|lobby=/i.test(search)) {
+        window.location.replace(base + '/join/' + search + hash);
+        return;
+      }
+
+      window.location.replace(base + '/');
     })();
   </script>
 </head>
-<body style="background-color: #101014; color: #FFF; font-family: sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh;">
-  <p>Redirecting to GhostRun Tactical Network...</p>
+<body style="background:#101014; color:#F3F1EC; font-family:sans-serif; display:flex; align-items:center; justify-content:center; height:100vh;">
+  <p>Routing to GhostRun Tactical Portal...</p>
 </body>
 </html>

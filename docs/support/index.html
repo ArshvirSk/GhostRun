@@ -3,91 +3,80 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GhostRun — Support & Contact</title>
-  <style>
-    :root {
-      --bg: #101014;
-      --surface: #1B1A22;
-      --primary: #C7F36B;
-      --accent: #B8A3FF;
-      --text: #F1EEE8;
-      --text-muted: #B7B2BF;
-      --border: #393743;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background-color: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.6;
-      padding: 32px 20px;
-    }
-    .container {
-      max-width: 760px;
-      margin: 0 auto;
-    }
-    a.back {
-      color: var(--primary);
-      text-decoration: none;
-      font-size: 14px;
-      font-weight: 700;
-      display: inline-block;
-      margin-bottom: 24px;
-    }
-    h1 {
-      font-size: 36px;
-      font-weight: 900;
-      margin-bottom: 12px;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 24px;
-      margin-top: 20px;
-    }
-    .card h2 {
-      font-size: 20px;
-      color: var(--primary);
-      margin-bottom: 8px;
-    }
-    .card p {
-      color: var(--text-muted);
-      font-size: 15px;
-      margin-bottom: 16px;
-    }
-    .btn {
-      display: inline-block;
-      padding: 12px 24px;
-      background: var(--primary);
-      color: #101014;
-      font-weight: 700;
-      border-radius: 20px;
-      text-decoration: none;
-    }
-  </style>
+  <title>GhostRun — Support &amp; Field Troubleshooting</title>
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <meta name="theme-color" content="#101014">
+  <link rel="stylesheet" href="../assets/site.css">
 </head>
-<body>
-  <div class="container">
-    <a href="../" class="back">← Return to GhostRun Home</a>
-    <h1>Field Intelligence & Support</h1>
-    <p style="color: var(--text-muted); margin-bottom: 24px;">Need assistance with game setup, GPS calibration, or reporting an issue?</p>
-
-    <div class="card">
-      <h2>Contact Operations</h2>
-      <p>Our engineering team monitors tactical reports and bug submissions. Reach us directly via email:</p>
-      <a href="mailto:support@ghostrun.app?subject=GhostRun%20Support%20Request" class="btn">Email support@ghostrun.app</a>
-    </div>
-
-    <div class="card">
-      <h2>In-App Bug & Telemetry Dispatch</h2>
-      <p>For live connection or GPS sensor diagnosis, open the app, head to <strong>Settings → Send Feedback & Bug Report</strong>. This allows you to attach an anonymous device diagnostics bundle with zero GPS coordinates.</p>
-    </div>
-
-    <div class="card">
-      <h2>Account Deletion & Data Privacy</h2>
-      <p>To erase your profile and records, visit <strong>Settings → Purge All My Data</strong> within the application or send an email to <strong>privacy@ghostrun.app</strong>.</p>
-    </div>
+<body class="portal-page">
+  <div class="nav-wrap">
+    <nav class="nav" data-nav-theme="dark">
+      <a href="../" class="nav-brand">
+        <img src="../assets/ghostrun-mark-mint.png" alt="GhostRun mark">
+        <div>GHOST<span>RUN</span></div>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../">Home</a></li>
+        <li><a href="../join/">Join Code</a></li>
+        <li><a href="../privacy/">Privacy</a></li>
+        <li><a href="../safety/">Safety</a></li>
+        <li><a href="../support/" aria-current="page">Support</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a href="https://github.com/ArshvirSk/GhostRun/releases/latest" class="nav-pill nav-pill-primary">Download APK</a>
+      </div>
+    </nav>
   </div>
+
+  <main class="doc-main">
+    <div class="wrap-narrow">
+      <a href="../" style="color:var(--lime); text-decoration:none; font-family:var(--archivo); font-weight:800; font-size:13px; display:inline-block; margin-bottom:18px;">
+        ← Return to GhostRun Home
+      </a>
+
+      <h1 style="font-size:clamp(34px, 4.4vw, 52px); margin-bottom:10px;">Field Support &amp; Diagnostics</h1>
+      <p style="color:var(--muted); margin-bottom:20px;">
+        Need help joining a match, tuning background GPS on Android, or filing a bug report?
+      </p>
+
+      <div class="doc-section">
+        <h2>Contact Engineering</h2>
+        <p style="margin-bottom:16px;">Reach operations directly via email or open an issue on GitHub:</p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <a href="mailto:support@ghostrun.app?subject=GhostRun%20Support%20Request" class="btn btn-lime">Email support@ghostrun.app</a>
+          <a href="https://github.com/ArshvirSk/GhostRun/issues" target="_blank" rel="noopener" class="btn btn-outline">Open GitHub Issue ↗</a>
+        </div>
+      </div>
+
+      <div class="doc-section">
+        <h2>Android Background GPS &amp; Pocket Alerts Checklist</h2>
+        <p>Before locking your phone inside a pocket during a chase: set Location permission to <strong>Allow all the time</strong>, switch Battery optimization for GhostRun to <strong>Unrestricted</strong>, and lower ringtone volume if you want silent Morse haptics only.</p>
+      </div>
+
+      <div class="doc-section">
+        <h2>In-App Bug &amp; Telemetry Dispatch</h2>
+        <p>Open the app and go to <strong>Settings → Send Feedback &amp; Bug Report</strong> to generate an anonymous diagnostics bundle without any raw GPS coordinates.</p>
+      </div>
+
+      <div class="doc-section">
+        <h2>Account Deletion &amp; Data Privacy</h2>
+        <p>Tap <strong>Settings → Purge All My Data</strong> inside the app for immediate cascade erasure, or contact <a href="mailto:privacy@ghostrun.app" style="color:var(--lime);">privacy@ghostrun.app</a>.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>© 2026 GhostRun Operations · v2.9.24.</div>
+      <div class="footer-links">
+        <a href="../">Home</a>
+        <a href="../join/">Join Match</a>
+        <a href="../privacy/">Privacy</a>
+        <a href="../safety/">Safety</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
 </body>
 </html>
