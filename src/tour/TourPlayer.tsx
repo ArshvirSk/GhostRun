@@ -113,6 +113,7 @@ function AnimatedMarkerItem({
         <View
           style={[
             styles.markerBadge,
+            marker.x >= 65 ? { transform: [{ translateX: -68 }] } : undefined,
             {
               backgroundColor: isDark ? 'rgba(16, 16, 20, 0.88)' : 'rgba(255, 255, 255, 0.92)',
               borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.15)',

@@ -470,7 +470,7 @@ export function PlayContent() {
             {
               backgroundColor: isDark ? colors.surfaceElevated : colors.surface,
               borderColor: '#00F0FF',
-              marginBottom: 12,
+              marginBottom: 9,
             },
             pressed && { opacity: 0.88, transform: [{ scale: 0.99 }] },
           ]}
@@ -534,7 +534,7 @@ export function PlayContent() {
             {
               backgroundColor: isDark ? colors.surfaceElevated : colors.surface,
               borderColor: colors.accent,
-              marginBottom: 12,
+              marginBottom: 9,
             },
             pressed && { opacity: 0.88, transform: [{ scale: 0.99 }] },
           ]}
@@ -793,7 +793,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    marginBottom: 24,
+    marginBottom: 14,
   },
   brandContainer: {
     flexDirection: 'row',
@@ -845,28 +845,28 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   heroSection: {
-    marginBottom: 20,
+    marginBottom: 12,
   },
   greetingHi: {
     fontFamily: 'Archivo-Black',
-    fontSize: 56,
+    fontSize: 44,
     fontWeight: '900',
-    lineHeight: 58,
-    letterSpacing: -1.5,
+    lineHeight: 46,
+    letterSpacing: -1.2,
   },
   greetingName: {
     fontFamily: 'Archivo-Black',
-    fontSize: 56,
+    fontSize: 44,
     fontWeight: '900',
-    lineHeight: 60,
-    letterSpacing: -1.5,
-    marginBottom: 14,
+    lineHeight: 48,
+    letterSpacing: -1.2,
+    marginBottom: 8,
   },
   subtitle: {
     fontFamily: 'SegoeUI-Regular',
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '500',
-    lineHeight: 23,
+    lineHeight: 22,
   },
   activeGameCard: {
     borderRadius: 16,
@@ -896,9 +896,9 @@ const styles = StyleSheet.create({
   cipherCard: {
     borderRadius: 16,
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 11,
     borderWidth: 1,
-    marginBottom: 24,
+    marginBottom: 14,
   },
   cipherCardInner: {
     flexDirection: 'row',
@@ -1063,10 +1063,10 @@ const styles = StyleSheet.create({
   },
   seasonBanner: {
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 11,
     borderRadius: 14,
     borderWidth: 1,
-    marginBottom: 16,
+    marginBottom: 10,
   },
   seasonBannerRow: {
     flexDirection: 'row',

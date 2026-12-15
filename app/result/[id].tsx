@@ -1124,8 +1124,13 @@ export default function ResultScreen() {
                     <View style={styles.statStripLabelBox}>
                       <Text style={styles.statStripLabel}>OUTCOME</Text>
                     </View>
-                    <Text style={styles.statStripValue}>
-                      {myPlayer?.status === 'tagged' ? 'CONVERTED' : 'EXTRACTED'}
+                    <Text
+                      style={styles.statStripValue}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.75}
+                    >
+                      {myPlayer?.status === 'tagged' || !isVictory ? 'INFECTED' : 'SURVIVED'}
                     </Text>
                   </View>
                   <View style={styles.statStripDivider} />
@@ -1251,7 +1256,12 @@ export default function ResultScreen() {
                       },
                     ]}
                   >
-                    <Text style={[styles.highlightIconText, { color: outcomeAccent }]}>
+                    <Text
+                      style={[styles.highlightIconText, { color: outcomeAccent }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.7}
+                    >
                       {accolade.code}
                     </Text>
                   </View>
@@ -2366,8 +2376,9 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   highlightIconBox: {
-    width: 38,
-    height: 38,
+    minWidth: 46,
+    height: 40,
+    paddingHorizontal: 6,
     borderRadius: 10,
     borderWidth: 1,
     alignItems: 'center',

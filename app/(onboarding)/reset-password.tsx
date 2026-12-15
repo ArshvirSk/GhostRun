@@ -42,7 +42,8 @@ export default function ResetPasswordScreen() {
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
 
-  const handledUrl = useRef<string | null>(null);
+  // Use undefined sentinel so initial null URL still triggers session verification
+  const handledUrl = useRef<string | null | undefined>(undefined);
 
   // Read initial URL
   useEffect(() => {
