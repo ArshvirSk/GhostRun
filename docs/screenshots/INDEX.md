@@ -11,6 +11,7 @@ Captured live on two physical Android devices (`RZGL30WT2EJ` / `SM_M566B` as `AL
 | Host Wizard | [`02_host_wizard/`](02_host_wizard/) | Steps 1–5 (`01_mode.png` .. `05_review.png`) including Pinpoint drop step | 6 |
 | All 9 Base Modes | [`03_modes/`](03_modes/) | End-to-end dual-phone & solo mode lifecycles (Lobby -> Countdown -> Live HUD / Ticks -> Result -> Replay) | 117 |
 | Modifiers & Roles | [`04_modifiers_and_roles/`](04_modifiers_and_roles/) | All 5 live modifiers + all 3 secret roles (`operator`, `vip`, `double_agent`) | 41 |
+| Website & App Bridge | [`05_website/`](05_website/) | Desktop (`1440x900`) & mobile (`390x844`) captures of Landing Hero, 5-screen gallery, Theme switcher, QR `/join`, `/safety`, `/privacy` | 12 |
 
 ---
 
