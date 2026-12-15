@@ -23,15 +23,15 @@
 
 | Play Hub (Afterimage Dark) | Mode Catalogue |
 | --- | --- |
-| ![Play Hub](docs/screenshots/preview_afterimage_dark.png) | ![Mode catalogue](docs/screenshots/03-modes.png) |
+| ![Play Hub](docs/screenshots/01_app_screens/tabs/play-dark.png) | ![Mode catalogue](docs/screenshots/01_app_screens/tabs/modes-dark.png) |
 
 | Host Wizard (Zone Setup) | Live Tactical HUD |
 | --- | --- |
-| ![Zone setup](screenshots/verify_step4_zone.png) | ![Live HUD](screenshots/verify_gameshell_live.png) |
+| ![Zone setup](docs/screenshots/02_host_wizard/04_area.png) | ![Live HUD](docs/screenshots/03_modes/pinpoint/09_host_live_hud.png) |
 
-![Holographic Operative Medals](screenshots/verify_badges_holo.png)
+![Holographic Operative Medals](docs/screenshots/01_app_screens/social_and_progression/hologram-badge-3d.png)
 
-Captured from the standalone Android build and Afterimage design system previews.
+Captured live on physical Android devices running GhostRun `v2.9.24` (`versionCode=39`). See [docs/screenshots/INDEX.md](docs/screenshots/INDEX.md) for the complete mode-wise E2E visual manifest.
 
 ---
 
