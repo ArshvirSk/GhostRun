@@ -212,6 +212,25 @@ export default function LobbyScreen() {
     }
   };
 
+  const handleToggleRemote = async (targetPlayer: LobbyPlayer) => {
+    if (!gameId || !supabase) return;
+    setBusyAction('remote');
+    setErrorMessage('');
+    const { error } = await (supabase.rpc as any)('set_player_remote', {
+      p_game_id: gameId,
+      p_is_remote: !Boolean(targetPlayer.is_remote),
+      p_player_id: targetPlayer.id,
+    });
+    setBusyAction('');
+    if (error) {
+      setErrorMessage(error.message);
+      triggerHaptic('error');
+    } else {
+      triggerHaptic('tagConfirmed');
+      await loadState();
+    }
+  };
+
   const handleTogglePublicVisibility = async () => {
     if (!state || !gameId) return;
     if (!isOrganiser) {
@@ -398,6 +417,12 @@ export default function LobbyScreen() {
 
   const isSoloMode =
     state?.game.mode_id === 'ghost_duel' || state?.game.mode_id === 'assassin_ring';
+  const hasOperatorRole = Boolean(state?.game.roles?.includes('operator'));
+  const minPlayersRequired = isSoloMode
+    ? state?.game.mode_id === 'assassin_ring'
+      ? 3
+      : 1
+    : (activeModule?.minPlayers ?? 2);
   const isJailbreak = state?.game.mode_id === 'jailbreak';
   const isRelayHeist = state?.game.mode_id === 'relay_heist';
   const isOutbreakMode = state?.game.mode_id === 'outbreak_horde';
@@ -1055,12 +1080,13 @@ export default function LobbyScreen() {
             ]}
           >
             <View style={{ gap: 14 }}>
-              {/* 2+ Players Warning Banner (if active) */}
-              {activePlayers.length < 2 && !isSoloMode && (
+              {/* Minimum Players Warning Banner (respects mode minPlayers, e.g. 1 for Pinpoint) */}
+              {activePlayers.length < minPlayersRequired && minPlayersRequired >= 2 && (
                 <View style={styles.warningPillBanner}>
                   <Ionicons name="warning-outline" size={15} color={colors.warning} />
                   <Text style={[styles.warningPillText, { color: colors.warning }]}>
-                    At least 2 players needed to start. Share room code or QR to invite players.
+                    At least {minPlayersRequired} players needed to start. Share room code or QR to
+                    invite players.
                   </Text>
                 </View>
               )}
@@ -1251,6 +1277,11 @@ export default function LobbyScreen() {
                               onStartKick={setKickingPlayerId}
                               onConfirmKick={() => void confirmKick(p)}
                               onCancelKick={() => setKickingPlayerId(null)}
+                              onToggleRemote={
+                                hasOperatorRole && !isSoloMode && p.team !== 'unassigned'
+                                  ? () => void handleToggleRemote(p)
+                                  : undefined
+                              }
                               onInspectPlayer={handleInspectPlayer}
                             />
                             {p.id === state.my_player_id && (
@@ -1266,6 +1297,23 @@ export default function LobbyScreen() {
                                     Switch to Hunters
                                   </Text>
                                 </Pressable>
+                                {hasOperatorRole && (
+                                  <Pressable
+                                    onPress={() => void handleToggleRemote(p)}
+                                    style={[styles.switchSquadLink, { borderColor: colors.accent }]}
+                                  >
+                                    <Ionicons
+                                      name={p.is_remote ? 'walk-outline' : 'radio-outline'}
+                                      size={12}
+                                      color={colors.accent}
+                                    />
+                                    <Text
+                                      style={[styles.switchSquadLinkText, { color: colors.accent }]}
+                                    >
+                                      {p.is_remote ? 'Go Field' : 'Be Operator'}
+                                    </Text>
+                                  </Pressable>
+                                )}
                                 <Pressable
                                   onPress={() => void setTeam(p, 'unassigned')}
                                   style={styles.benchLink}
@@ -1343,6 +1391,11 @@ export default function LobbyScreen() {
                               onStartKick={setKickingPlayerId}
                               onConfirmKick={() => void confirmKick(p)}
                               onCancelKick={() => setKickingPlayerId(null)}
+                              onToggleRemote={
+                                hasOperatorRole && !isSoloMode && p.team !== 'unassigned'
+                                  ? () => void handleToggleRemote(p)
+                                  : undefined
+                              }
                               onInspectPlayer={handleInspectPlayer}
                             />
                             {p.id === state.my_player_id && (
@@ -1358,6 +1411,23 @@ export default function LobbyScreen() {
                                     Switch to Runners
                                   </Text>
                                 </Pressable>
+                                {hasOperatorRole && (
+                                  <Pressable
+                                    onPress={() => void handleToggleRemote(p)}
+                                    style={[styles.switchSquadLink, { borderColor: colors.accent }]}
+                                  >
+                                    <Ionicons
+                                      name={p.is_remote ? 'walk-outline' : 'radio-outline'}
+                                      size={12}
+                                      color={colors.accent}
+                                    />
+                                    <Text
+                                      style={[styles.switchSquadLinkText, { color: colors.accent }]}
+                                    >
+                                      {p.is_remote ? 'Go Field' : 'Be Operator'}
+                                    </Text>
+                                  </Pressable>
+                                )}
                                 <Pressable
                                   onPress={() => void setTeam(p, 'unassigned')}
                                   style={styles.benchLink}
@@ -2030,7 +2100,11 @@ export default function LobbyScreen() {
             {(() => {
               const unreadyCount = activePlayers.filter((p) => !p.is_ready).length;
               if (everyoneReady) return 'All players ready';
-              if (unreadyCount === 0 && !isSoloMode && activePlayers.length < 2) {
+              if (
+                unreadyCount === 0 &&
+                minPlayersRequired >= 2 &&
+                activePlayers.length < minPlayersRequired
+              ) {
                 return 'Waiting for more players';
               }
               return `${unreadyCount} ${unreadyCount === 1 ? 'player' : 'players'} not ready`;
@@ -2466,6 +2540,7 @@ const styles = StyleSheet.create({
   },
   selfSquadActionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'flex-end',
     gap: 8,
@@ -2821,6 +2896,7 @@ const styles = StyleSheet.create({
   },
   playerActionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'flex-end',
     alignItems: 'center',
     gap: 8,

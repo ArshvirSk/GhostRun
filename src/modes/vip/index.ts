@@ -15,7 +15,7 @@ export const vipRole: ModeModule = {
   ],
   featureFlag: 'feature.role.vip',
   params: [],
-  compatibleWith: ['classic_chase', 'tag_hunt'],
+  compatibleWith: ['classic_chase', 'outbreak_horde'],
   rules: {
     summary:
       'Runners squad designates 1 VIP and 1+ Bodyguards. Hunter tags against Bodyguards trigger a 60s freeze without elimination. Tagging the VIP ends the game for hunters.',

@@ -74,7 +74,7 @@ export const FALLBACK_REGISTRY: ModeRegistry = {
       name: 'Tag Hunt',
       teams: ['runner', 'hunter'],
       min_players: 2,
-      compatible_roles: ['double_agent', 'vip', 'operator'],
+      compatible_roles: ['double_agent', 'operator'],
       compatible_modifiers: ['noise_meter', 'dead_drops', 'hot_cold', 'shrinking_zone', 'ai_gm'],
       parameters: {},
       enabled: true,

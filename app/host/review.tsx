@@ -461,13 +461,12 @@ export default function HostReviewScreen() {
             </Text>
           </View>
         </Card>
+      </ScrollView>
 
-        {/* Error Card */}
-        {errorMessage !== '' && (
-          <Card
-            variant="danger"
-            style={[styles.errorCard, { padding: spacing.md, marginBottom: spacing.lg }]}
-          >
+      {/* Error Card pinned above action dock so server/validation errors are always visible */}
+      {errorMessage !== '' && (
+        <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>
+          <Card variant="danger" style={[styles.errorCard, { padding: spacing.md }]}>
             <View style={styles.errorRow}>
               <Ionicons name="alert-circle-outline" size={20} color={colors.danger} />
               <Text variant="body" style={{ color: colors.danger, flex: 1, fontSize: 13 }}>
@@ -475,8 +474,8 @@ export default function HostReviewScreen() {
               </Text>
             </View>
           </Card>
-        )}
-      </ScrollView>
+        </View>
+      )}
 
       {/* Bottom Sticky Action Dock */}
       <View
