@@ -25,4 +25,4 @@ release/*.apk
 *.apk
 .temp_renders/
 playculturess/
-screenshots_original/
+docs/screenshots/_original/
