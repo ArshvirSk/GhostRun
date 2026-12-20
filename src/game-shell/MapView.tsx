@@ -38,6 +38,7 @@ interface MapViewProps {
   userHeading?: number | null;
   role?: Role;
   zoomLevel?: number;
+  is3dIndoor?: boolean;
 }
 
 export const MapView = memo(function MapView({
@@ -54,6 +55,7 @@ export const MapView = memo(function MapView({
   userHeading = null,
   role = 'runner',
   zoomLevel = 16,
+  is3dIndoor = false,
 }: MapViewProps) {
   const { colors, isDark } = useTheme();
   const cameraRef = useRef<CameraRef>(null);
@@ -140,11 +142,12 @@ export const MapView = memo(function MapView({
       center: nextCenter,
       bearing: nextBearing,
       zoom: zoomLevel,
+      pitch: is3dIndoor ? 46 : 0,
       padding: { top: 120, bottom: 40, left: 0, right: 0 },
       duration: zoomChanged ? 180 : 100,
       easing: 'linear',
     });
-  }, [ownFix, userHeading, zoomLevel, area.longitude, area.latitude]);
+  }, [ownFix, userHeading, zoomLevel, area.longitude, area.latitude, is3dIndoor]);
   // Memoized GeoJSON features
   const areaRing = useMemo(() => {
     return circleRing({ longitude: area.longitude, latitude: area.latitude }, area.radius_m);
@@ -176,9 +179,26 @@ export const MapView = memo(function MapView({
           initialViewState={{
             center: [area.longitude, area.latitude],
             zoom: 15,
+            pitch: is3dIndoor ? 46 : 0,
             padding: { top: 120, bottom: 40, left: 0, right: 0 },
           }}
         />
+
+        {is3dIndoor && (
+          <Layer
+            id="game-indoor-3d-buildings"
+            source="openmaptiles"
+            {...{ 'source-layer': 'building' }}
+            type="fill-extrusion"
+            minzoom={14}
+            paint={{
+              'fill-extrusion-color': isDark ? '#3B3654' : '#94A3B8',
+              'fill-extrusion-opacity': 0.72,
+              'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 14],
+              'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+            }}
+          />
+        )}
 
         {/* Play Boundary */}
         <GeoJSONSource id="play-area" data={areaRing}>

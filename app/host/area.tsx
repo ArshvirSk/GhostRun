@@ -474,6 +474,22 @@ export default function HostAreaScreen() {
           }}
         />
 
+        {mapLayerMode === '3d' && (
+          <Layer
+            id="host-indoor-3d-buildings"
+            source="openmaptiles"
+            {...{ 'source-layer': 'building' }}
+            type="fill-extrusion"
+            minzoom={14}
+            paint={{
+              'fill-extrusion-color': isDark ? '#3B3654' : '#94A3B8',
+              'fill-extrusion-opacity': 0.76,
+              'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 14],
+              'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+            }}
+          />
+        )}
+
         {/* Boundary Area Ring */}
         <GeoJSONSource
           id="play-area"

@@ -14,6 +14,7 @@ import { Chip } from '../src/ui/Chip';
 import { TacticalRadarCanvas } from '../src/game-shell/TacticalRadarCanvas';
 import { triggerHaptic } from '../src/motion/haptics';
 import { playSound } from '../src/lib/audio';
+import { getLeftHandedHudPreference } from '../src/lib/accessibility';
 import {
   attemptDemoTag,
   createDemoRoundState,
@@ -51,6 +52,11 @@ export default function DemoRoundScreen() {
   const [demoState, setDemoState] = useState<DemoRoundState | null>(null);
   const [bannerError, setBannerError] = useState('');
   const [starting, setStarting] = useState(false);
+  const [leftHandedHud, setLeftHandedHud] = useState(false);
+
+  useEffect(() => {
+    void getLeftHandedHudPreference().then(setLeftHandedHud);
+  }, []);
 
   const demoOutcome = demoState?.outcome ?? null;
 
@@ -616,7 +622,7 @@ export default function DemoRoundScreen() {
         ]}
       >
         {/* Indoor D-Pad + Distance readout */}
-        <View style={styles.dpadRow}>
+        <View style={[styles.dpadRow, leftHandedHud && { flexDirection: 'row-reverse' }]}>
           <View
             style={[
               styles.statusPill,
@@ -657,7 +663,7 @@ export default function DemoRoundScreen() {
           </View>
         </View>
 
-        <View style={styles.actionRow}>
+        <View style={[styles.actionRow, leftHandedHud && { flexDirection: 'row-reverse' }]}>
           <Button
             title={`HEAT (${demoState.heatCharges})`}
             variant="secondary"

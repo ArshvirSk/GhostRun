@@ -75,6 +75,8 @@ import {
   updateZonePhysics,
 } from '../modes/outbreak_horde/zoneEngine';
 import { computeBioDecayMultiplier } from '../modes/outbreak_horde/engine';
+import { getLeftHandedHudPreference } from '../lib/accessibility';
+import { formatFloorLabel, normalizeFloorBounds } from '../lib/barometerCore';
 import { OUTBREAK_PRESETS, type DynamicZone } from '../modes/outbreak_horde/types';
 import { computeRallyRemainingS, formatReturnBearing } from '../lib/publicDiscoveryCore';
 import { LobbyInviteModal } from '../components/LobbyInviteModal';
@@ -155,6 +157,12 @@ export function GameShell({ gameId }: GameShellProps) {
   const [sprintMode, setSprintMode] = useState(false);
   const [mapZoom, setMapZoom] = useState(16.0);
   const [startQrVisible, setStartQrVisible] = useState(false);
+  const [leftHandedHud, setLeftHandedHud] = useState(false);
+  const [currentFloor, setCurrentFloor] = useState(0);
+
+  useEffect(() => {
+    void getLeftHandedHudPreference().then(setLeftHandedHud);
+  }, []);
 
   // Location state
   const [sharing, setSharing] = useState<SharingState>('idle');
@@ -1623,6 +1631,7 @@ export function GameShell({ gameId }: GameShellProps) {
           userHeading={userHeading}
           role={myRole}
           zoomLevel={mapZoom}
+          is3dIndoor={Boolean((state.game.mode_params as any)?.indoor_3d?.enabled)}
         />
       )}
 
@@ -1813,11 +1822,68 @@ export function GameShell({ gameId }: GameShellProps) {
         visible={checkinVisible && !sosVisible && !pinpointViewfinderOpen && !pinpointLastResult}
       />
 
+      {/* Indoor 3D Z-Axis Floor Stepper Pill (when indoor_3d.enabled) */}
+      {(() => {
+        const indoorCfg = (state?.game?.mode_params as any)?.indoor_3d;
+        if (!indoorCfg?.enabled || showHeadStartMiniMap || sprintMode) return null;
+        const bounds = normalizeFloorBounds(
+          Number(indoorCfg.min_floor ?? 0),
+          Number(indoorCfg.max_floor ?? 4),
+        );
+        const updateFloor = (delta: number) => {
+          const next = Math.max(bounds.minFloor, Math.min(bounds.maxFloor, currentFloor + delta));
+          if (next === currentFloor) return;
+          triggerHaptic('buttonTap');
+          setCurrentFloor(next);
+          if (supabase) {
+            void supabase.rpc('set_player_floor', { p_game_id: gameId, p_floor_level: next });
+          }
+        };
+        return (
+          <View
+            style={[
+              styles.zoomDock,
+              leftHandedHud ? { right: 14, left: undefined } : { left: 14, right: undefined },
+              {
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.accent,
+              },
+            ]}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Move up one floor"
+              onPress={() => updateFloor(1)}
+              style={styles.zoomBtn}
+            >
+              <Ionicons name="chevron-up" size={18} color={colors.accent} />
+            </Pressable>
+            <View style={{ paddingVertical: 4, alignItems: 'center' }}>
+              <Text
+                variant="mono"
+                style={{ color: colors.accent, fontSize: 11, fontWeight: '800' }}
+              >
+                {formatFloorLabel(currentFloor)}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Move down one floor"
+              onPress={() => updateFloor(-1)}
+              style={styles.zoomBtn}
+            >
+              <Ionicons name="chevron-down" size={18} color={colors.accent} />
+            </Pressable>
+          </View>
+        );
+      })()}
+
       {/* Map Zoom Controls (+/- is the only map interaction) */}
       {!isBlackoutMode && !showHeadStartMiniMap && !sprintMode && (
         <View
           style={[
             styles.zoomDock,
+            leftHandedHud ? { left: 14, right: undefined } : undefined,
             {
               backgroundColor: colors.surfaceElevated,
               borderColor: colors.borderDark,
@@ -1858,6 +1924,7 @@ export function GameShell({ gameId }: GameShellProps) {
           onPress={() => setSosVisible(true)}
           style={[
             styles.sosFab,
+            leftHandedHud ? { right: 16, left: undefined } : undefined,
             {
               bottom: Math.max(insets.bottom, 16) + 12,
               backgroundColor: colors.surfaceElevated,
@@ -1887,6 +1954,7 @@ export function GameShell({ gameId }: GameShellProps) {
             }}
             style={[
               styles.radioFab,
+              leftHandedHud ? { left: 16, right: undefined } : undefined,
               {
                 bottom: Math.max(insets.bottom, 16) + 12,
                 backgroundColor: colors.surfaceElevated,
@@ -1934,6 +2002,7 @@ export function GameShell({ gameId }: GameShellProps) {
             }}
             style={[
               styles.startCodeFab,
+              leftHandedHud ? { left: 74, right: undefined } : undefined,
               {
                 bottom: Math.max(insets.bottom, 16) + 12,
                 backgroundColor: colors.surfaceElevated,
