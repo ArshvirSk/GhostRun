@@ -25,6 +25,20 @@ const EPHEMERAL_EVENT_TYPES = new Set([
   'player_ready',
 ]);
 
+// Pre-match lobby telemetry events never belong in the active in-game HUD banner
+const SUPPRESSED_LOBBY_EVENTS = new Set([
+  'ready_changed',
+  'team_changed',
+  'player_ready',
+  'player_unready',
+  'player_joined',
+  'player_left',
+  'route_sharing_changed',
+  'share_choice_updated',
+  'tracking_health',
+  'lobby_created',
+]);
+
 function getEventIcon(type: string): {
   icon: string;
   library: 'ionic' | 'material';
@@ -120,6 +134,7 @@ export const EventFeed = memo(function EventFeed({
   const filtered: GameEvent[] = [];
   const seenKeys = new Set<string>();
   for (const ev of events) {
+    if (SUPPRESSED_LOBBY_EVENTS.has(ev.type)) continue;
     const normalizedType =
       ev.type === 'game_started' || ev.type === 'game_live' ? 'match_lifecycle' : ev.type;
     const text = formatEventText(ev);

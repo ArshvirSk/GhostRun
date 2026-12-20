@@ -429,16 +429,20 @@ export default function LobbyScreen() {
   const isZombieLottery =
     isOutbreakMode && Boolean((state?.game.mode_params as any)?.outbreak_horde?.zombie_lottery);
 
+  const isSoloPinpoint = state?.game.mode_id === 'pinpoint' && activePlayers.length === 1;
+
   const hasBothTeams = isSoloMode
     ? activePlayers.length >= (state?.game.mode_id === 'assassin_ring' ? 3 : 1)
-    : isZombieLottery
-      ? activePlayers.length >= 2
-      : activePlayers.some((p) => p.team === 'runner') &&
-        activePlayers.some((p) => p.team === 'hunter');
+    : isSoloPinpoint
+      ? activePlayers.some((p) => p.team !== 'unassigned')
+      : isZombieLottery
+        ? activePlayers.length >= 2
+        : activePlayers.some((p) => p.team === 'runner') &&
+          activePlayers.some((p) => p.team === 'hunter');
 
   const everyoneReady =
     activePlayers.length >=
-      (state?.game.mode_id === 'ghost_duel'
+      (state?.game.mode_id === 'ghost_duel' || state?.game.mode_id === 'pinpoint'
         ? 1
         : state?.game.mode_id === 'assassin_ring'
           ? 3
