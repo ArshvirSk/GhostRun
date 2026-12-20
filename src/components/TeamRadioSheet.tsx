@@ -12,6 +12,15 @@ import {
   Animated,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as FileSystem from 'expo-file-system/legacy';
+import {
+  createAudioPlayer,
+  RecordingPresets,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  useAudioRecorder,
+  type AudioPlayer,
+} from 'expo-audio';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../ui/Text';
 import { Card } from '../ui/Card';
@@ -26,6 +35,12 @@ import {
   filterBlockedMessages,
   TeamMessage,
   MAX_RADIO_MESSAGE_LENGTH,
+  MAX_VOICE_CLIP_SECONDS,
+  DEFAULT_VOICE_WAVEFORM,
+  normalizeVoiceWaveform,
+  validateVoicePayload,
+  formatVoiceDuration,
+  getNowMs,
 } from '../lib/teamRadio';
 
 interface TeamRadioSheetProps {
@@ -58,9 +73,31 @@ export function TeamRadioSheet({
   const [reportModalVisible, setReportModalVisible] = useState(false);
   const [reportReason, setReportReason] = useState('harassment');
   const [reportDetails, setReportDetails] = useState('');
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingSec, setRecordingSec] = useState(0);
+  const [playingMsgId, setPlayingMsgId] = useState<string | null>(null);
 
   const sendHistoryRef = useRef<number[]>([]);
   const scrollViewRef = useRef<any>(null);
+  const recordStartedAtRef = useRef<number>(0);
+  const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const activePlayerRef = useRef<AudioPlayer | null>(null);
+
+  const audioRecorder = useAudioRecorder(RecordingPresets.LOW_QUALITY);
+
+  useEffect(() => {
+    return () => {
+      if (recordTimerRef.current) clearInterval(recordTimerRef.current);
+      if (activePlayerRef.current) {
+        try {
+          activePlayerRef.current.pause();
+          activePlayerRef.current.remove();
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, []);
 
   // Load blocked users
   useEffect(() => {
@@ -166,6 +203,171 @@ export function TeamRadioSheet({
       setStatusError(e.message || 'Failed to dispatch radio transmission');
     } finally {
       setSending(false);
+    }
+  }
+
+  async function handleStartPtt() {
+    if (sending || isRecording) return;
+    setStatusError('');
+
+    const rateCheck = checkRadioRateLimit(sendHistoryRef.current);
+    if (!rateCheck.allowed) {
+      triggerHaptic('error');
+      setStatusError(`Cooldown active: wait ${Math.ceil(rateCheck.waitMs / 1000)}s`);
+      return;
+    }
+
+    try {
+      const perm = await requestRecordingPermissionsAsync();
+      if (!perm.granted) {
+        setStatusError('Microphone permission required for Push-to-Talk voice notes.');
+        triggerHaptic('error');
+        return;
+      }
+
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await audioRecorder.prepareToRecordAsync();
+      audioRecorder.record();
+
+      recordStartedAtRef.current = getNowMs();
+      setRecordingSec(1);
+      setIsRecording(true);
+      triggerHaptic('buttonTap');
+
+      if (recordTimerRef.current) clearInterval(recordTimerRef.current);
+      recordTimerRef.current = setInterval(() => {
+        const elapsed = Math.max(1, Math.round((getNowMs() - recordStartedAtRef.current) / 1000));
+        setRecordingSec(elapsed);
+        if (elapsed >= MAX_VOICE_CLIP_SECONDS) {
+          void handleStopAndSendPtt();
+        }
+      }, 250);
+    } catch (err: any) {
+      setIsRecording(false);
+      setStatusError(err?.message || 'Microphone unavailable on this build.');
+      triggerHaptic('error');
+    }
+  }
+
+  async function handleStopAndSendPtt() {
+    if (!isRecording) return;
+    setIsRecording(false);
+    if (recordTimerRef.current) {
+      clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+
+    const durationSec = (getNowMs() - recordStartedAtRef.current) / 1000;
+    try {
+      await audioRecorder.stop();
+      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+    } catch {
+      return;
+    }
+
+    const uri = audioRecorder.uri;
+    if (!uri || !supabase || !myUserId) return;
+    if (durationSec < 0.4) {
+      setStatusError('Hold Push-to-Talk for at least 0.5s.');
+      return;
+    }
+
+    setSending(true);
+    try {
+      const info = await FileSystem.getInfoAsync(uri);
+      if (!info.exists) {
+        setStatusError('Recorded voice clip missing.');
+        return;
+      }
+
+      const ext = uri.split('.').pop()?.toLowerCase() || 'm4a';
+      const contentType = ext === '3gp' ? 'audio/3gpp' : 'audio/mp4';
+      const storagePath = `${myUserId}/${gameId}/${getNowMs()}.${ext}`;
+      const base64 = await FileSystem.readAsStringAsync(uri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+
+      const { error: uploadErr } = await supabase.storage
+        .from('radio-voice')
+        .upload(storagePath, bytes, { contentType, upsert: false });
+
+      if (uploadErr) {
+        setStatusError(uploadErr.message);
+        triggerHaptic('error');
+        return;
+      }
+
+      const { data: pub } = supabase.storage.from('radio-voice').getPublicUrl(storagePath);
+      const check = validateVoicePayload(pub.publicUrl, durationSec);
+      if (!check.ok) {
+        setStatusError(check.error || 'Voice note invalid.');
+        return;
+      }
+
+      const waveform = normalizeVoiceWaveform(
+        Array.from(
+          { length: 10 },
+          (_, idx) => 0.35 + ((idx * 19 + Math.round(durationSec * 7)) % 6) * 0.11,
+        ),
+      );
+
+      const { data, error: rpcErr } = await supabase.rpc('send_team_message', {
+        p_game_id: gameId,
+        p_kind: 'voice',
+        p_body: `Voice note (${check.durationS}s)`,
+        p_audio_url: pub.publicUrl,
+        p_audio_duration_s: check.durationS,
+        p_waveform: waveform,
+      });
+
+      if (rpcErr) {
+        setStatusError(rpcErr.message);
+        triggerHaptic('error');
+      } else {
+        sendHistoryRef.current.push(getNowMs());
+        triggerHaptic('tagConfirmed');
+        if (data) {
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === data.id)) return prev;
+            return [...prev, data as TeamMessage];
+          });
+        }
+      }
+    } catch (e: any) {
+      setStatusError(e?.message || 'Failed to upload voice clip.');
+      triggerHaptic('error');
+    } finally {
+      setSending(false);
+      setRecordingSec(0);
+    }
+  }
+
+  function handleTogglePlayVoice(msg: TeamMessage) {
+    if (!msg.audio_url) return;
+    triggerHaptic('buttonTap');
+    if (playingMsgId === msg.id && activePlayerRef.current) {
+      activePlayerRef.current.pause();
+      setPlayingMsgId(null);
+      return;
+    }
+    try {
+      if (activePlayerRef.current) {
+        activePlayerRef.current.pause();
+        activePlayerRef.current.remove();
+      }
+      const player = createAudioPlayer({ uri: msg.audio_url });
+      activePlayerRef.current = player;
+      setPlayingMsgId(msg.id);
+      player.play();
+      setTimeout(
+        () => {
+          setPlayingMsgId((curr) => (curr === msg.id ? null : curr));
+        },
+        ((msg.audio_duration_s || 4) + 0.5) * 1000,
+      );
+    } catch {
+      setPlayingMsgId(null);
     }
   }
 
@@ -280,6 +482,9 @@ export function TeamRadioSheet({
                 visibleMessages.map((msg) => {
                   const isMe = msg.sender_user_id === myUserId;
                   const isChip = msg.kind === 'chip';
+                  const isVoice = msg.kind === 'voice';
+                  const wave = normalizeVoiceWaveform(msg.waveform || DEFAULT_VOICE_WAVEFORM);
+                  const isPlayingThis = playingMsgId === msg.id;
 
                   return (
                     <Pressable
@@ -291,12 +496,8 @@ export function TeamRadioSheet({
                         styles.msgBubble,
                         isMe ? styles.myMsgBubble : styles.theirMsgBubble,
                         {
-                          backgroundColor: isChip
-                            ? colors.surfaceElevated
-                            : isMe
-                              ? colors.surfaceElevated
-                              : colors.surfaceElevated,
-                          borderColor: isChip ? teamColor : colors.borderDark,
+                          backgroundColor: colors.surfaceElevated,
+                          borderColor: isChip || isVoice ? teamColor : colors.borderDark,
                         },
                       ]}
                     >
@@ -308,15 +509,54 @@ export function TeamRadioSheet({
                           {msg.sender_name}
                         </Text>
                       )}
-                      <Text
-                        variant="body"
-                        style={{
-                          color: colors.text,
-                          fontWeight: isChip ? '700' : '400',
-                        }}
-                      >
-                        {msg.body}
-                      </Text>
+                      {isVoice ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Play voice message"
+                          onPress={() => handleTogglePlayVoice(msg)}
+                          style={styles.voiceRow}
+                        >
+                          <View
+                            style={[
+                              styles.voicePlayBtn,
+                              { backgroundColor: `${teamColor}25`, borderColor: teamColor },
+                            ]}
+                          >
+                            <Ionicons
+                              name={isPlayingThis ? 'pause' : 'play'}
+                              size={14}
+                              color={teamColor}
+                            />
+                          </View>
+                          <View style={styles.voiceBars}>
+                            {wave.map((bar, idx) => (
+                              <View
+                                key={idx}
+                                style={[
+                                  styles.voiceBar,
+                                  {
+                                    height: Math.round(6 + bar * 18),
+                                    backgroundColor: isPlayingThis ? teamColor : colors.textMuted,
+                                  },
+                                ]}
+                              />
+                            ))}
+                          </View>
+                          <Text variant="mono" style={{ color: colors.textMuted, fontSize: 11 }}>
+                            {formatVoiceDuration(msg.audio_duration_s)}
+                          </Text>
+                        </Pressable>
+                      ) : (
+                        <Text
+                          variant="body"
+                          style={{
+                            color: colors.text,
+                            fontWeight: isChip ? '700' : '400',
+                          }}
+                        >
+                          {msg.body}
+                        </Text>
+                      )}
                     </Pressable>
                   );
                 })
@@ -367,14 +607,42 @@ export function TeamRadioSheet({
               </Text>
             )}
 
-            {/* Text Input Row */}
+            {/* Text + Push-to-Talk Input Row */}
             <View style={[styles.inputRow, { borderColor: colors.borderDark }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Hold to record Push-to-Talk voice clip"
+                disabled={sending}
+                onPressIn={() => void handleStartPtt()}
+                onPressOut={() => void handleStopAndSendPtt()}
+                style={[
+                  styles.pttBtn,
+                  {
+                    backgroundColor: isRecording ? colors.danger : colors.surfaceElevated,
+                    borderColor: isRecording ? colors.danger : teamColor,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={isRecording ? 'mic' : 'mic-outline'}
+                  size={18}
+                  color={isRecording ? '#FFFFFF' : teamColor}
+                />
+                {isRecording && (
+                  <Text
+                    variant="mono"
+                    style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}
+                  >
+                    {recordingSec}s
+                  </Text>
+                )}
+              </Pressable>
               <TextInput
                 style={[
                   styles.input,
                   { color: colors.text, backgroundColor: colors.surfaceElevated },
                 ]}
-                placeholder="Type transmission…"
+                placeholder={isRecording ? 'Recording Push-to-Talk…' : 'Type transmission…'}
                 placeholderTextColor={colors.textMuted}
                 value={inputText}
                 onChangeText={setInputText}
@@ -603,6 +871,43 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 12,
     fontSize: 14,
+  },
+  pttBtn: {
+    height: 40,
+    minWidth: 42,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  voiceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minWidth: 180,
+    paddingVertical: 2,
+  },
+  voicePlayBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  voiceBars: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    height: 24,
+  },
+  voiceBar: {
+    flex: 1,
+    borderRadius: 2,
   },
   modOverlay: {
     flex: 1,

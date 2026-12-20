@@ -8,6 +8,10 @@
 export const MAX_RADIO_MESSAGE_LENGTH = 200;
 export const RADIO_MIN_INTERVAL_MS = 1000; // 1 msg/sec
 export const RADIO_MAX_PER_MINUTE = 20;
+export const MAX_VOICE_CLIP_SECONDS = 8;
+export const DEFAULT_VOICE_WAVEFORM: readonly number[] = [
+  0.25, 0.55, 0.85, 0.45, 0.9, 0.65, 0.35, 0.75, 0.5, 0.3,
+];
 
 export interface RadioQuickChip {
   id: string;
@@ -31,9 +35,58 @@ export interface TeamMessage {
   sender_player_id: string;
   sender_user_id: string;
   sender_name: string;
-  kind: 'text' | 'chip' | 'system';
+  kind: 'text' | 'chip' | 'system' | 'voice';
   body: string;
+  audio_url?: string | null;
+  audio_duration_s?: number | null;
+  waveform?: number[] | null;
   created_at: string;
+}
+
+/** Normalizes an amplitude waveform array to 10 clamped bars between 0.15 and 1.0. */
+export function normalizeVoiceWaveform(samples: unknown): number[] {
+  if (!Array.isArray(samples) || samples.length === 0) {
+    return [...DEFAULT_VOICE_WAVEFORM];
+  }
+  const normalized = samples.slice(0, 12).map((v) => {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return 0.35;
+    return Math.max(0.15, Math.min(1, Number(n.toFixed(2))));
+  });
+  while (normalized.length < 10) {
+    normalized.push(DEFAULT_VOICE_WAVEFORM[normalized.length % DEFAULT_VOICE_WAVEFORM.length]);
+  }
+  return normalized.slice(0, 10);
+}
+
+/** Validates push-to-talk audio payload before dispatching RPC. */
+export function validateVoicePayload(
+  audioUrl: string,
+  durationS: number,
+): {
+  ok: boolean;
+  durationS: number;
+  error?: string;
+} {
+  if (!audioUrl || !/^https:\/\/.+/.test(audioUrl.trim())) {
+    return { ok: false, durationS: 0, error: 'Voice note upload URL must be HTTPS.' };
+  }
+  const clamped = Math.max(1, Math.min(MAX_VOICE_CLIP_SECONDS, Math.round(durationS)));
+  if (!Number.isFinite(durationS) || durationS < 0.4) {
+    return { ok: false, durationS: 0, error: 'Hold push-to-talk a little longer to send.' };
+  }
+  return { ok: true, durationS: clamped };
+}
+
+/** Formats duration in M:SS for voice note bubbles. */
+export function formatVoiceDuration(seconds?: number | null): string {
+  const s = Math.max(1, Math.min(MAX_VOICE_CLIP_SECONDS, Math.round(seconds || 1)));
+  return `0:0${s}`;
+}
+
+/** Returns current epoch timestamp in ms. */
+export function getNowMs(): number {
+  return Date.now();
 }
 
 // Basic profane words filter list for field comms
