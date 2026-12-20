@@ -11,3 +11,6 @@ major_version = 17
 # email (and its low hourly limit) can block a new player. Set by the owner
 # on 2026-11-01.
 enable_confirmations = false
+
+[functions.public-telemetry]
+verify_jwt = false

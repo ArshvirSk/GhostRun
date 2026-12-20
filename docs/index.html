@@ -23,11 +23,11 @@
 
       <ul class="nav-links">
         <li><a href="#connect">App Connect</a></li>
-        <li><a href="#how">How It Works</a></li>
         <li><a href="#modes">9 Modes</a></li>
+        <li><a href="./leaderboards/">Leaderboards</a></li>
+        <li><a href="./make/">Poster Maker</a></li>
+        <li><a href="./hq/">HQ Events</a></li>
         <li><a href="./privacy/">Privacy</a></li>
-        <li><a href="./safety/">Safety</a></li>
-        <li><a href="./support/">Support</a></li>
       </ul>
 
       <div class="nav-actions">
@@ -48,6 +48,9 @@
     <a href="#connect">App Connect &amp; QR</a>
     <a href="#how">How It Works</a>
     <a href="#modes">9 Game Modes</a>
+    <a href="./leaderboards/">Seasonal Leaderboards</a>
+    <a href="./make/">Poster Maker Studio</a>
+    <a href="./hq/">HQ &amp; Delayed TV View</a>
     <a href="./join/">Join by 4-Char Code</a>
     <a href="./invite/">Operative Beacon Invite</a>
     <a href="./privacy/">Privacy Guarantees</a>
@@ -148,36 +151,71 @@
     </div>
   </section>
 
-  <!-- 2. ARCHITECTURAL NUMBERS BAR (DAYLIGHT CONTRAST) -->
+  <!-- 2. ARCHITECTURAL NUMBERS + LIVE TELEMETRY STRIP -->
   <section class="band band-white" data-theme="light">
     <div class="wrap">
       <div class="section-head reveal">
         <div>
-          <div class="eyebrow" style="color: var(--lime-deep);">BUILT FOR REAL STREETS</div>
-          <h2>Fair mechanics. Zero guesswork.</h2>
+          <div class="eyebrow" style="color: var(--lime-deep);">LIVE GRID TELEMETRY · REAL STREETS</div>
+          <h2>Fair mechanics. Verified live.</h2>
         </div>
         <p class="lede" style="color: var(--day-muted); max-width: 440px;">
-          Anti-cheat RLS enforcement, server-side clocks, and offline QR fallbacks work automatically behind the scenes.
+          Anti-cheat RLS enforcement, server-side clocks, and offline QR fallbacks work automatically behind the scenes. <a href="./leaderboards/" style="color:var(--day-ink); font-weight:800; text-decoration:underline;">View Standings →</a>
         </p>
       </div>
 
       <div class="stat-grid reveal">
         <div class="stat-cell">
-          <div class="stat-num">9<span>+5</span></div>
-          <div class="stat-desc">9 distinct game modes plus 5 tactical modifiers like Shrinking Zone &amp; AI Game Master.</div>
+          <div class="stat-num" id="stat-operatives">9<span>+5</span></div>
+          <div class="stat-desc" id="stat-operatives-desc">9 distinct game modes plus 5 tactical modifiers like Shrinking Zone &amp; AI Game Master.</div>
         </div>
         <div class="stat-cell">
-          <div class="stat-num">150<span>m</span></div>
-          <div class="stat-desc">Origin &amp; destination route trimming on every recap so your home stays private.</div>
+          <div class="stat-num" id="stat-rounds">150<span>m</span></div>
+          <div class="stat-desc" id="stat-rounds-desc">Origin &amp; destination route trimming on every recap so your home stays private.</div>
         </div>
         <div class="stat-cell">
-          <div class="stat-num">&le;20<span>m</span></div>
-          <div class="stat-desc">Server-verified proximity tag radius with 8s anti-spam cooldowns &amp; telemetry.</div>
+          <div class="stat-num" id="stat-distance">&le;20<span>m</span></div>
+          <div class="stat-desc" id="stat-distance-desc">Server-verified proximity tag radius with 8s anti-spam cooldowns &amp; telemetry.</div>
         </div>
         <div class="stat-cell">
           <div class="stat-num">0<span>ads</span></div>
           <div class="stat-desc">Zero trackers, zero data brokers, zero in-app subscriptions. Host &amp; play freely.</div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2B. INTERACTIVE 9:16 FIELD REELS SHOWCASE -->
+  <section id="watch" class="band band-dark" data-theme="dark">
+    <div class="wrap watch-grid">
+      <div class="reveal">
+        <div class="eyebrow" style="color:var(--lime);">REAL-TIME ENGINE REELS</div>
+        <h2 style="margin:10px 0 14px;">Built for night sprints &amp; city blocks.</h2>
+        <p class="lede" style="max-width:460px;">
+          Tap any tactical reel to preview real HUD mechanics in motion—from delayed radar ping sweeps to Pinpoint photo matching and Outbreak bio-timers.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:22px;">
+          <a href="./leaderboards/" class="btn btn-lime">Seasonal Echo Grid</a>
+          <a href="./hq/" class="btn btn-outline">Host Multi-Squad Event</a>
+        </div>
+      </div>
+
+      <div class="reels-row reveal">
+        <button type="button" class="reel-card active" data-reel="0">
+          <img src="./assets/screens/hud-ping-dark.png" alt="Blackout Radar Ping Sweep Reel">
+          <div class="reel-hud-badge">OUTBREAK · PING SWEEP</div>
+          <div class="reel-caption">Sonar echo decays over 90s while Antidote zones drift</div>
+        </button>
+        <button type="button" class="reel-card" data-reel="1">
+          <img src="./assets/screens/area-map-dark.png" alt="Tactical Sector & Extraction Placement">
+          <div class="reel-hud-badge">PINPOINT · ALIGN</div>
+          <div class="reel-caption">Match camera angle &amp; distance to score 5,000 pts</div>
+        </button>
+        <button type="button" class="reel-card" data-reel="2">
+          <img src="./assets/screens/lobby-dark.png" alt="Squad Ready Check & Role Reveal">
+          <div class="reel-hud-badge">SQUAD · READY CHECK</div>
+          <div class="reel-caption">Battery + GPS health verified before countdown</div>
+        </button>
       </div>
     </div>
   </section>
@@ -617,6 +655,9 @@
     <div class="wrap footer-inner">
       <div>© 2026 GhostRun Operations · Open-source real-world tactical pursuit (v2.9.25).</div>
       <div class="footer-links">
+        <a href="./leaderboards/">Leaderboards</a>
+        <a href="./make/">Poster Maker</a>
+        <a href="./hq/">HQ Events</a>
         <a href="./join/">Join Match</a>
         <a href="./invite/">Invite Portal</a>
         <a href="./safety/">Safety</a>
@@ -628,6 +669,7 @@
   </footer>
 
   <script src="./assets/qr-bundle.js"></script>
+  <script src="./assets/telemetry.js"></script>
   <script src="./assets/site.js"></script>
 </body>
 </html>

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GhostRun — Seasonal Echo Leaderboards</title>
+  <meta name="description" content="Explore GhostRun's 6-hour privacy-delayed seasonal Echo rankings, per-mode breakdown, and anti-cheat rules.">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <meta name="theme-color" content="#101014">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .board-hero {
+      padding: 132px 0 56px;
+      background: radial-gradient(circle at 20% 20%, rgba(184, 163, 255, 0.14), transparent 52%),
+                  linear-gradient(180deg, #181b4f 0%, #101014 100%);
+    }
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(70px, 1fr));
+      gap: 10px;
+      max-width: 440px;
+      margin-top: 18px;
+    }
+    .cd-cell {
+      background: rgba(16, 16, 20, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+    .cd-num {
+      font-family: var(--archivo);
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--lime);
+      line-height: 1;
+    }
+    .cd-lbl {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 4px;
+      letter-spacing: 0.1em;
+    }
+    .board-table-wrap {
+      background: #141318;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      margin-top: 20px;
+    }
+    .board-row {
+      display: grid;
+      grid-template-columns: 70px 1fr 130px 110px 90px;
+      align-items: center;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 10px;
+    }
+    .board-row.head {
+      background: #1b1a23;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .tier-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(184, 163, 255, 0.14);
+      color: var(--violet);
+      border: 1px solid rgba(184, 163, 255, 0.35);
+    }
+    .rank-chip {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-weight: 800;
+      background: var(--surface-2);
+    }
+    .rank-1 { background: #f2c14e; color: #101014; }
+    .rank-2 { background: #c9ced6; color: #101014; }
+    .rank-3 { background: #d99560; color: #101014; }
+    .board-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 18px;
+    }
+    @media (max-width: 720px) {
+      .board-row {
+        grid-template-columns: 52px 1fr 90px;
+      }
+      .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="nav-wrap">
+    <nav class="nav" data-nav-theme="dark" aria-label="Main navigation">
+      <a href="../" class="nav-brand">
+        <img src="../assets/ghostrun-mark-mint.png" alt="GhostRun mark">
+        <div>GHOST<span>RUN</span></div>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../">Home</a></li>
+        <li><a href="./" style="color:var(--lime);">Leaderboards</a></li>
+        <li><a href="../make/">Poster Maker</a></li>
+        <li><a href="../hq/">HQ Events</a></li>
+        <li><a href="../join/">Join Code</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a href="https://github.com/ArshvirSk/GhostRun/releases/latest" class="nav-pill nav-pill-primary">Download APK</a>
+      </div>
+    </nav>
+  </div>
+
+  <section class="board-hero" data-theme="dark">
+    <div class="wrap">
+      <div class="eyebrow" style="color: var(--lime);">
+        <span class="eyebrow-dot"></span>
+        <span id="season-pill">MONTHLY SEASON · ECHO GRID</span>
+      </div>
+      <h1 style="margin-top: 10px; font-size: clamp(36px, 5vw, 64px);">Seasonal Echo Standings.</h1>
+      <p class="lede" style="max-width: 580px; margin-top: 12px;">
+        Only opt-in rounds older than <strong>6 hours</strong> qualify—so live street positions, neighborhoods, and meetup timings stay strictly invisible.
+      </p>
+
+      <div class="countdown-grid" aria-label="Season reset countdown">
+        <div class="cd-cell"><div class="cd-num" id="cd-days">--</div><div class="cd-lbl">DAYS</div></div>
+        <div class="cd-cell"><div class="cd-num" id="cd-hours">--</div><div class="cd-lbl">HOURS</div></div>
+        <div class="cd-cell"><div class="cd-num" id="cd-mins">--</div><div class="cd-lbl">MINS</div></div>
+        <div class="cd-cell"><div class="cd-num" id="cd-secs">--</div><div class="cd-lbl">SECS</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band-dark" data-theme="dark">
+    <div class="wrap">
+      <div class="board-controls">
+        <div class="filter-row" id="mode-filter-row">
+          <button type="button" class="filter-pill active" data-lb-mode="all">All Modes</button>
+          <button type="button" class="filter-pill" data-lb-mode="classic_chase">Classic Chase</button>
+          <button type="button" class="filter-pill" data-lb-mode="tag_hunt">Tag Hunt</button>
+          <button type="button" class="filter-pill" data-lb-mode="jailbreak">Jailbreak</button>
+          <button type="button" class="filter-pill" data-lb-mode="outbreak_horde">Outbreak</button>
+          <button type="button" class="filter-pill" data-lb-mode="pinpoint">Pinpoint</button>
+        </div>
+
+        <input
+          id="lb-search"
+          class="code-input"
+          type="search"
+          placeholder="Filter @handle or tier..."
+          style="font-size:13px; padding:10px 14px; min-width:220px;"
+          aria-label="Filter leaderboard by handle or tier"
+        >
+      </div>
+
+      <div class="board-table-wrap">
+        <div class="board-row head">
+          <div>Rank</div>
+          <div>Operative</div>
+          <div>Season Echo</div>
+          <div class="hide-sm">Tier</div>
+          <div class="hide-sm">Rounds</div>
+        </div>
+        <div id="lb-rows">
+          <div class="board-row">
+            <div class="rank-chip">..</div>
+            <div>Loading delayed season grid...</div>
+            <div style="font-family:var(--mono); color:var(--lime);">--</div>
+            <div class="hide-sm">--</div>
+            <div class="hide-sm">--</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bento-grid" style="margin-top: 32px;">
+        <div class="bento-card bento-ink" style="min-height:auto;">
+          <div>
+            <div class="eyebrow" style="color:var(--lime); margin-bottom:8px;">ECHO FORMULA (TOP 12 ROUNDS)</div>
+            <h3>Outcome · Ghost · Pressure</h3>
+            <p>Each valid round scores <code>40% Outcome</code> + <code>40% Stealth / Sweep Efficiency</code> + <code>20% Proximity Pressure</code>. Your top 12 rounds count each month.</p>
+          </div>
+        </div>
+        <div class="bento-card bento-ink" style="min-height:auto;">
+          <div>
+            <div class="eyebrow" style="color:var(--coral); margin-bottom:8px;">ANTI-CHEAT & PRIVACY GATES</div>
+            <h3>On Foot. Mock-Free. 6h Delay.</h3>
+            <p>Mock GPS flags, >8 m/s vehicle speeds, or idle spawns are excluded automatically. Turn off C5 Name Consent inside mobile Settings anytime.</p>
+          </div>
+        </div>
+        <div class="bento-card bento-ink" style="min-height:auto;">
+          <div>
+            <div class="eyebrow" style="color:var(--violet); margin-bottom:8px;">OPT IN ON MOBILE</div>
+            <h3>Join the Monthly Grid</h3>
+            <p>Open GhostRun → You → Settings → Privacy, toggle <strong>Season Echo Sharing</strong> &amp; <strong>Public Handle</strong>, and play any ranked mode.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>© 2026 GhostRun Operations · 6-Hour Privacy-Delayed Boards</div>
+      <div class="footer-links">
+        <a href="../">Home</a>
+        <a href="../make/">Poster Maker</a>
+        <a href="../hq/">HQ Events</a>
+        <a href="../join/">Join Code</a>
+        <a href="../privacy/">Privacy</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+  <script src="../assets/telemetry.js"></script>
+  <script>
+    (function () {
+      var rowsEl = document.getElementById('lb-rows');
+      var searchEl = document.getElementById('lb-search');
+      var filterBtns = document.querySelectorAll('[data-lb-mode]');
+      var seasonPill = document.getElementById('season-pill');
+      var allEntries = [];
+      var activeMode = 'all';
+
+      function updateCountdown() {
+        var now = new Date();
+        var nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1, 0, 0, 0));
+        var diff = Math.max(0, Math.floor((nextMonth.getTime() - now.getTime()) / 1000));
+        var d = Math.floor(diff / 86400);
+        var h = Math.floor((diff % 86400) / 3600);
+        var m = Math.floor((diff % 3600) / 60);
+        var s = diff % 60;
+        document.getElementById('cd-days').textContent = String(d).padStart(2, '0');
+        document.getElementById('cd-hours').textContent = String(h).padStart(2, '0');
+        document.getElementById('cd-mins').textContent = String(m).padStart(2, '0');
+        document.getElementById('cd-secs').textContent = String(s).padStart(2, '0');
+      }
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+
+      function renderRows() {
+        var q = String((searchEl && searchEl.value) || '').trim().toLowerCase();
+        var list = allEntries.filter(function (row) {
+          if (!q) return true;
+          return (
+            String(row.operative || '').toLowerCase().indexOf(q) !== -1 ||
+            String(row.tier || '').toLowerCase().indexOf(q) !== -1
+          );
+        });
+
+        if (!list.length) {
+          rowsEl.innerHTML =
+            '<div class="board-row"><div class="rank-chip">--</div><div>No public opt-in rounds recorded yet for this filter (strict 6h delay active).</div><div style="font-family:var(--mono); color:var(--muted);">0</div><div class="hide-sm">--</div><div class="hide-sm">--</div></div>';
+          return;
+        }
+
+        rowsEl.innerHTML = list
+          .map(function (r) {
+            var rankClass = r.rank === 1 ? 'rank-1' : r.rank === 2 ? 'rank-2' : r.rank === 3 ? 'rank-3' : '';
+            return (
+              '<div class="board-row">' +
+              '<div><span class="rank-chip ' + rankClass + '">' + r.rank + '</span></div>' +
+              '<div style="font-weight:700;">' + r.operative + '</div>' +
+              '<div style="font-family:var(--mono); font-weight:800; color:var(--lime);">' + Number(r.season_echo || 0).toLocaleString() + '</div>' +
+              '<div class="hide-sm"><span class="tier-badge">' + r.tier + '</span></div>' +
+              '<div class="hide-sm" style="font-family:var(--mono); color:var(--muted);">' + r.rounds_counted + '</div>' +
+              '</div>'
+            );
+          })
+          .join('');
+      }
+
+      function loadBoard() {
+        if (!window.GhostRunTelemetry) return;
+        window.GhostRunTelemetry.getLeaderboards(null, activeMode)
+          .then(function (data) {
+            if (seasonPill && data.season) {
+              seasonPill.textContent = 'SEASON ' + data.season + ' · ECHO GRID';
+            }
+            allEntries = Array.isArray(data.entries) ? data.entries : [];
+            renderRows();
+          })
+          .catch(function () {
+            allEntries = [];
+            renderRows();
+          });
+      }
+
+      filterBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          filterBtns.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          activeMode = btn.getAttribute('data-lb-mode') || 'all';
+          loadBoard();
+        });
+      });
+
+      if (searchEl) searchEl.addEventListener('input', renderRows);
+      loadBoard();
+    })();
+  </script>
+</body>
+</html>

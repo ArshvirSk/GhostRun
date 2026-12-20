@@ -357,6 +357,56 @@
       navDownload.href = APK_URL;
       navDownload.textContent = 'Download APK';
     }
+
+    // 7. Live Web Telemetry Stats Rollup (if public-telemetry is live)
+    if (window.GhostRunTelemetry) {
+      var statOps = document.getElementById('stat-operatives');
+      var statOpsDesc = document.getElementById('stat-operatives-desc');
+      var statRounds = document.getElementById('stat-rounds');
+      var statRoundsDesc = document.getElementById('stat-rounds-desc');
+      var statDist = document.getElementById('stat-distance');
+      var statDistDesc = document.getElementById('stat-distance-desc');
+      if (statOps && statRounds && statDist) {
+        window.GhostRunTelemetry.getStats()
+          .then(function (data) {
+            if (!data || typeof data.total_rounds !== 'number') return;
+            if (data.total_operatives > 0) {
+              window.GhostRunTelemetry.animateValue(statOps, data.total_operatives, '+');
+              if (statOpsDesc) {
+                statOpsDesc.textContent = 'Registered operatives deployed across 9 distinct stealth and pursuit modes.';
+              }
+            }
+            if (data.total_rounds > 0) {
+              window.GhostRunTelemetry.animateValue(statRounds, data.total_rounds, '');
+              if (statRoundsDesc) {
+                statRoundsDesc.textContent = 'Live matches executed with anti-cheat RLS, 150m route trim, and offline fallbacks.';
+              }
+            }
+            if (data.estimated_distance_km > 0) {
+              window.GhostRunTelemetry.animateValue(statDist, Math.round(data.estimated_distance_km), 'km');
+              if (statDistDesc) {
+                statDistDesc.textContent = 'Foot distance tracked across real parks, campuses, and neighborhood streets.';
+              }
+            }
+          })
+          .catch(function () {
+            // Static metrics remain as fallback
+          });
+      }
+    }
+
+    // 8. Interactive 9:16 Reels Selector
+    var reelCards = document.querySelectorAll('.reel-card[data-reel]');
+    if (reelCards.length) {
+      reelCards.forEach(function (card) {
+        card.addEventListener('click', function () {
+          reelCards.forEach(function (c) {
+            c.classList.remove('active');
+          });
+          card.classList.add('active');
+        });
+      });
+    }
   }
 
   document.addEventListener('DOMContentLoaded', function () {
