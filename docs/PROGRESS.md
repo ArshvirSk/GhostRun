@@ -98,6 +98,7 @@
 | 2026-11-16 | RELEASE-v2.9.1 | Release v2.9.1 (versionCode 16) Tactical Map Assets & Polish (GPU-accelerated animated pointers, 3-phase match timeline formula, area & duration compatibility validator, 0m center radar badge) | verified | approved |
 | 2026-11-16 | RELEASE-v2.9.2 | Release v2.9.2 (versionCode 17) Two-Color Radiant Proximity Blooms (PlayCulture-style discrete Red/Blue radial gradient auras in both Extreme Radar and Centered Street Map) | verified | approved |
 | 2026-11-16 | RELEASE-v2.9.3 | Release v2.9.3 (versionCode 18) Dynamic Tactical Radar & Reticle Badges (PlayCulture-style dynamic sonar arc waves, vertical targeting reticle cards with distance readout & status gauges, purple operative center with forward sonar arcs) | verified | approved |
+| 2026-12-21 | TRACK-1-3 | Tracks 1 & 3 Competitive Parity + Superiority Sprint (NF-01 Playable Bot Demo Round, Per-Mode Example Screen & Guides, Push-to-Talk Voice Radio, Inline Host Schedule & Ergonomics, 3D Barometer Core, Web Telemetry & /leaderboards, /make Poster Studio, /hq & Delayed /tv Spectator, 5-Locale i18n wiring; Tracks 2 & 4 logged in docs/COMPETITIVE_ROADMAP.md) | verified | approved |
 
 
 
