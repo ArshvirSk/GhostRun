@@ -183,8 +183,30 @@
               <input id="pm-code" class="studio-input" value="K7P2" maxlength="4" style="font-family:var(--mono); text-transform:uppercase;">
             </div>
             <div>
+              <label class="studio-label" for="pm-backdrop">Radar Backdrop Pattern</label>
+              <select id="pm-backdrop" class="studio-select">
+                <option value="grid-sonar">Tactical Grid + Sonar</option>
+                <option value="topo-rings">Concentric Zone Rings</option>
+                <option value="crosshair">Target Crosshair Lock</option>
+                <option value="minimal">Obsidian Minimal</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-grid-2">
+            <div>
               <label class="studio-label" for="pm-photo">Custom Spot Photo Overlay</label>
               <input id="pm-photo" type="file" accept="image/*" class="studio-input" style="padding:7px;">
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div>
+                <label class="studio-label" for="pm-photo-opacity">Photo Tint (<span id="pm-opacity-val">30</span>%)</label>
+                <input id="pm-photo-opacity" type="range" min="0" max="80" value="30" style="width:100%;">
+              </div>
+              <div>
+                <label class="studio-label" for="pm-photo-zoom">Zoom (<span id="pm-zoom-val">1.0</span>x)</label>
+                <input id="pm-photo-zoom" type="range" min="100" max="220" value="100" style="width:100%;">
+              </div>
             </div>
           </div>
 
@@ -226,6 +248,9 @@
         when: document.getElementById('pm-when'),
         spot: document.getElementById('pm-spot'),
         code: document.getElementById('pm-code'),
+        backdrop: document.getElementById('pm-backdrop'),
+        photoOpacity: document.getElementById('pm-photo-opacity'),
+        photoZoom: document.getElementById('pm-photo-zoom'),
         caption: document.getElementById('pm-caption'),
       };
 
@@ -268,35 +293,53 @@
         ctx.fillRect(0, 0, w, h);
 
         if (bgImg) {
-          var scale = Math.max(w / bgImg.width, h / bgImg.height);
+          var zoomMul = Math.max(1, Number(inputs.photoZoom ? inputs.photoZoom.value : 100) / 100);
+          var alphaVal = Math.max(0, Math.min(0.85, Number(inputs.photoOpacity ? inputs.photoOpacity.value : 30) / 100));
+          var scale = Math.max(w / bgImg.width, h / bgImg.height) * zoomMul;
           var dw = bgImg.width * scale;
           var dh = bgImg.height * scale;
           ctx.save();
-          ctx.globalAlpha = 0.28;
+          ctx.globalAlpha = alphaVal;
           ctx.drawImage(bgImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
           ctx.restore();
         }
+        var opLbl = document.getElementById('pm-opacity-val');
+        var zmLbl = document.getElementById('pm-zoom-val');
+        if (opLbl && inputs.photoOpacity) opLbl.textContent = inputs.photoOpacity.value;
+        if (zmLbl && inputs.photoZoom) zmLbl.textContent = (Number(inputs.photoZoom.value) / 100).toFixed(1);
 
-        // 2. Radar Grid & Concentric Rings
-        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-        ctx.lineWidth = 2;
-        for (var gx = 80; gx < w; gx += 108) {
-          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        // 2. Radar Grid & Selected Backdrop Pattern
+        var styleMode = inputs.backdrop ? inputs.backdrop.value : 'grid-sonar';
+        if (styleMode !== 'minimal') {
+          ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+          ctx.lineWidth = 2;
+          if (styleMode === 'grid-sonar' || styleMode === 'crosshair') {
+            for (var gx = 80; gx < w; gx += 108) {
+              ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+            }
+            for (var gy = 80; gy < h; gy += 108) {
+              ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+            }
+          }
+          var cx = w * 0.72;
+          var cy = h * 0.42;
+          if (styleMode === 'crosshair') {
+            ctx.strokeStyle = accent;
+            ctx.globalAlpha = 0.28;
+            ctx.beginPath(); ctx.moveTo(cx - 500, cy); ctx.lineTo(cx + 500, cy); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx, cy - 500); ctx.lineTo(cx, cy + 500); ctx.stroke();
+          }
+          var radiiList = styleMode === 'topo-rings' ? [120, 240, 360, 480, 620] : [180, 320, 480];
+          radiiList.forEach(function (r) {
+            ctx.strokeStyle = accent;
+            ctx.globalAlpha = 0.22;
+            ctx.lineWidth = 3;
+            ctx.setLineDash(styleMode === 'topo-rings' ? [4, 0] : [12, 10]);
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+          });
+          ctx.setLineDash([]);
+          ctx.globalAlpha = 1;
         }
-        for (var gy = 80; gy < h; gy += 108) {
-          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
-        }
-        var cx = w * 0.72;
-        var cy = h * 0.42;
-        [180, 320, 480].forEach(function (r) {
-          ctx.strokeStyle = accent;
-          ctx.globalAlpha = 0.22;
-          ctx.lineWidth = 3;
-          ctx.setLineDash([12, 10]);
-          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
-        });
-        ctx.setLineDash([]);
-        ctx.globalAlpha = 1;
 
         // 3. Top Header Badge
         ctx.fillStyle = accent;

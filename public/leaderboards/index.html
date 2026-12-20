@@ -158,14 +158,24 @@
           <button type="button" class="filter-pill" data-lb-mode="pinpoint">Pinpoint</button>
         </div>
 
-        <input
-          id="lb-search"
-          class="code-input"
-          type="search"
-          placeholder="Filter @handle or tier..."
-          style="font-size:13px; padding:10px 14px; min-width:220px;"
-          aria-label="Filter leaderboard by handle or tier"
-        >
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <select
+            id="lb-country"
+            class="code-input"
+            aria-label="Filter by region"
+            style="font-size:13px; padding:10px 12px;"
+          >
+            <option value="ALL">All Regions</option>
+          </select>
+          <input
+            id="lb-search"
+            class="code-input"
+            type="search"
+            placeholder="Filter @handle or tier..."
+            style="font-size:13px; padding:10px 14px; min-width:200px;"
+            aria-label="Filter leaderboard by handle or tier"
+          >
+        </div>
       </div>
 
       <div class="board-table-wrap">
@@ -232,10 +242,34 @@
     (function () {
       var rowsEl = document.getElementById('lb-rows');
       var searchEl = document.getElementById('lb-search');
+      var countryEl = document.getElementById('lb-country');
       var filterBtns = document.querySelectorAll('[data-lb-mode]');
       var seasonPill = document.getElementById('season-pill');
       var allEntries = [];
       var activeMode = 'all';
+
+      function toFlag(code) {
+        if (!code || !/^[A-Z]{2}$/.test(code)) return '';
+        return String.fromCodePoint(
+          127397 + code.charCodeAt(0),
+          127397 + code.charCodeAt(1)
+        ) + ' ' + code;
+      }
+
+      function populateCountries(entries) {
+        if (!countryEl) return;
+        var prev = countryEl.value || 'ALL';
+        var codes = {};
+        entries.forEach(function (r) {
+          if (r.country_code) codes[r.country_code] = true;
+        });
+        var sorted = Object.keys(codes).sort();
+        countryEl.innerHTML = '<option value="ALL">All Regions</option>' +
+          sorted.map(function (c) {
+            return '<option value="' + c + '">' + toFlag(c) + '</option>';
+          }).join('');
+        if (codes[prev]) countryEl.value = prev;
+      }
 
       function updateCountdown() {
         var now = new Date();
@@ -255,11 +289,14 @@
 
       function renderRows() {
         var q = String((searchEl && searchEl.value) || '').trim().toLowerCase();
+        var cFilter = countryEl ? countryEl.value : 'ALL';
         var list = allEntries.filter(function (row) {
+          if (cFilter !== 'ALL' && row.country_code !== cFilter) return false;
           if (!q) return true;
           return (
             String(row.operative || '').toLowerCase().indexOf(q) !== -1 ||
-            String(row.tier || '').toLowerCase().indexOf(q) !== -1
+            String(row.tier || '').toLowerCase().indexOf(q) !== -1 ||
+            String(row.country_code || '').toLowerCase().indexOf(q) !== -1
           );
         });
 
@@ -272,10 +309,11 @@
         rowsEl.innerHTML = list
           .map(function (r) {
             var rankClass = r.rank === 1 ? 'rank-1' : r.rank === 2 ? 'rank-2' : r.rank === 3 ? 'rank-3' : '';
+            var flagChip = r.country_code ? ' <span style="font-family:var(--mono); font-size:11px; color:var(--muted);">' + toFlag(r.country_code) + '</span>' : '';
             return (
               '<div class="board-row">' +
               '<div><span class="rank-chip ' + rankClass + '">' + r.rank + '</span></div>' +
-              '<div style="font-weight:700;">' + r.operative + '</div>' +
+              '<div style="font-weight:700;">' + r.operative + flagChip + '</div>' +
               '<div style="font-family:var(--mono); font-weight:800; color:var(--lime);">' + Number(r.season_echo || 0).toLocaleString() + '</div>' +
               '<div class="hide-sm"><span class="tier-badge">' + r.tier + '</span></div>' +
               '<div class="hide-sm" style="font-family:var(--mono); color:var(--muted);">' + r.rounds_counted + '</div>' +
@@ -293,6 +331,7 @@
               seasonPill.textContent = 'SEASON ' + data.season + ' · ECHO GRID';
             }
             allEntries = Array.isArray(data.entries) ? data.entries : [];
+            populateCountries(allEntries);
             renderRows();
           })
           .catch(function () {
@@ -311,6 +350,7 @@
       });
 
       if (searchEl) searchEl.addEventListener('input', renderRows);
+      if (countryEl) countryEl.addEventListener('change', renderRows);
       loadBoard();
     })();
   </script>
