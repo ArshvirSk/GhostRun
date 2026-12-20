@@ -37,17 +37,36 @@ export interface HostState {
   toggleModifier: (modId: string) => void;
   toggleRole: (roleId: string) => void;
 
-  // Step 4: Area & Placements
+  // Step 4: Area, 3D Indoor Floor Bounds & Placements
   center: [number, number]; // [lng, lat]
   centerMode: 'my_location' | 'custom';
   radius: number;
   placements: Record<string, [number, number]>; // kind -> [lng, lat]
   isPublic: boolean;
+  launchSchedule: {
+    mode: 'now' | 'later';
+    scheduledAtIso: string | null;
+    label: string;
+  };
+  indoor3d: {
+    enabled: boolean;
+    minFloor: number;
+    maxFloor: number;
+    floorHeightM: number;
+  };
   setCenter: (center: [number, number], mode?: 'my_location' | 'custom') => void;
   setRadius: (radius: number) => void;
   setPlacement: (kind: string, coords: [number, number]) => void;
   clearPlacement: (kind: string) => void;
   setIsPublic: (isPublic: boolean) => void;
+  setLaunchSchedule: (schedule: {
+    mode: 'now' | 'later';
+    scheduledAtIso: string | null;
+    label: string;
+  }) => void;
+  setIndoor3d: (
+    patch: Partial<{ enabled: boolean; minFloor: number; maxFloor: number; floorHeightM: number }>,
+  ) => void;
 
   // Build Payload
   buildCreateGamePayload: () => {
@@ -141,6 +160,8 @@ export const useHostStore = create<HostState>((set, get) => ({
   radius: 600,
   placements: {},
   isPublic: false,
+  launchSchedule: { mode: 'now', scheduledAtIso: null, label: 'Start Immediately' },
+  indoor3d: { enabled: false, minFloor: 0, maxFloor: 3, floorHeightM: 3.3 },
 
   setMode: (modeId: string) => {
     const mod = getModeModule(modeId);
@@ -297,6 +318,13 @@ export const useHostStore = create<HostState>((set, get) => ({
     set({ isPublic });
   },
 
+  setLaunchSchedule: (launchSchedule) => set({ launchSchedule }),
+
+  setIndoor3d: (patch) =>
+    set((state) => ({
+      indoor3d: { ...state.indoor3d, ...patch },
+    })),
+
   buildCreateGamePayload: () => {
     const state = get();
     const isGhostDuel = state.mode === 'ghost_duel';
@@ -367,6 +395,19 @@ export const useHostStore = create<HostState>((set, get) => ({
       modeParamsCombined.end_rally_s = state.rules.endRallyS;
     }
 
+    if (state.indoor3d.enabled) {
+      modeParamsCombined.indoor_3d = {
+        enabled: true,
+        min_floor: state.indoor3d.minFloor,
+        max_floor: state.indoor3d.maxFloor,
+        floor_height_m: state.indoor3d.floorHeightM,
+      };
+    }
+
+    if (state.launchSchedule.mode === 'later' && state.launchSchedule.scheduledAtIso) {
+      modeParamsCombined.scheduled_at = state.launchSchedule.scheduledAtIso;
+    }
+
     return {
       mode: state.mode,
       lat: state.center[1],
@@ -400,6 +441,8 @@ export const useHostStore = create<HostState>((set, get) => ({
       radius: 600,
       placements: {},
       isPublic: false,
+      launchSchedule: { mode: 'now', scheduledAtIso: null, label: 'Start Immediately' },
+      indoor3d: { enabled: false, minFloor: 0, maxFloor: 3, floorHeightM: 3.3 },
     });
   },
 }));

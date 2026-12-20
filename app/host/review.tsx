@@ -14,6 +14,8 @@ import { getModeModule } from '../../src/modes/registry';
 import { useHostStore } from '../../src/stores/hostStore';
 import { triggerHaptic } from '../../src/motion/haptics';
 import { supabase } from '../../src/lib/supabase';
+import { createScheduledGameOnServer } from '../../src/lib/scheduledGames';
+import { formatFloorLabel } from '../../src/lib/barometerCore';
 
 export default function HostReviewScreen() {
   const { colors, spacing } = useTheme();
@@ -29,6 +31,8 @@ export default function HostReviewScreen() {
   const center = useHostStore((s) => s.center);
   const placements = useHostStore((s) => s.placements);
   const modeParams = useHostStore((s) => s.modeParams);
+  const launchSchedule = useHostStore((s) => s.launchSchedule);
+  const indoor3d = useHostStore((s) => s.indoor3d);
   const isPublic = useHostStore((s) => s.isPublic);
   const setIsPublic = useHostStore((s) => s.setIsPublic);
   const buildCreateGamePayload = useHostStore((s) => s.buildCreateGamePayload);
@@ -64,6 +68,21 @@ export default function HostReviewScreen() {
         triggerHaptic('error');
         setBusy(false);
         return;
+      }
+
+      if (launchSchedule.mode === 'later' && launchSchedule.scheduledAtIso) {
+        try {
+          await createScheduledGameOnServer({
+            title: `${modeModule?.name || 'GhostRun'} · ${created.code || ''}`.trim(),
+            modeId,
+            scheduledAt: new Date(launchSchedule.scheduledAtIso),
+            areaName: indoor3d.enabled
+              ? `Indoor 3D (${formatFloorLabel(indoor3d.minFloor)}–${formatFloorLabel(indoor3d.maxFloor)})`
+              : `${radius}m Arena`,
+          });
+        } catch {
+          // Non-blocking calendar sync
+        }
       }
 
       // If mode placed a target or jail, call the placement RPCs

@@ -108,7 +108,9 @@ export default function HostAreaScreen() {
   const [locating, setLocating] = useState(false);
   const [placementError, setPlacementError] = useState('');
   const [placementMode, setPlacementMode] = useState<'zone' | 'target' | 'jail'>('zone');
-  const [mapLayerMode, setMapLayerMode] = useState<'vector' | 'satellite'>('vector');
+  const [mapLayerMode, setMapLayerMode] = useState<'vector' | 'satellite' | '3d'>('vector');
+  const indoor3d = useHostStore((s) => s.indoor3d);
+  const setIndoor3d = useHostStore((s) => s.setIndoor3d);
   const [savedArenas, setSavedArenas] = useState<SavedArena[]>([]);
   const [saveArenaModalOpen, setSaveArenaModalOpen] = useState(false);
   const [arenaNameInput, setArenaNameInput] = useState('');
@@ -467,6 +469,7 @@ export default function HostAreaScreen() {
           initialViewState={{
             center,
             zoom: getZoomForRadius(radius),
+            pitch: mapLayerMode === '3d' ? 48 : 0,
             padding: AREA_MAP_PADDING,
           }}
         />
@@ -625,37 +628,124 @@ export default function HostAreaScreen() {
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Toggle satellite map layer"
+              accessibilityLabel="Cycle map layer between street, satellite, and 3D multi-floor"
               onPress={() => {
                 triggerHaptic('buttonTap');
-                setMapLayerMode((m) => (m === 'vector' ? 'satellite' : 'vector'));
+                setMapLayerMode((m) => {
+                  const next = m === 'vector' ? 'satellite' : m === 'satellite' ? '3d' : 'vector';
+                  setIndoor3d({ enabled: next === '3d' });
+                  if (cameraRef.current) {
+                    cameraRef.current.easeTo({
+                      center,
+                      pitch: next === '3d' ? 48 : 0,
+                      duration: 320,
+                    });
+                  }
+                  return next;
+                });
               }}
               style={[
                 styles.mapModeToggle,
                 {
                   backgroundColor:
-                    mapLayerMode === 'satellite' ? `${colors.accent}25` : colors.surfaceElevated,
-                  borderColor: mapLayerMode === 'satellite' ? colors.accent : colors.borderDark,
+                    mapLayerMode !== 'vector' ? `${colors.accent}25` : colors.surfaceElevated,
+                  borderColor: mapLayerMode !== 'vector' ? colors.accent : colors.borderDark,
                 },
               ]}
             >
               <Ionicons
-                name={mapLayerMode === 'satellite' ? 'earth' : 'layers-outline'}
+                name={
+                  mapLayerMode === 'satellite'
+                    ? 'earth'
+                    : mapLayerMode === '3d'
+                      ? 'cube-outline'
+                      : 'layers-outline'
+                }
                 size={14}
-                color={mapLayerMode === 'satellite' ? colors.accent : colors.textMuted}
+                color={mapLayerMode !== 'vector' ? colors.accent : colors.textMuted}
               />
               <Text
                 variant="caption"
                 style={{
                   fontSize: 10,
                   fontWeight: '800',
-                  color: mapLayerMode === 'satellite' ? colors.accent : colors.textMuted,
+                  color: mapLayerMode !== 'vector' ? colors.accent : colors.textMuted,
                 }}
               >
-                {mapLayerMode === 'satellite' ? 'SAT' : 'MAP'}
+                {mapLayerMode === 'satellite' ? 'SAT' : mapLayerMode === '3d' ? '3D' : 'MAP'}
               </Text>
             </Pressable>
           </View>
+
+          {mapLayerMode === '3d' && (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginTop: 8,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 10,
+                backgroundColor: `${colors.accent}18`,
+                borderWidth: 1,
+                borderColor: colors.accent,
+              }}
+            >
+              <Text
+                variant="caption"
+                style={{ color: colors.text, fontWeight: '700', fontSize: 11 }}
+              >
+                INDOOR 3D FLOORS:{' '}
+                {indoor3d.minFloor < 0
+                  ? `B${Math.abs(indoor3d.minFloor)}`
+                  : indoor3d.minFloor === 0
+                    ? 'G'
+                    : `${indoor3d.minFloor}F`}{' '}
+                → {indoor3d.maxFloor}F
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setIndoor3d({ minFloor: indoor3d.minFloor === -1 ? 0 : -1 })}
+                  style={{
+                    paddingHorizontal: 8,
+                    paddingVertical: 3,
+                    borderRadius: 6,
+                    backgroundColor: colors.surfaceElevated,
+                  }}
+                >
+                  <Text
+                    variant="caption"
+                    style={{ color: colors.accent, fontSize: 10, fontWeight: '800' }}
+                  >
+                    {indoor3d.minFloor === -1 ? 'B1 ON' : '+B1'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() =>
+                    setIndoor3d({
+                      maxFloor: indoor3d.maxFloor >= 6 ? 2 : indoor3d.maxFloor + 1,
+                    })
+                  }
+                  style={{
+                    paddingHorizontal: 8,
+                    paddingVertical: 3,
+                    borderRadius: 6,
+                    backgroundColor: colors.surfaceElevated,
+                  }}
+                >
+                  <Text
+                    variant="caption"
+                    style={{ color: colors.accent, fontSize: 10, fontWeight: '800' }}
+                  >
+                    TOP +1F
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
 
           {/* Mode Selector (When mode has secondary targets like classic chase or jailbreak) */}
           {(needsTarget || needsJail) && (

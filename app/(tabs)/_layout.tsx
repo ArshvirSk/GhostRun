@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { triggerHaptic } from '../../src/motion/haptics';
+import { getCompactMenuPreference } from '../../src/lib/accessibility';
 
 import { PlayContent } from './play';
 import { ModesContent } from './modes';
@@ -123,6 +124,11 @@ export default function TabsLayout() {
   });
   const activeTabIndexRef = useRef(activeTabIndex);
   const isDraggingRef = useRef(false);
+  const [compactMenu, setCompactMenu] = useState(false);
+
+  useEffect(() => {
+    void getCompactMenuPreference().then(setCompactMenu);
+  }, [pathname]);
 
   const pagerRef = useRef<React.ElementRef<typeof ScrollView>>(null);
   const scrollX = useAnimatedValue(activeTabIndex * (screenWidth || 1));
@@ -295,6 +301,9 @@ export default function TabsLayout() {
         style={[
           styles.navbarContainer,
           {
+            height: compactMenu ? 52 : 66,
+            left: compactMenu ? 44 : 24,
+            right: compactMenu ? 44 : 24,
             backgroundColor: isDark ? colors.surfaceElevated : '#FFFFFF',
             borderColor: isDark ? colors.border : 'rgba(0, 0, 0, 0.12)',
             bottom: Math.max(insets.bottom, 16) + 10,

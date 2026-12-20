@@ -50,6 +50,10 @@ import {
   setColorblindPreference,
   getHudScalePreference,
   setHudScalePreference,
+  getCompactMenuPreference,
+  setCompactMenuPreference,
+  getLeftHandedHudPreference,
+  setLeftHandedHudPreference,
   type ColorblindMode,
   type HudScale,
 } from '../src/lib/accessibility';
@@ -77,6 +81,8 @@ export default function SettingsScreen() {
   const [minimapCorner, setMinimapCorner] = useState<MiniMapCorner>('top-right');
   const [colorblindMode, setColorblindMode] = useState<ColorblindMode>('none');
   const [hudScale, setHudScale] = useState<HudScale>('standard');
+  const [compactMenu, setCompactMenu] = useState(false);
+  const [leftHandedHud, setLeftHandedHud] = useState(false);
 
   // Audio & Telemetry
   const [audioEnabled, setAudioEnabled] = useState(true);
@@ -142,6 +148,8 @@ export default function SettingsScreen() {
           storedMinimapCorner,
           storedColorblind,
           storedHudScale,
+          storedCompact,
+          storedLeftHanded,
         ] = await Promise.all([
           AsyncStorage.getItem('@ghostrun:map_style'),
           AsyncStorage.getItem('@ghostrun:audio_enabled'),
@@ -158,10 +166,14 @@ export default function SettingsScreen() {
           AsyncStorage.getItem(STORAGE_KEY_MINIMAP_CORNER),
           getColorblindPreference(),
           getHudScalePreference(),
+          getCompactMenuPreference(),
+          getLeftHandedHudPreference(),
         ]);
 
         setColorblindMode(storedColorblind);
         setHudScale(storedHudScale);
+        setCompactMenu(Boolean(storedCompact));
+        setLeftHandedHud(Boolean(storedLeftHanded));
 
         if (storedMap === 'standard' || storedMap === 'night') {
           setMapStyle(storedMap);
@@ -295,6 +307,18 @@ export default function SettingsScreen() {
     triggerHaptic('buttonTap');
     setHudScale(scale);
     await setHudScalePreference(scale);
+  };
+
+  const toggleCompactMenu = async (val: boolean) => {
+    triggerHaptic('buttonTap');
+    setCompactMenu(val);
+    await setCompactMenuPreference(val);
+  };
+
+  const toggleLeftHandedHud = async (val: boolean) => {
+    triggerHaptic('buttonTap');
+    setLeftHandedHud(val);
+    await setLeftHandedHudPreference(val);
   };
 
   const toggleAudio = async (val: boolean) => {
@@ -1133,6 +1157,50 @@ export default function SettingsScreen() {
                       </Pressable>
                     );
                   })}
+                </View>
+              </View>
+
+              <View
+                style={{
+                  marginTop: spacing.md,
+                  paddingTop: spacing.md,
+                  borderTopWidth: 1,
+                  borderTopColor: colors.borderDark,
+                  gap: 12,
+                }}
+              >
+                <View style={styles.settingRow}>
+                  <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                    <Text variant="title" style={{ color: colors.text, fontSize: 15 }}>
+                      Compact Navigation Bar
+                    </Text>
+                    <Text variant="caption" style={{ color: colors.textMuted, fontSize: 12 }}>
+                      Slimmer floating bottom dock for maximum map visibility
+                    </Text>
+                  </View>
+                  <Switch
+                    value={compactMenu}
+                    onValueChange={toggleCompactMenu}
+                    trackColor={{ false: colors.borderDark, true: colors.primary }}
+                    thumbColor={colors.textLight}
+                  />
+                </View>
+
+                <View style={styles.settingRow}>
+                  <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                    <Text variant="title" style={{ color: colors.text, fontSize: 15 }}>
+                      Left-Handed HUD Controls
+                    </Text>
+                    <Text variant="caption" style={{ color: colors.textMuted, fontSize: 12 }}>
+                      Mirrors thumb action bars for comfortable left-hand sprints
+                    </Text>
+                  </View>
+                  <Switch
+                    value={leftHandedHud}
+                    onValueChange={toggleLeftHandedHud}
+                    trackColor={{ false: colors.borderDark, true: colors.primary }}
+                    thumbColor={colors.textLight}
+                  />
                 </View>
               </View>
             </Card>

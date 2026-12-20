@@ -21,9 +21,11 @@ export default function HostRulesScreen() {
   const preset = useHostStore((s) => s.preset);
   const rules = useHostStore((s) => s.rules);
   const modeParams = useHostStore((s) => s.modeParams);
+  const launchSchedule = useHostStore((s) => s.launchSchedule);
   const applyPreset = useHostStore((s) => s.applyPreset);
   const setRule = useHostStore((s) => s.setRule);
   const setModeParam = useHostStore((s) => s.setModeParam);
+  const setLaunchSchedule = useHostStore((s) => s.setLaunchSchedule);
 
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const modeModule = getModeModule(modeId);
@@ -623,6 +625,124 @@ export default function HostRulesScreen() {
             </View>
           </Card>
         )}
+
+        {/* Inline Match Schedule Selector (Now vs Scheduled Future Kickoff) */}
+        <Card variant="default" style={{ padding: spacing.md, marginTop: spacing.md }}>
+          <Text variant="label" style={{ color: colors.textMuted, marginBottom: 4 }}>
+            LAUNCH TIMING
+          </Text>
+          <Text variant="caption" style={{ color: colors.textMuted, marginBottom: spacing.sm }}>
+            Start immediately with a live code or reserve a scheduled calendar kickoff.
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 8, marginBottom: spacing.sm }}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                triggerHaptic('buttonTap');
+                setLaunchSchedule({
+                  mode: 'now',
+                  scheduledAtIso: null,
+                  label: 'Start Immediately',
+                });
+              }}
+              style={[
+                styles.presetGridCard,
+                {
+                  borderColor: launchSchedule.mode === 'now' ? colors.primary : colors.borderDark,
+                  backgroundColor:
+                    launchSchedule.mode === 'now' ? `${colors.primary}18` : colors.surfaceElevated,
+                },
+              ]}
+            >
+              <Text
+                variant="label"
+                style={{ color: launchSchedule.mode === 'now' ? colors.primary : colors.text }}
+              >
+                START NOW
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                triggerHaptic('buttonTap');
+                const dt = new Date(Date.now() + 2 * 3600 * 1000);
+                setLaunchSchedule({
+                  mode: 'later',
+                  scheduledAtIso: dt.toISOString(),
+                  label: 'In 2 Hours',
+                });
+              }}
+              style={[
+                styles.presetGridCard,
+                {
+                  borderColor: launchSchedule.mode === 'later' ? colors.accent : colors.borderDark,
+                  backgroundColor:
+                    launchSchedule.mode === 'later' ? `${colors.accent}18` : colors.surfaceElevated,
+                },
+              ]}
+            >
+              <Text
+                variant="label"
+                style={{ color: launchSchedule.mode === 'later' ? colors.accent : colors.text }}
+              >
+                SCHEDULE LATER
+              </Text>
+            </Pressable>
+          </View>
+
+          {launchSchedule.mode === 'later' && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {[
+                { label: 'In 2 Hours', offsetH: 2 },
+                { label: 'Tonight 20:00', fixedHour: 20 },
+                { label: 'Tomorrow 15:00', days: 1, fixedHour: 15 },
+                { label: 'Saturday 14:00', dayOfWeek: 6, fixedHour: 14 },
+              ].map((slot) => {
+                const selected = launchSchedule.label === slot.label;
+                return (
+                  <Pressable
+                    key={slot.label}
+                    accessibilityRole="button"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      const d = new Date();
+                      if (slot.offsetH) {
+                        d.setTime(d.getTime() + slot.offsetH * 3600 * 1000);
+                      } else if (slot.dayOfWeek !== undefined) {
+                        const diff = (slot.dayOfWeek - d.getDay() + 7) % 7 || 7;
+                        d.setDate(d.getDate() + diff);
+                        d.setHours(slot.fixedHour ?? 14, 0, 0, 0);
+                      } else if (slot.fixedHour !== undefined) {
+                        if (slot.days) d.setDate(d.getDate() + slot.days);
+                        else if (d.getHours() >= slot.fixedHour) d.setDate(d.getDate() + 1);
+                        d.setHours(slot.fixedHour, 0, 0, 0);
+                      }
+                      setLaunchSchedule({
+                        mode: 'later',
+                        scheduledAtIso: d.toISOString(),
+                        label: slot.label,
+                      });
+                    }}
+                    style={[
+                      styles.penaltyChip,
+                      {
+                        backgroundColor: selected ? colors.accent : colors.surfaceElevated,
+                        borderColor: selected ? colors.accent : colors.borderDark,
+                      },
+                    ]}
+                  >
+                    <Text
+                      variant="label"
+                      style={{ color: selected ? '#000' : colors.text, fontSize: 11 }}
+                    >
+                      {slot.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+        </Card>
       </ScrollView>
 
       {/* Bottom Sticky Action Dock */}

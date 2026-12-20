@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import {
+  computeDifferentialVerticalMeters,
+  filterPocketPressureSpikes,
+  formatFloorLabel,
+  isVerticalTagEligible,
+  normalizeFloorBounds,
+  pressureToHeightM,
+  stepFloorWithHysteresis,
+} from '../src/lib/barometerCore';
+
+console.log('\n--- Pillar 1: Z-Axis Barometer Floor Calibration Tests ---');
+
+// 1. Pocket squeeze spike rejection
+const rawWithSpike = [1013.2, 1013.22, 1015.4, 1013.19, 1013.21];
+const median = filterPocketPressureSpikes(rawWithSpike);
+assert.ok(median >= 1013.19 && median <= 1013.22, 'Median filter rejects pocket compression spike');
+
+// 2. Ascending 1 story (~0.40 hPa lower per 3.3m at sea level)
+const ascM = pressureToHeightM(1012.85, 1013.25);
+assert.ok(ascM > 3.1 && ascM < 3.6, `3.3m story climb reads ~3.3m (got ${ascM}m)`);
+
+// 3. Schmitt trigger hysteresis prevents stair-landing jitter
+const holdOnLanding = stepFloorWithHysteresis({
+  previousFloor: 0,
+  heightM: 2.0, // 60% up < 70% threshold (2.31m)
+});
+assert.equal(holdOnLanding, 0, 'Hysteresis holds Ground floor below +70% threshold');
+
+const snapTo1F = stepFloorWithHysteresis({
+  previousFloor: 0,
+  heightM: 2.45, // > 2.31m
+});
+assert.equal(snapTo1F, 1, 'Snaps cleanly to 1F above +70% threshold');
+
+const stayOn1FAtLanding = stepFloorWithHysteresis({
+  previousFloor: 1,
+  heightM: 1.5, // not yet down below 1.0m
+});
+assert.equal(stayOn1FAtLanding, 1, 'Holds 1F until descending cleanly below 30% hysteresis zone');
+
+// 4. Weather storm drift cancels out between phones
+const stormDeltaM = computeDifferentialVerticalMeters(1008.2, 1008.2);
+assert.equal(stormDeltaM, 0, 'Ambient storm shift yields exact 0m relative delta on same floor');
+
+// 5. Tag gatekeeper & formatting
+assert.equal(isVerticalTagEligible(2, 2), true);
+assert.equal(isVerticalTagEligible(2, 1), false);
+assert.equal(formatFloorLabel(-1), 'B1');
+assert.equal(formatFloorLabel(0), 'G');
+assert.equal(formatFloorLabel(3), '3F');
+
+const bounds = normalizeFloorBounds(-1, 4);
+assert.equal(bounds.levelsCount, 6);
+
+console.log('ALL Z-Axis Barometer calibration tests passed.\n');
