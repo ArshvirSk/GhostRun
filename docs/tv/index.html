@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GhostRun TV — 60s Delayed Spectator Board</title>
+  <meta name="description" content="Project live GhostRun event match status, team headcounts, and 60-second delayed event logs onto a briefing hall screen.">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <meta name="theme-color" content="#101014">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .tv-main { padding: 118px 0 64px; }
+    .tv-hud-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin: 22px 0;
+    }
+    .tv-metric {
+      background: #18181f;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .tv-num {
+      font-family: var(--archivo);
+      font-size: 46px;
+      font-weight: 900;
+      line-height: 1;
+      color: var(--lime);
+    }
+    .tv-feed {
+      background: #141318;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      display: grid;
+      gap: 10px;
+    }
+    .tv-evt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #1c1b24;
+      border: 1px solid rgba(255,255,255,0.06);
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+    @media (max-width: 760px) {
+      .tv-hud-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="nav-wrap">
+    <nav class="nav" data-nav-theme="dark">
+      <a href="../" class="nav-brand">
+        <img src="../assets/ghostrun-mark-mint.png" alt="GhostRun mark">
+        <div>GHOST<span>RUN</span></div>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../">Home</a></li>
+        <li><a href="../hq/">HQ Events</a></li>
+        <li><a href="./" style="color:var(--lime);">TV Spectator</a></li>
+      </ul>
+      <div class="nav-actions">
+        <form id="tv-form" style="display:flex; gap:8px;">
+          <input id="tv-code" class="code-input" maxlength="4" placeholder="CODE" style="width:94px; padding:7px 10px; font-size:13px;" aria-label="Match lobby code">
+          <button type="submit" class="nav-pill nav-pill-primary">Connect</button>
+        </form>
+      </div>
+    </nav>
+  </div>
+
+  <main class="tv-main">
+    <div class="wrap">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:14px;">
+        <div>
+          <div class="eyebrow" style="color: var(--coral);">
+            <span class="eyebrow-dot"></span>
+            <span id="tv-status-pill">60-SECOND DELAYED SPECTATOR STREAM</span>
+          </div>
+          <h1 id="tv-title" style="font-size: clamp(32px, 4.4vw, 56px); margin-top: 8px;">Enter a 4-Letter Code</h1>
+        </div>
+        <div id="tv-mode-badge" class="tier-badge" style="padding:8px 14px; font-family:var(--mono); border:1px solid var(--border); border-radius:12px;">
+          ZERO LIVE COORDS EXPOSED
+        </div>
+      </div>
+
+      <div class="tv-hud-grid">
+        <div class="tv-metric">
+          <div class="studio-label" style="font-family:var(--mono); font-size:11px; color:var(--muted);">TOTAL PLAYERS</div>
+          <div class="tv-num" id="tv-total">--</div>
+        </div>
+        <div class="tv-metric">
+          <div class="studio-label" style="font-family:var(--mono); font-size:11px; color:var(--muted);">ACTIVE RUNNERS</div>
+          <div class="tv-num" id="tv-runners">--</div>
+        </div>
+        <div class="tv-metric">
+          <div class="studio-label" style="font-family:var(--mono); font-size:11px; color:var(--muted);">ACTIVE HUNTERS</div>
+          <div class="tv-num" id="tv-hunters" style="color:var(--coral);">--</div>
+        </div>
+        <div class="tv-metric">
+          <div class="studio-label" style="font-family:var(--mono); font-size:11px; color:var(--muted);">CAPTURED / TAGGED</div>
+          <div class="tv-num" id="tv-tagged" style="color:var(--violet);">--</div>
+        </div>
+      </div>
+
+      <div class="tv-feed">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-family:var(--archivo); font-size:18px;">DELAYED EVENT TICKER (&ge;60s LAG)</strong>
+          <span style="font-family:var(--mono); font-size:11px; color:var(--muted);" id="tv-updated">Waiting for code...</span>
+        </div>
+        <div id="tv-events">
+          <div class="tv-evt-row">
+            <span>Enter any match lobby code above to display hall telemetry.</span>
+            <span>IDLE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/site.js"></script>
+  <script src="../assets/telemetry.js"></script>
+  <script>
+    (function () {
+      var web = window.GhostRunWeb;
+      var form = document.getElementById('tv-form');
+      var input = document.getElementById('tv-code');
+      var pollTimer = null;
+
+      function fetchState(code) {
+        if (!window.GhostRunTelemetry || !code) return;
+        window.GhostRunTelemetry.getTvSpectator(code)
+          .then(function (data) {
+            if (!data || !data.ok) {
+              document.getElementById('tv-title').textContent = (data && data.error) || 'Match Not Found';
+              return;
+            }
+            document.getElementById('tv-title').textContent =
+              'LOBBY ' + data.code + ' · ' + String(data.mode || '').toUpperCase().replace(/_/g, ' ');
+            document.getElementById('tv-status-pill').textContent =
+              'STATUS: ' + String(data.status || '').toUpperCase() + (data.winner ? ' · WINNER: ' + data.winner.toUpperCase() : '') + ' · 60S DELAYED';
+            document.getElementById('tv-mode-badge').textContent =
+              'ARENA RADIUS: ' + data.area_radius_m + 'M · ZERO LIVE COORDS';
+
+            document.getElementById('tv-total').textContent = data.roster ? data.roster.total : 0;
+            document.getElementById('tv-runners').textContent = data.roster ? data.roster.runners_active : 0;
+            document.getElementById('tv-hunters').textContent = data.roster ? data.roster.hunters_active : 0;
+            document.getElementById('tv-tagged').textContent = data.roster ? data.roster.tagged : 0;
+            document.getElementById('tv-updated').textContent = 'Synced ' + new Date().toLocaleTimeString();
+
+            var evWrap = document.getElementById('tv-events');
+            var evs = Array.isArray(data.delayed_events) ? data.delayed_events : [];
+            if (!evs.length) {
+              evWrap.innerHTML = '<div class="tv-evt-row"><span>No public delayed events older than 60s yet.</span><span>LIVE</span></div>';
+            } else {
+              evWrap.innerHTML = evs.map(function (ev) {
+                return '<div class="tv-evt-row"><span>' + String(ev.type || '').toUpperCase().replace(/_/g, ' ') + '</span><span>' + new Date(ev.created_at).toLocaleTimeString() + '</span></div>';
+              }).join('');
+            }
+          })
+          .catch(function () {
+            document.getElementById('tv-updated').textContent = 'Telemetry offline — retrying...';
+          });
+      }
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var clean = web ? web.normalizeCode(input.value) : input.value.toUpperCase();
+        input.value = clean;
+        if (clean.length !== 4) return;
+        fetchState(clean);
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(function () { fetchState(clean); }, 15000);
+      });
+
+      var params = new URLSearchParams(window.location.search);
+      var qCode = web ? web.normalizeCode(params.get('code')) : '';
+      if (qCode && qCode.length === 4) {
+        input.value = qCode;
+        fetchState(qCode);
+        pollTimer = setInterval(function () { fetchState(qCode); }, 15000);
+      }
+    })();
+  </script>
+</body>
+</html>

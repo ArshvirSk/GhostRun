@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GhostRun — Event Poster Maker Studio</title>
+  <meta name="description" content="Design custom 4:5 Instagram posts and 9:16 stories for your campus or park GhostRun match—with a scannable live lobby QR code built in.">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <meta name="theme-color" content="#101014">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .studio-wrap {
+      padding: 120px 0 72px;
+    }
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .preview-pane {
+      position: sticky;
+      top: 96px;
+      background: #141318;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+    #poster-canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 14px;
+      background: #101014;
+      display: block;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .form-pane {
+      background: #18181f;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      display: grid;
+      gap: 14px;
+    }
+    .field-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .studio-label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .studio-input, .studio-select {
+      width: 100%;
+      background: #101014;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+    }
+    .swatch-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .swatch-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .swatch-btn.active {
+      border-color: #ffffff;
+      transform: scale(1.1);
+    }
+    @media (max-width: 900px) {
+      .studio-grid { grid-template-columns: 1fr; }
+      .preview-pane { position: static; }
+      .field-grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="nav-wrap">
+    <nav class="nav" data-nav-theme="dark" aria-label="Main navigation">
+      <a href="../" class="nav-brand">
+        <img src="../assets/ghostrun-mark-mint.png" alt="GhostRun mark">
+        <div>GHOST<span>RUN</span></div>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../">Home</a></li>
+        <li><a href="../leaderboards/">Leaderboards</a></li>
+        <li><a href="./" style="color:var(--lime);">Poster Maker</a></li>
+        <li><a href="../hq/">HQ Events</a></li>
+        <li><a href="../join/">Join Code</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a href="https://github.com/ArshvirSk/GhostRun/releases/latest" class="nav-pill nav-pill-primary">Download APK</a>
+      </div>
+    </nav>
+  </div>
+
+  <main class="studio-wrap">
+    <div class="wrap">
+      <div class="eyebrow" style="color: var(--lime); margin-bottom: 10px;">
+        <span class="eyebrow-dot"></span>
+        <span>EVENT FLYER &amp; QR STUDIO</span>
+      </div>
+      <h1 style="font-size: clamp(32px, 4.4vw, 52px); margin-bottom: 22px;">Assemble the squad in one post.</h1>
+
+      <div class="studio-grid">
+        <!-- Sticky Live Canvas Preview -->
+        <div class="preview-pane">
+          <div class="seg-tabs" role="tablist">
+            <button type="button" class="seg-tab active" data-ratio="post">Post 4:5 (Feed)</button>
+            <button type="button" class="seg-tab" data-ratio="story">Story 9:16</button>
+          </div>
+          <canvas id="poster-canvas" width="1080" height="1350"></canvas>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" id="download-poster-btn" class="btn btn-lime" style="flex:1;">Download High-Res PNG</button>
+            <button type="button" id="copy-caption-btn" class="btn btn-outline">Copy IG Caption</button>
+          </div>
+        </div>
+
+        <!-- Flyer Customizer Controls -->
+        <div class="form-pane">
+          <div class="field-grid-2">
+            <div>
+              <label class="studio-label" for="pm-club">Crew / Club Name</label>
+              <input id="pm-club" class="studio-input" value="CAMPUS RUN CLUB" maxlength="32">
+            </div>
+            <div>
+              <label class="studio-label" for="pm-mode">Featured Mode</label>
+              <select id="pm-mode" class="studio-select">
+                <option value="OUTBREAK HORDE">Outbreak Horde</option>
+                <option value="CLASSIC CHASE">Classic Chase</option>
+                <option value="TAG HUNT">Tag Hunt</option>
+                <option value="JAILBREAK">Jailbreak</option>
+                <option value="RELAY HEIST">Relay Heist</option>
+                <option value="TERRITORY PULSE">Territory Pulse</option>
+                <option value="PINPOINT">Pinpoint</option>
+                <option value="ASSASSIN RING">Assassin Ring</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-grid-2">
+            <div>
+              <label class="studio-label" for="pm-cross">Crossed-Out Eyebrow</label>
+              <input id="pm-cross" class="studio-input" value="HIDE & SEEK" maxlength="24">
+            </div>
+            <div>
+              <label class="studio-label" for="pm-headline">Hero Headline</label>
+              <input id="pm-headline" class="studio-input" value="RUN BEFORE THE PING." maxlength="40">
+            </div>
+          </div>
+
+          <div class="field-grid-2">
+            <div>
+              <label class="studio-label" for="pm-when">Date &amp; Kickoff Time</label>
+              <input id="pm-when" class="studio-input" value="FRIDAY · 8:00 PM" maxlength="32">
+            </div>
+            <div>
+              <label class="studio-label" for="pm-spot">Meeting Spot &amp; Radius</label>
+              <input id="pm-spot" class="studio-input" value="CENTRAL QUAD · 500M ZONE" maxlength="40">
+            </div>
+          </div>
+
+          <div class="field-grid-2">
+            <div>
+              <label class="studio-label" for="pm-code">Embed Live Join Code (Optional)</label>
+              <input id="pm-code" class="studio-input" value="K7P2" maxlength="4" style="font-family:var(--mono); text-transform:uppercase;">
+            </div>
+            <div>
+              <label class="studio-label" for="pm-photo">Custom Spot Photo Overlay</label>
+              <input id="pm-photo" type="file" accept="image/*" class="studio-input" style="padding:7px;">
+            </div>
+          </div>
+
+          <div>
+            <span class="studio-label">Afterimage Accent Theme</span>
+            <div class="swatch-row">
+              <button type="button" class="swatch-btn active" data-accent="#c7f36b" style="background:#c7f36b;" title="Acid Lime"></button>
+              <button type="button" class="swatch-btn" data-accent="#b8a3ff" style="background:#b8a3ff;" title="Spectral Violet"></button>
+              <button type="button" class="swatch-btn" data-accent="#ff8a75" style="background:#ff8a75;" title="Hunter Coral"></button>
+              <button type="button" class="swatch-btn" data-accent="#38bdf8" style="background:#38bdf8;" title="Telemetry Cyan"></button>
+            </div>
+          </div>
+
+          <div>
+            <label class="studio-label" for="pm-caption">Generated Social Caption</label>
+            <textarea id="pm-caption" class="studio-input" rows="3" readonly></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/qr-bundle.js"></script>
+  <script src="../assets/site.js"></script>
+  <script>
+    (function () {
+      var canvas = document.getElementById('poster-canvas');
+      var ctx = canvas.getContext('2d');
+      var ratio = 'post';
+      var accent = '#c7f36b';
+      var bgImg = null;
+      var qrCanvas = document.createElement('canvas');
+
+      var inputs = {
+        club: document.getElementById('pm-club'),
+        mode: document.getElementById('pm-mode'),
+        cross: document.getElementById('pm-cross'),
+        headline: document.getElementById('pm-headline'),
+        when: document.getElementById('pm-when'),
+        spot: document.getElementById('pm-spot'),
+        code: document.getElementById('pm-code'),
+        caption: document.getElementById('pm-caption'),
+      };
+
+      function wrapLines(text, maxWidth) {
+        var words = String(text || '').split(/\s+/);
+        var lines = [];
+        var curr = '';
+        words.forEach(function (w) {
+          var test = curr ? curr + ' ' + w : w;
+          if (ctx.measureText(test).width > maxWidth && curr) {
+            lines.push(curr);
+            curr = w;
+          } else {
+            curr = test;
+          }
+        });
+        if (curr) lines.push(curr);
+        return lines;
+      }
+
+      function updateCaption(cleanCode) {
+        var url = window.GhostRunWeb
+          ? window.GhostRunWeb.buildJoinUrls(cleanCode || 'K7P2').webUrl
+          : 'https://arshvirsk.github.io/GhostRun/join/';
+        inputs.caption.value =
+          inputs.club.value + ' hosts GHOSTRUN (' + inputs.mode.value + ') — ' +
+          inputs.when.value + ' @ ' + inputs.spot.value + '. ' +
+          (cleanCode ? 'Lobby code: ' + cleanCode + ' · ' : '') +
+          'Scan QR or deploy at ' + url;
+      }
+
+      function drawPoster() {
+        var w = 1080;
+        var h = ratio === 'story' ? 1920 : 1350;
+        canvas.width = w;
+        canvas.height = h;
+
+        // 1. Obsidian Ground + Optional Spot Photo Tint
+        ctx.fillStyle = '#101014';
+        ctx.fillRect(0, 0, w, h);
+
+        if (bgImg) {
+          var scale = Math.max(w / bgImg.width, h / bgImg.height);
+          var dw = bgImg.width * scale;
+          var dh = bgImg.height * scale;
+          ctx.save();
+          ctx.globalAlpha = 0.28;
+          ctx.drawImage(bgImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+          ctx.restore();
+        }
+
+        // 2. Radar Grid & Concentric Rings
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.lineWidth = 2;
+        for (var gx = 80; gx < w; gx += 108) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        }
+        for (var gy = 80; gy < h; gy += 108) {
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+        }
+        var cx = w * 0.72;
+        var cy = h * 0.42;
+        [180, 320, 480].forEach(function (r) {
+          ctx.strokeStyle = accent;
+          ctx.globalAlpha = 0.22;
+          ctx.lineWidth = 3;
+          ctx.setLineDash([12, 10]);
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+        });
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+
+        // 3. Top Header Badge
+        ctx.fillStyle = accent;
+        ctx.fillRect(72, 76, 16, 46);
+        ctx.fillStyle = '#f3f1ec';
+        ctx.font = '800 34px Archivo, sans-serif';
+        ctx.fillText('GHOSTRUN · ' + inputs.club.value.toUpperCase(), 106, 110);
+
+        ctx.fillStyle = '#aba6b7';
+        ctx.font = '700 26px "JetBrains Mono", monospace';
+        ctx.fillText(inputs.mode.value.toUpperCase(), 72, 178);
+
+        // 4. Crossed-out Eyebrow + Giant Headline
+        var crossText = inputs.cross.value.toUpperCase();
+        var crossY = ratio === 'story' ? 420 : 320;
+        ctx.font = '800 42px Archivo, sans-serif';
+        ctx.fillStyle = '#aba6b7';
+        ctx.fillText(crossText, 72, crossY);
+        var cw = ctx.measureText(crossText).width;
+        ctx.strokeStyle = '#ff8a75';
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(68, crossY - 14); ctx.lineTo(76 + cw, crossY - 14); ctx.stroke();
+
+        ctx.font = '900 108px Archivo, sans-serif';
+        ctx.fillStyle = '#f3f1ec';
+        var lines = wrapLines(inputs.headline.value.toUpperCase(), w - 144);
+        var lineY = crossY + 120;
+        lines.forEach(function (ln, idx) {
+          ctx.fillStyle = idx === lines.length - 1 ? accent : '#f3f1ec';
+          ctx.fillText(ln, 72, lineY);
+          lineY += 116;
+        });
+
+        // 5. Event Details Card Bottom Left
+        var cleanCode = String(inputs.code.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+        inputs.code.value = cleanCode;
+        var cardY = h - 340;
+        ctx.fillStyle = 'rgba(24,24,31,0.92)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(72, cardY, cleanCode ? 650 : 936, 250, 26);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = accent;
+        ctx.font = '800 28px "JetBrains Mono", monospace';
+        ctx.fillText(inputs.when.value.toUpperCase(), 108, cardY + 72);
+
+        ctx.fillStyle = '#f3f1ec';
+        ctx.font = '800 38px Archivo, sans-serif';
+        ctx.fillText(inputs.spot.value.toUpperCase(), 108, cardY + 132);
+
+        ctx.fillStyle = '#aba6b7';
+        ctx.font = '600 24px sans-serif';
+        ctx.fillText(
+          cleanCode ? 'LOBBY CODE: ' + cleanCode + ' · FREE TO JOIN' : 'OPEN PLAY · SCAN FOR APP',
+          108,
+          cardY + 198
+        );
+
+        // 6. Auto-Embedded Scannable QR Box (when code provided)
+        if (cleanCode && window.GhostRunQR) {
+          var qrUrl = window.GhostRunWeb
+            ? window.GhostRunWeb.buildJoinUrls(cleanCode).webUrl
+            : 'https://arshvirsk.github.io/GhostRun/join/?code=' + cleanCode;
+          window.GhostRunQR.toCanvas(qrCanvas, qrUrl, { width: 220, margin: 1 }, function () {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.roundRect(w - 322, cardY, 250, 250, 24);
+            ctx.fill();
+            ctx.drawImage(qrCanvas, w - 307, cardY + 15, 220, 220);
+          });
+        }
+
+        updateCaption(cleanCode);
+      }
+
+      document.querySelectorAll('[data-ratio]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('[data-ratio]').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          ratio = btn.getAttribute('data-ratio') || 'post';
+          drawPoster();
+        });
+      });
+
+      document.querySelectorAll('.swatch-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.swatch-btn').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          accent = btn.getAttribute('data-accent') || '#c7f36b';
+          drawPoster();
+        });
+      });
+
+      Object.keys(inputs).forEach(function (k) {
+        if (k === 'caption') return;
+        inputs[k].addEventListener('input', drawPoster);
+      });
+
+      document.getElementById('pm-photo').addEventListener('change', function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) { bgImg = null; drawPoster(); return; }
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          var img = new Image();
+          img.onload = function () { bgImg = img; drawPoster(); };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('download-poster-btn').addEventListener('click', function () {
+        var a = document.createElement('a');
+        a.download = 'ghostrun-' + ratio + '-' + (inputs.code.value || 'event').toLowerCase() + '.png';
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      });
+
+      document.getElementById('copy-caption-btn').addEventListener('click', function () {
+        if (window.GhostRunWeb) {
+          window.GhostRunWeb.copyWithFeedback(this, inputs.caption.value, 'Copy IG Caption');
+        }
+      });
+
+      drawPoster();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GhostRun HQ — Large Events, Printable QR Cards &amp; Live TV View</title>
+  <meta name="description" content="Run GhostRun for camps, universities, run clubs, and offsites with printable QR table cards and a 60-second delayed spectator TV board.">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <meta name="theme-color" content="#101014">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .hq-hero { padding: 132px 0 60px; }
+    .badge-sheet {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+    .print-card {
+      background: #ffffff;
+      color: #141318;
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      display: grid;
+      gap: 8px;
+      border: 1.5px solid #ddd9cf;
+    }
+    .print-qr {
+      width: 140px;
+      height: 140px;
+      margin: 4px auto;
+    }
+    @media print {
+      .nav-wrap, .no-print, .site-footer { display: none !important; }
+      body { background: #fff; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <div class="nav-wrap">
+    <nav class="nav" data-nav-theme="dark" aria-label="Main navigation">
+      <a href="../" class="nav-brand">
+        <img src="../assets/ghostrun-mark-mint.png" alt="GhostRun mark">
+        <div>GHOST<span>RUN</span></div>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../">Home</a></li>
+        <li><a href="../leaderboards/">Leaderboards</a></li>
+        <li><a href="../make/">Poster Maker</a></li>
+        <li><a href="./" style="color:var(--lime);">HQ Events</a></li>
+        <li><a href="../tv/">TV Spectator</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a href="../tv/" class="nav-pill nav-pill-primary">Open TV View</a>
+      </div>
+    </nav>
+  </div>
+
+  <section class="hq-hero band-dark" data-theme="dark">
+    <div class="wrap">
+      <div class="eyebrow" style="color: var(--violet); margin-bottom: 10px;">
+        <span class="eyebrow-dot"></span>
+        <span>GHOSTRUN HQ · ORGANIZER SUITE</span>
+      </div>
+      <h1 style="font-size: clamp(38px, 5vw, 66px); max-width: 820px;">The whole campus plays. Your organizers run the board.</h1>
+      <p class="lede" style="max-width: 600px; margin-top: 14px;">
+        Built for university orientations, run clubs, camps, and team offsites—supporting remote Operators, multi-role lobbies, printable join badges, and a 60s-delayed Spectator TV board.
+      </p>
+
+      <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:24px;" class="no-print">
+        <a href="../tv/" class="btn btn-lime">Launch Delayed TV View →</a>
+        <a href="../make/" class="btn btn-outline">Design Event Poster</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Printable Table & Badge QR Generator -->
+  <section class="band band-white" data-theme="light">
+    <div class="wrap">
+      <div class="section-head no-print">
+        <div>
+          <div class="eyebrow" style="color: var(--lime-deep);">INSTANT EVENT CHECK-IN CARDS</div>
+          <h2>Print lobby QR cards for your briefing hall.</h2>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <input id="hq-code" class="code-input" maxlength="4" value="K7P2" style="width:120px; text-align:center;" aria-label="Event lobby code">
+          <button type="button" id="hq-print-btn" class="btn btn-dark">Print Check-In Sheet</button>
+        </div>
+      </div>
+
+      <div class="badge-sheet">
+        <div class="print-card">
+          <strong style="font-family:var(--archivo); font-size:18px;">RUNNERS BRIEFING</strong>
+          <div class="print-qr" id="hq-qr-0"></div>
+          <span style="font-family:var(--mono); font-weight:800; font-size:20px;" class="hq-code-txt">CODE: K7P2</span>
+          <small style="color:#565260;">Scan to join GhostRun lobby immediately</small>
+        </div>
+        <div class="print-card">
+          <strong style="font-family:var(--archivo); font-size:18px;">HUNTERS BRIEFING</strong>
+          <div class="print-qr" id="hq-qr-1"></div>
+          <span style="font-family:var(--mono); font-weight:800; font-size:20px;" class="hq-code-txt">CODE: K7P2</span>
+          <small style="color:#565260;">Scan to join GhostRun lobby immediately</small>
+        </div>
+        <div class="print-card">
+          <strong style="font-family:var(--archivo); font-size:18px;">OPERATOR DESK</strong>
+          <div class="print-qr" id="hq-qr-2"></div>
+          <span style="font-family:var(--mono); font-weight:800; font-size:20px;" class="hq-code-txt">CODE: K7P2</span>
+          <small style="color:#565260;">Stationary desktop / bench role via app</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HQ Capabilities vs SCRAM -->
+  <section class="band band-dark no-print" data-theme="dark">
+    <div class="wrap">
+      <div class="bento-grid">
+        <div class="bento-card bento-ink" style="min-height:auto;">
+          <div>
+            <div class="eyebrow" style="color:var(--lime); margin-bottom:8px;">CO-HOST ORGANISERS</div>
+            <h3>Multiple Staff Admins</h3>
+            <p>Promote staff helpers directly inside the GhostRun lobby (<code>co_host_ids</code>) to start, pause, broadcast SOS, or rotate teams without sharing one login.</p>
+          </div>
+        </div>
+        <div class="bento-card bento-ink" style="min-height:auto;">
+          <div>
+            <div class="eyebrow" style="color:var(--violet); margin-bottom:8px;">SPECTATOR TV MODE</div>
+            <h3>Strict 60s Delay</h3>
+            <p>Project <a href="../tv/" style="color:var(--lime); text-decoration:underline;">GhostRun TV View</a> inside your hall or stream without giving away live runner street corners.</p>
+          </div>
+        </div>
+        <div class="bento-card bento-ink" style="min-height:auto;">
+          <div>
+            <div class="eyebrow" style="color:var(--coral); margin-bottom:8px;">100% FREE TIER</div>
+            <h3>Zero Per-Player Seat Fees</h3>
+            <p>No $500–$1,000 licensing friction required to organize campus runs or community game nights. Built open and auditable.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer no-print">
+    <div class="wrap footer-inner">
+      <div>© 2026 GhostRun HQ · Large Event Portal</div>
+      <div class="footer-links">
+        <a href="../">Home</a>
+        <a href="../tv/">Delayed TV View</a>
+        <a href="../make/">Poster Maker</a>
+        <a href="../leaderboards/">Leaderboards</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/qr-bundle.js"></script>
+  <script src="../assets/site.js"></script>
+  <script>
+    (function () {
+      var web = window.GhostRunWeb;
+      var codeInput = document.getElementById('hq-code');
+      var codeTxts = document.querySelectorAll('.hq-code-txt');
+
+      function syncCards() {
+        var clean = web ? web.normalizeCode(codeInput.value) || 'K7P2' : 'K7P2';
+        codeInput.value = clean;
+        codeTxts.forEach(function (el) { el.textContent = 'CODE: ' + clean; });
+        var url = web ? web.buildJoinUrls(clean).webUrl : 'https://arshvirsk.github.io/GhostRun/join/?code=' + clean;
+        [0, 1, 2].forEach(function (idx) {
+          var box = document.getElementById('hq-qr-' + idx);
+          if (box && web) web.renderQR(box, url);
+        });
+      }
+
+      codeInput.addEventListener('input', syncCards);
+      document.getElementById('hq-print-btn').addEventListener('click', function () {
+        window.print();
+      });
+      syncCards();
+    })();
+  </script>
+</body>
+</html>
