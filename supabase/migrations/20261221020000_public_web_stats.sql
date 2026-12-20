@@ -77,6 +77,14 @@ begin
       and rs.ended_at <= (now() - interval '6 hours')
       and (v_mode is null or v_mode = 'all' or rs.mode_id = v_mode)
   ),
+  latest_name_consent as (
+    select distinct on (user_id)
+      user_id,
+      granted
+    from public.consents
+    where consent_type = 'leaderboard_name'
+    order by user_id, created_at desc
+  ),
   agg as (
     select
       es.user_id,
@@ -87,7 +95,7 @@ begin
       round(coalesce(avg(es.echo) filter (where es.rnk <= 12), 0)::numeric, 1) as avg_best
     from eligible_scores es
     join public.profiles pr on pr.id = es.user_id
-    left join public.consents c on c.user_id = es.user_id and c.key = 'leaderboard_name'
+    left join latest_name_consent c on c.user_id = es.user_id
     group by es.user_id, pr.handle, c.granted
   ),
   ranked as (
