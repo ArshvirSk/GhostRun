@@ -407,6 +407,82 @@
         });
       });
     }
+
+    // 9. Multi-Language Web Localization Switcher (NF-20)
+    var langPicker = document.getElementById('lang-picker');
+    var WEB_DICT = {
+      en: {
+        heroTitle: 'The city is your arena. <span class="accent">Run before the ping.</span>',
+        heroLede: 'Friends split into Runners and Hunters on foot across parks, campuses, and city blocks. The phone runs the radar clock, enforces boundaries, verifies in-person tags, and wipes raw routes when you are done.',
+        deployBtn: 'Deploy →',
+        connectTitle: 'From link to lobby in 5 seconds.',
+        sidesTitle: 'Pick your role, then run.',
+        modesTitle: 'Never play the same chase twice.'
+      },
+      es: {
+        heroTitle: 'La ciudad es tu arena. <span class="accent">Corre antes del pulso.</span>',
+        heroLede: 'Divídanse en Corredores y Cazadores a pie por parques y calles. El teléfono lleva el reloj de radar, valida capturas y borra rutas privadas al terminar.',
+        deployBtn: 'Entrar →',
+        connectTitle: 'Del enlace al lobby en 5 segundos.',
+        sidesTitle: 'Elige tu rol y corre.',
+        modesTitle: 'Nunca juegues la misma persecución.'
+      },
+      de: {
+        heroTitle: 'Die Stadt ist deine Arena. <span class="accent">Lauf vor dem Ping.</span>',
+        heroLede: 'Teilt euch in Läufer und Jäger auf echten Straßen auf. Das Smartphone steuert den Radar-Takt, prüft Grenzen und schützt deine privaten Routen.',
+        deployBtn: 'Starten →',
+        connectTitle: 'Vom Link in die Lobby in 5 Sekunden.',
+        sidesTitle: 'Wähle deine Rolle und los.',
+        modesTitle: 'Keine Jagd gleicht der anderen.'
+      },
+      fr: {
+        heroTitle: 'La ville est ton arène. <span class="accent">Cours avant le ping.</span>',
+        heroLede: 'Séparez-vous en Fugitifs et Chasseurs à pied dans la rue. Le téléphone gère le radar, vérifie les captures et efface vos trajets privés.',
+        deployBtn: 'Rejoindre →',
+        connectTitle: 'Du lien au salon en 5 secondes.',
+        sidesTitle: 'Choisis ton camp et fonce.',
+        modesTitle: 'Ne rejoue jamais la même traque.'
+      },
+      ja: {
+        heroTitle: '街がそのままアリーナになる。<span class="accent">ピングの前に走れ。</span>',
+        heroLede: 'ランナーとハンターに分かれて公園や市街地でリアル追跡バトル。スマホがレーダーと境界線を管理し、終了後は経路プライバシーを自動保護します。',
+        deployBtn: '参加 →',
+        connectTitle: 'リンクから5秒でロビーへ接続。',
+        sidesTitle: '役割を選んで駆け出そう。',
+        modesTitle: '同じチェイスは二度と起きない。'
+      }
+    };
+
+    function applyWebLocale(loc) {
+      var dict = WEB_DICT[loc] || WEB_DICT.en;
+      var h1 = document.querySelector('.hero-copy h1');
+      var lede = document.querySelector('.hero-copy .lede');
+      var deploy = document.querySelector('#hero-join-form button[type="submit"]');
+      var connectH2 = document.querySelector('#connect h2');
+      var sidesH2 = document.querySelector('#features h2');
+      var modesH2 = document.querySelector('#modes h2');
+      if (h1) h1.innerHTML = dict.heroTitle;
+      if (lede) lede.textContent = dict.heroLede;
+      if (deploy) deploy.textContent = dict.deployBtn;
+      if (connectH2) connectH2.textContent = dict.connectTitle;
+      if (sidesH2) sidesH2.textContent = dict.sidesTitle;
+      if (modesH2) modesH2.textContent = dict.modesTitle;
+      document.documentElement.lang = loc;
+      try { localStorage.setItem('ghostrun_lang', loc); } catch (e) {}
+    }
+
+    if (langPicker) {
+      try {
+        var savedLang = localStorage.getItem('ghostrun_lang');
+        if (savedLang && WEB_DICT[savedLang]) {
+          langPicker.value = savedLang;
+          applyWebLocale(savedLang);
+        }
+      } catch (e) {}
+      langPicker.addEventListener('change', function () {
+        applyWebLocale(langPicker.value);
+      });
+    }
   }
 
   document.addEventListener('DOMContentLoaded', function () {

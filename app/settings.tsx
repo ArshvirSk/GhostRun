@@ -57,6 +57,7 @@ import {
   type ColorblindMode,
   type HudScale,
 } from '../src/lib/accessibility';
+import { useTranslation } from '../src/lib/useTranslation';
 import {
   isBatteryGuardEnabled,
   setBatteryGuardEnabled,
@@ -74,6 +75,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { unitSystem, setUnitSystem } = useUnits();
+  const { locale, locales, setAppLocale } = useTranslation();
 
   // Tactical display & calibration
   const [mapStyle, setMapStyle] = useState<'night' | 'standard'>('night');
@@ -1315,6 +1317,69 @@ export default function SettingsScreen() {
                     </View>
                   </Pressable>
                 </View>
+              </View>
+            </Card>
+
+            {/* 4. Language & Regional Localization */}
+            <Text
+              variant="label"
+              style={{ color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.xs }}
+            >
+              LANGUAGE
+            </Text>
+            <Card
+              variant="default"
+              style={[
+                styles.card,
+                { backgroundColor: colors.surface, borderColor: colors.borderDark },
+              ]}
+            >
+              <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                App Language
+              </Text>
+              <Text
+                variant="caption"
+                style={{
+                  color: colors.textMuted,
+                  marginTop: 2,
+                  marginBottom: spacing.sm,
+                  fontSize: 12,
+                }}
+              >
+                Translates core alerts, roles, and navigation labels across 5 languages
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {locales.map((loc) => {
+                  const active = locale === loc.id;
+                  return (
+                    <Pressable
+                      key={loc.id}
+                      accessibilityRole="button"
+                      onPress={() => {
+                        triggerHaptic('buttonTap');
+                        void setAppLocale(loc.id);
+                      }}
+                      style={[
+                        styles.cornerBtn,
+                        {
+                          borderColor: active ? colors.primary : colors.borderDark,
+                          backgroundColor: active ? colors.surfaceElevated : colors.surface,
+                        },
+                      ]}
+                    >
+                      <Text
+                        variant="caption"
+                        style={{
+                          color: active ? colors.primary : colors.textMuted,
+                          fontWeight: '700',
+                          fontSize: 12,
+                        }}
+                      >
+                        {loc.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
               </View>
             </Card>
           </View>

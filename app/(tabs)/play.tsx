@@ -31,6 +31,7 @@ import { fetchRemoteConfigFlags } from '../../src/lib/admin';
 import { TacticalPullRefreshScrollView } from '../../src/components/TacticalPullRefresh';
 import { FriendsPill } from '../../src/ui/FriendsPill';
 import { TACTICAL_GOLD } from '../../src/theme/tokens';
+import { useTranslation } from '../../src/lib/useTranslation';
 
 const GHOSTRUN_MARK_MINT = require('../../assets/ghostrun-mark-mint.png');
 const GHOSTRUN_MARK_OLIVE = require('../../assets/ghostrun-mark-olive.png');
@@ -46,6 +47,7 @@ export function PlayContent() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
+  const { t } = useTranslation();
 
   const storedProfile = useUserStore((s) => s.profile);
   const [displayName, setDisplayName] = useState<string>(
@@ -655,7 +657,9 @@ export function PlayContent() {
               pressed && { opacity: 0.9, transform: [{ scale: 0.985 }] },
             ]}
           >
-            <Text style={[styles.hostButtonText, { color: colors.primaryText }]}>Host a game</Text>
+            <Text style={[styles.hostButtonText, { color: colors.primaryText }]}>
+              {t('common.host')}
+            </Text>
           </Pressable>
 
           {/* Join with a code (Secondary Capsule Button) */}
@@ -675,7 +679,7 @@ export function PlayContent() {
               pressed && { opacity: 0.85, transform: [{ scale: 0.985 }] },
             ]}
           >
-            <Text style={[styles.joinButtonText, { color: colors.text }]}>Join with a code</Text>
+            <Text style={[styles.joinButtonText, { color: colors.text }]}>{t('common.join')}</Text>
           </Pressable>
 
           {/* Secondary Tactical Actions: Squads (NF-16) & Schedule (NF-13) */}

@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import { ThemeProvider, useTheme } from '../src/theme/ThemeProvider';
 import { initTacticalNotificationChannels } from '../src/lib/notifications';
+import { initSavedLocale } from '../src/lib/useTranslation';
 
 // Registers the background location task at startup, including a cold start
 // performed by the OS while a round is live.
@@ -14,6 +15,7 @@ import '../src/lib/location';
 export default function RootLayout() {
   useEffect(() => {
     void initTacticalNotificationChannels();
+    void initSavedLocale();
   }, []);
   const [fontsLoaded] = useFonts({
     'Archivo-Black': require('../assets/fonts/Archivo-Black.ttf'),
