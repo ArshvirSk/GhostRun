@@ -15,6 +15,7 @@ import { TacticalRadarCanvas } from '../src/game-shell/TacticalRadarCanvas';
 import { triggerHaptic } from '../src/motion/haptics';
 import { playSound } from '../src/lib/audio';
 import { getLeftHandedHudPreference } from '../src/lib/accessibility';
+import { useTranslation } from '../src/lib/useTranslation';
 import {
   attemptDemoTag,
   createDemoRoundState,
@@ -42,6 +43,7 @@ function formatClock(seconds: number): string {
 
 export default function DemoRoundScreen() {
   const { colors, isDark, spacing, radii } = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const cameraRef = useRef<CameraRef>(null);
@@ -318,7 +320,7 @@ export default function DemoRoundScreen() {
 
         <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 16 }}>
           <Text variant="display" style={{ color: colors.text }}>
-            Live Bot Demo Round
+            {t('demo.title')}
           </Text>
           <Text variant="body" style={{ color: colors.textMuted, lineHeight: 21 }}>
             Test real radar pings, HEAT proximity scans, Cloak jamming, and 22m capture rules right
@@ -436,7 +438,9 @@ export default function DemoRoundScreen() {
             title={
               starting
                 ? 'Launching bots...'
-                : `Start ${selectedRole === 'runner' ? 'Runner' : 'Hunter'} Demo`
+                : selectedRole === 'runner'
+                  ? t('demo.start_runner')
+                  : t('demo.start_hunter')
             }
             variant="primary"
             size="lg"

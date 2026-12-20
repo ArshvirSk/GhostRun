@@ -408,8 +408,7 @@
       });
     }
 
-    // 9. Multi-Language Web Localization Switcher (NF-20)
-    var langPicker = document.getElementById('lang-picker');
+    // 9. Multi-Language Web Localization Switcher (NF-20 across homepage + all subpages)
     var WEB_DICT = {
       en: {
         heroTitle: 'The city is your arena. <span class="accent">Run before the ping.</span>',
@@ -417,7 +416,16 @@
         deployBtn: 'Deploy →',
         connectTitle: 'From link to lobby in 5 seconds.',
         sidesTitle: 'Pick your role, then run.',
-        modesTitle: 'Never play the same chase twice.'
+        modesTitle: 'Never play the same chase twice.',
+        navHome: 'Home',
+        navLeaderboards: 'Leaderboards',
+        navPosterMaker: 'Poster Maker',
+        navHq: 'HQ Events',
+        navJoin: 'Join Code',
+        subLeaderboards: 'Seasonal Echo Standings.',
+        subMake: 'Assemble the squad in one post.',
+        subHq: 'The whole campus plays. Your organizers run the board.',
+        subJoin: 'Deploy to Lobby'
       },
       es: {
         heroTitle: 'La ciudad es tu arena. <span class="accent">Corre antes del pulso.</span>',
@@ -425,7 +433,16 @@
         deployBtn: 'Entrar →',
         connectTitle: 'Del enlace al lobby en 5 segundos.',
         sidesTitle: 'Elige tu rol y corre.',
-        modesTitle: 'Nunca juegues la misma persecución.'
+        modesTitle: 'Nunca juegues la misma persecución.',
+        navHome: 'Inicio',
+        navLeaderboards: 'Clasificación',
+        navPosterMaker: 'Carteles',
+        navHq: 'Eventos HQ',
+        navJoin: 'Unirse',
+        subLeaderboards: 'Clasificación de Temporada Echo.',
+        subMake: 'Reúne al escuadrón en un cartel.',
+        subHq: 'Todo el campus juega. Tus organizadores controlan el panel.',
+        subJoin: 'Entrar al Lobby'
       },
       de: {
         heroTitle: 'Die Stadt ist deine Arena. <span class="accent">Lauf vor dem Ping.</span>',
@@ -433,7 +450,16 @@
         deployBtn: 'Starten →',
         connectTitle: 'Vom Link in die Lobby in 5 Sekunden.',
         sidesTitle: 'Wähle deine Rolle und los.',
-        modesTitle: 'Keine Jagd gleicht der anderen.'
+        modesTitle: 'Keine Jagd gleicht der anderen.',
+        navHome: 'Start',
+        navLeaderboards: 'Rangliste',
+        navPosterMaker: 'Poster-Studio',
+        navHq: 'HQ Events',
+        navJoin: 'Beitreten',
+        subLeaderboards: 'Saisonale Echo-Rangliste.',
+        subMake: 'Trommle das Squad mit einem Poster zusammen.',
+        subHq: 'Der ganze Campus spielt. Eure Organisatoren steuern das Board.',
+        subJoin: 'Lobby beitreten'
       },
       fr: {
         heroTitle: 'La ville est ton arène. <span class="accent">Cours avant le ping.</span>',
@@ -441,7 +467,16 @@
         deployBtn: 'Rejoindre →',
         connectTitle: 'Du lien au salon en 5 secondes.',
         sidesTitle: 'Choisis ton camp et fonce.',
-        modesTitle: 'Ne rejoue jamais la même traque.'
+        modesTitle: 'Ne rejoue jamais la même traque.',
+        navHome: 'Accueil',
+        navLeaderboards: 'Classement',
+        navPosterMaker: 'Affiches',
+        navHq: 'Événements HQ',
+        navJoin: 'Code Salon',
+        subLeaderboards: 'Classement Saisonnier Echo.',
+        subMake: 'Rassemble l’escouade avec une affiche.',
+        subHq: 'Tout le campus joue. Vos organisateurs pilotent le tableau.',
+        subJoin: 'Rejoindre le Salon'
       },
       ja: {
         heroTitle: '街がそのままアリーナになる。<span class="accent">ピングの前に走れ。</span>',
@@ -449,7 +484,16 @@
         deployBtn: '参加 →',
         connectTitle: 'リンクから5秒でロビーへ接続。',
         sidesTitle: '役割を選んで駆け出そう。',
-        modesTitle: '同じチェイスは二度と起きない。'
+        modesTitle: '同じチェイスは二度と起きない。',
+        navHome: 'ホーム',
+        navLeaderboards: 'ランキング',
+        navPosterMaker: 'ポスター作成',
+        navHq: 'HQイベント',
+        navJoin: 'コード参加',
+        subLeaderboards: 'シーズンEchoランキング',
+        subMake: 'ポスター1枚で仲間を招集',
+        subHq: 'キャンパス全体がフィールドに。進行はHQで一元管理。',
+        subJoin: 'ロビーに参加'
       }
     };
 
@@ -467,8 +511,47 @@
       if (connectH2) connectH2.textContent = dict.connectTitle;
       if (sidesH2) sidesH2.textContent = dict.sidesTitle;
       if (modesH2) modesH2.textContent = dict.modesTitle;
+
+      // Translate subpage primary headings & shared nav links
+      var path = window.location.pathname;
+      if (path.indexOf('/leaderboards') !== -1) {
+        var lbH1 = document.querySelector('.board-hero h1');
+        if (lbH1) lbH1.textContent = dict.subLeaderboards;
+      } else if (path.indexOf('/make') !== -1) {
+        var mkH1 = document.querySelector('.studio-wrap h1');
+        if (mkH1) mkH1.textContent = dict.subMake;
+      } else if (path.indexOf('/hq') !== -1) {
+        var hqH1 = document.querySelector('.hq-hero h1');
+        if (hqH1) hqH1.textContent = dict.subHq;
+      } else if (path.indexOf('/join') !== -1) {
+        var jH1 = document.getElementById('join-headline');
+        if (jH1) jH1.textContent = dict.subJoin;
+      }
+
+      document.querySelectorAll('.nav-links a').forEach(function (a) {
+        var href = a.getAttribute('href') || '';
+        if (href === '../' || href === '#top') a.textContent = dict.navHome;
+        else if (href.indexOf('leaderboards') !== -1) a.textContent = dict.navLeaderboards;
+        else if (href.indexOf('make') !== -1) a.textContent = dict.navPosterMaker;
+        else if (href.indexOf('hq') !== -1) a.textContent = dict.navHq;
+        else if (href.indexOf('join') !== -1) a.textContent = dict.navJoin;
+      });
+
       document.documentElement.lang = loc;
       try { localStorage.setItem('ghostrun_lang', loc); } catch (e) {}
+    }
+
+    var langPicker = document.getElementById('lang-picker');
+    if (!langPicker) {
+      var footerLinks = document.querySelector('.footer-links');
+      if (footerLinks) {
+        var wrapLbl = document.createElement('label');
+        wrapLbl.setAttribute('for', 'lang-picker');
+        wrapLbl.style.cssText = 'display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);';
+        wrapLbl.innerHTML = '<span>Lang</span><select id="lang-picker" aria-label="Choose language" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:4px 8px;font-size:12px;"><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="ja">日本語</option></select>';
+        footerLinks.appendChild(wrapLbl);
+        langPicker = document.getElementById('lang-picker');
+      }
     }
 
     if (langPicker) {

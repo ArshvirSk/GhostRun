@@ -45,6 +45,7 @@ import {
 import { setGameVisibilityOnServer, toggleCoHostOnServer } from '../../src/lib/publicDiscovery';
 import { circleRing } from '../../src/lib/geo';
 import { getInstantLocation } from '../../src/lib/locationCache';
+import { useTranslation } from '../../src/lib/useTranslation';
 import {
   runTrackingHealthDiagnostic,
   type TrackingHealthReport,
@@ -152,6 +153,7 @@ export default function LobbyScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, spacing, radii } = useTheme();
+  const { t } = useTranslation();
   const { formatDistance } = useUnits();
   const gameId = Array.isArray(id) ? id[0] : id;
 
@@ -2088,10 +2090,10 @@ export default function LobbyScreen() {
               ]}
             >
               {canStart && everyoneReady && isOrganiser
-                ? 'START GAME'
+                ? t('lobby.start_game')
                 : ownPlayer?.is_ready
-                  ? 'NOT READY'
-                  : 'READY UP'}
+                  ? t('lobby.not_ready')
+                  : t('common.ready').toUpperCase()}
             </Text>
             {canStart && everyoneReady && isOrganiser && (
               <Ionicons name="rocket-outline" size={16} color="#000000" style={{ marginLeft: 6 }} />

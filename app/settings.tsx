@@ -117,6 +117,7 @@ export default function SettingsScreen() {
   const [profileVisibility, setProfileVisibility] = useState<'public' | 'private'>('public');
   const [ghostConsent, setGhostConsent] = useState(true);
   const [leaderboardNameConsent, setLeaderboardNameConsent] = useState(false);
+  const [countryCode, setCountryCode] = useState<string | null>(null);
   const [analyticsOptIn, setLocalAnalyticsOptIn] = useState(false);
   const [toastNotice, setToastNotice] = useState('');
   const [blocks, setBlocks] = useState<BlockItem[]>([]);
@@ -234,8 +235,16 @@ export default function SettingsScreen() {
             // non-blocking
           }
 
-          // Sync server consents if available
-          const { data: serverConsents } = await supabase.rpc('get_my_consents');
+          // Sync server consents & optional country badge if available
+          const [{ data: serverConsents }, { data: countryRow }] = await Promise.all([
+            supabase.rpc('get_my_consents'),
+            data.user?.id
+              ? (supabase.from('profiles') as any)
+                  .select('country_code')
+                  .eq('id', data.user.id)
+                  .maybeSingle()
+              : Promise.resolve({ data: null }),
+          ]);
           if (serverConsents && typeof serverConsents === 'object') {
             const sc = serverConsents as Record<string, { granted?: boolean }>;
             if (sc.ghost?.granted !== undefined) setGhostConsent(sc.ghost.granted);
@@ -243,6 +252,9 @@ export default function SettingsScreen() {
               setLeaderboardNameConsent(sc.leaderboard_name.granted);
             if (sc.diagnostics?.granted !== undefined)
               setLocalAnalyticsOptIn(sc.diagnostics.granted);
+          }
+          if (countryRow?.country_code) {
+            setCountryCode(String(countryRow.country_code).toUpperCase());
           }
         }
 
@@ -260,6 +272,22 @@ export default function SettingsScreen() {
     }
     void loadPreferences();
   }, []);
+
+  const handleSelectCountryCode = async (code: string | null) => {
+    triggerHaptic('buttonTap');
+    setCountryCode(code);
+    if (!supabase) return;
+    try {
+      const { error: rpcErr } = await (supabase.rpc as any)('update_my_country_code', {
+        p_country_code: code,
+      });
+      if (!rpcErr) {
+        setToastNotice(code ? `Leaderboard badge set to ${code}` : 'Country badge hidden');
+      }
+    } catch {
+      // non-blocking
+    }
+  };
 
   const toggleBatteryGuard = async (val: boolean) => {
     triggerHaptic('buttonTap');
@@ -1993,6 +2021,66 @@ export default function SettingsScreen() {
                   trackColor={{ false: colors.borderDark, true: colors.primary }}
                   thumbColor={colors.textLight}
                 />
+              </View>
+
+              {/* Opt-In Country Code Badge */}
+              <View
+                style={{
+                  padding: spacing.md,
+                  borderTopWidth: 1,
+                  borderTopColor: colors.borderDark,
+                }}
+              >
+                <Text variant="title" style={{ color: colors.text, fontSize: 15 }}>
+                  Leaderboard Region Badge (Opt-In)
+                </Text>
+                <Text
+                  variant="caption"
+                  style={{ color: colors.textMuted, marginTop: 2, marginBottom: 8, fontSize: 12 }}
+                >
+                  Optional 2-letter region pill shown on web/seasonal standings
+                </Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {[
+                    { code: null, label: 'HIDDEN' },
+                    { code: 'US', label: '🇺🇸 US' },
+                    { code: 'IN', label: '🇮🇳 IN' },
+                    { code: 'GB', label: '🇬🇧 GB' },
+                    { code: 'DE', label: '🇩🇪 DE' },
+                    { code: 'JP', label: '🇯🇵 JP' },
+                    { code: 'CA', label: '🇨🇦 CA' },
+                    { code: 'AU', label: '🇦🇺 AU' },
+                  ].map((opt) => {
+                    const active = countryCode === opt.code;
+                    return (
+                      <Pressable
+                        key={opt.label}
+                        accessibilityRole="button"
+                        onPress={() => void handleSelectCountryCode(opt.code)}
+                        style={[
+                          styles.cornerBtn,
+                          {
+                            paddingHorizontal: 10,
+                            paddingVertical: 6,
+                            borderColor: active ? colors.primary : colors.borderDark,
+                            backgroundColor: active ? colors.surfaceElevated : colors.surface,
+                          },
+                        ]}
+                      >
+                        <Text
+                          variant="caption"
+                          style={{
+                            color: active ? colors.primary : colors.textMuted,
+                            fontSize: 11,
+                            fontWeight: '700',
+                          }}
+                        >
+                          {opt.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
 
               {/* Privacy-Safe Diagnostics */}

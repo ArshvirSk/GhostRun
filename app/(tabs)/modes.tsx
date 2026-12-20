@@ -18,6 +18,7 @@ import {
 import { useHostStore } from '../../src/stores/hostStore';
 import { triggerHaptic } from '../../src/motion/haptics';
 import { TacticalPullRefreshScrollView } from '../../src/components/TacticalPullRefresh';
+import { useTranslation } from '../../src/lib/useTranslation';
 
 type PlayerFilter = 'all' | 'solo' | 'squad' | 'massive';
 type DifficultyFilter = 'all' | '1' | '2' | '3';
@@ -38,6 +39,7 @@ const MODIFIER_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
 
 export function ModesContent() {
   const { colors, spacing } = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -95,7 +97,7 @@ export function ModesContent() {
         ]}
       >
         <Text variant="display" style={{ color: colors.text, marginBottom: spacing.md }}>
-          GAME MODES
+          {t('modes.library_title')}
         </Text>
 
         {/* 2-Tab Segment Bar with Animated Slider */}

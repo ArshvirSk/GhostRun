@@ -19,6 +19,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { triggerHaptic } from '../../src/motion/haptics';
 import { getCompactMenuPreference } from '../../src/lib/accessibility';
+import { useTranslation } from '../../src/lib/useTranslation';
 
 import { PlayContent } from './play';
 import { ModesContent } from './modes';
@@ -114,6 +115,7 @@ function setSavedTabIndex(index: number) {
 
 export default function TabsLayout() {
   const { colors, isDark } = useTheme();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const { width: screenWidth } = useWindowDimensions();
@@ -346,7 +348,7 @@ export default function TabsLayout() {
               { color: activeTabIndex === 0 ? colors.primary : colors.textMuted },
             ]}
           >
-            Play
+            {t('tabs.play')}
           </Text>
         </Pressable>
 
@@ -372,7 +374,7 @@ export default function TabsLayout() {
               { color: activeTabIndex === 1 ? colors.primary : colors.textMuted },
             ]}
           >
-            Modes
+            {t('tabs.modes')}
           </Text>
         </Pressable>
 
@@ -397,7 +399,7 @@ export default function TabsLayout() {
               { color: activeTabIndex === 2 ? colors.primary : colors.textMuted },
             ]}
           >
-            You
+            {t('tabs.you')}
           </Text>
         </Pressable>
       </View>

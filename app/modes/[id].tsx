@@ -14,6 +14,7 @@ import { useHostStore } from '../../src/stores/hostStore';
 import { triggerHaptic } from '../../src/motion/haptics';
 import { ModeSimulationView } from '../../src/modes/components/ModeSimulationView';
 import { getModePreviewConfig } from '../../src/modes/modePreviewCatalog';
+import { useTranslation } from '../../src/lib/useTranslation';
 
 const EXTRA_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   noise_meter: 'volume-high-outline',
@@ -47,6 +48,7 @@ export default function ModeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const modeId = Array.isArray(id) ? id[0] : id;
   const { colors, spacing, radii } = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [modifiersOpen, setModifiersOpen] = useState(false);
@@ -361,7 +363,7 @@ export default function ModeDetailScreen() {
         {/* Host Mode Action Button */}
         <View style={[styles.bottomCtaWrap, { marginTop: spacing.md }]}>
           <Button
-            title={`Host ${module.name}`}
+            title={t('modes.host_btn', { mode: module.name })}
             variant="primary"
             size="lg"
             icon={<Ionicons name="play" size={18} color={colors.primaryText} />}

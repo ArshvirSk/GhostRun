@@ -25,6 +25,7 @@ import { listFriends, listFriendRequests, sendFriendRequest } from '../../src/li
 import { calculateHighlightAccolade } from '../../src/lib/seasonRecapCore';
 import { PinpointResultCard } from '../../src/components/PinpointResultCard';
 import { PinpointRoundResult } from '../../src/modes/pinpoint/types';
+import { useTranslation } from '../../src/lib/useTranslation';
 
 const MAP_STYLE =
   process.env.EXPO_PUBLIC_MAP_DARK_STYLE_URL || 'https://tiles.openfreemap.org/styles/dark';
@@ -250,6 +251,7 @@ export default function ResultScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { unitSystem } = useUnits();
+  const { t } = useTranslation();
   const gameId = Array.isArray(id) ? id[0] : id;
 
   const [state, setState] = useState<RoundResultState | null>(null);
@@ -1919,7 +1921,7 @@ export default function ResultScreen() {
             ) : (
               <>
                 <Ionicons name="refresh" size={15} color="#000000" />
-                <Text style={styles.playAgainBtnText}>PLAY AGAIN</Text>
+                <Text style={styles.playAgainBtnText}>{t('result.play_again')}</Text>
               </>
             )}
           </Pressable>

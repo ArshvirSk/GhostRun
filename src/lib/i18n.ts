@@ -57,6 +57,19 @@ export const TRANSLATION_CATALOG = {
     'alerts.countdown': '{seconds}s remaining',
     'alerts.hunter_distance': 'Hunter within {distance}m!',
 
+    // Tabs & Navigation UX
+    'tabs.play': 'Play',
+    'tabs.modes': 'Modes',
+    'tabs.you': 'You',
+    'modes.library_title': 'GAME MODES',
+    'modes.host_btn': 'Host {mode}',
+    'demo.title': 'Live Bot Demo Round',
+    'demo.start_runner': 'Start Runner Demo',
+    'demo.start_hunter': 'Start Hunter Demo',
+    'lobby.start_game': 'START GAME',
+    'lobby.not_ready': 'NOT READY',
+    'result.play_again': 'PLAY AGAIN',
+
     // Safety & SOS
     'safety.checkin_prompt': 'Safety Check-in: Confirm you are safe.',
     'safety.im_safe': "I'm safe",
@@ -103,6 +116,19 @@ export const TRANSLATION_CATALOG = {
     'alerts.boundary_warning': 'Aviso: Límite del área aproximándose.',
     'alerts.countdown': '{seconds}s restantes',
     'alerts.hunter_distance': '¡Cazador a menos de {distance}m!',
+
+    // Tabs & Navigation UX
+    'tabs.play': 'Jugar',
+    'tabs.modes': 'Modos',
+    'tabs.you': 'Tú',
+    'modes.library_title': 'MODOS DE JUEGO',
+    'modes.host_btn': 'Crear {mode}',
+    'demo.title': 'Ronda Demo con Bots',
+    'demo.start_runner': 'Iniciar Demo Corredor',
+    'demo.start_hunter': 'Iniciar Demo Cazador',
+    'lobby.start_game': 'INICIAR PARTIDA',
+    'lobby.not_ready': 'NO LISTO',
+    'result.play_again': 'JUGAR DE NUEVO',
 
     // Safety & SOS
     'safety.checkin_prompt': 'Control de seguridad: Confirma que estás a salvo.',
@@ -151,6 +177,19 @@ export const TRANSLATION_CATALOG = {
     'alerts.countdown': '{seconds}s verbleibend',
     'alerts.hunter_distance': 'Jäger innerhalb von {distance}m!',
 
+    // Tabs & Navigation UX
+    'tabs.play': 'Spielen',
+    'tabs.modes': 'Modi',
+    'tabs.you': 'Profil',
+    'modes.library_title': 'SPIELMODI',
+    'modes.host_btn': '{mode} hosten',
+    'demo.title': 'Live Bot Demo-Runde',
+    'demo.start_runner': 'Läufer-Demo starten',
+    'demo.start_hunter': 'Jäger-Demo starten',
+    'lobby.start_game': 'SPIEL STARTEN',
+    'lobby.not_ready': 'NICHT BEREIT',
+    'result.play_again': 'NOCHMAL SPIELEN',
+
     // Safety & SOS
     'safety.checkin_prompt': 'Sicherheits-Check: Bestätige deine Sicherheit.',
     'safety.im_safe': 'Ich bin in Sicherheit',
@@ -198,6 +237,19 @@ export const TRANSLATION_CATALOG = {
     'alerts.countdown': '{seconds}s restants',
     'alerts.hunter_distance': 'Chasseur à moins de {distance}m !',
 
+    // Tabs & Navigation UX
+    'tabs.play': 'Jouer',
+    'tabs.modes': 'Modes',
+    'tabs.you': 'Vous',
+    'modes.library_title': 'MODES DE JEU',
+    'modes.host_btn': 'Créer {mode}',
+    'demo.title': 'Démo Solo avec Bots',
+    'demo.start_runner': 'Lancer Démo Fugitif',
+    'demo.start_hunter': 'Lancer Démo Chasseur',
+    'lobby.start_game': 'LANCER LA PARTIE',
+    'lobby.not_ready': 'PAS PRÊT',
+    'result.play_again': 'REJOUER',
+
     // Safety & SOS
     'safety.checkin_prompt': 'Point de sécurité : Confirmez votre sécurité.',
     'safety.im_safe': 'Je vais bien',
@@ -244,6 +296,19 @@ export const TRANSLATION_CATALOG = {
     'alerts.boundary_warning': '警告: 作戦エリアの境界に接近中。',
     'alerts.countdown': '残り{seconds}秒',
     'alerts.hunter_distance': '{distance}m以内にハンター接近！',
+
+    // Tabs & Navigation UX
+    'tabs.play': 'プレイ',
+    'tabs.modes': 'モード',
+    'tabs.you': 'プロフィール',
+    'modes.library_title': 'ゲームモード',
+    'modes.host_btn': '{mode}を作成',
+    'demo.title': 'ソロボット・デモラウンド',
+    'demo.start_runner': 'ランナーデモを開始',
+    'demo.start_hunter': 'ハンターデモを開始',
+    'lobby.start_game': 'ゲーム開始',
+    'lobby.not_ready': '準備解除',
+    'result.play_again': 'もう一度プレイ',
 
     // Safety & SOS
     'safety.checkin_prompt': '安否確認: 安全を確認してください。',
