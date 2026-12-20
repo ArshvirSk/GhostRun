@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Modal } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -13,6 +13,7 @@ import { getModeModule } from '../../src/modes/registry';
 import { useHostStore } from '../../src/stores/hostStore';
 import { triggerHaptic } from '../../src/motion/haptics';
 import { ModeSimulationView } from '../../src/modes/components/ModeSimulationView';
+import { getModePreviewConfig } from '../../src/modes/modePreviewCatalog';
 
 const EXTRA_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   noise_meter: 'volume-high-outline',
@@ -49,7 +50,11 @@ export default function ModeDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [modifiersOpen, setModifiersOpen] = useState(false);
+  const [guideTab, setGuideTab] = useState<'player' | 'leader'>('player');
+  const [exampleModalVisible, setExampleModalVisible] = useState(false);
+  const [examplePerspective, setExamplePerspective] = useState<'runner' | 'hunter'>('runner');
   const module = modeId ? getModeModule(modeId) : undefined;
+  const previewConfig = getModePreviewConfig(modeId || 'classic_chase');
 
   if (!module) {
     return (
@@ -151,30 +156,67 @@ export default function ModeDetailScreen() {
           <RulesCard module={module} />
         </View>
 
-        {/* Tips & Mechanics */}
-        {module.briefing?.intel && module.briefing.intel.length > 0 && (
-          <Card
-            variant="default"
-            style={[styles.intelCard, { marginTop: spacing.md, backgroundColor: colors.surface }]}
-          >
-            <Text variant="label" style={{ color: colors.radarScan, marginBottom: spacing.xs }}>
-              TIPS & HOW IT WORKS
+        {/* Tips & Role Tutorials (Player Tutorial / Leader Guide) */}
+        <Card
+          variant="default"
+          style={[styles.intelCard, { marginTop: spacing.md, backgroundColor: colors.surface }]}
+        >
+          <View style={styles.guideHeaderRow}>
+            <Text variant="label" style={{ color: colors.radarScan }}>
+              FIELD BRIEFING & GUIDES
             </Text>
-            {module.briefing.intel.map((bullet, idx) => (
-              <View key={idx} style={styles.bulletRow}>
-                <Text variant="mono" style={{ color: colors.radarScan, marginRight: spacing.xs }}>
-                  ▸
-                </Text>
-                <Text
-                  variant="body"
-                  style={{ color: colors.text, flex: 1, fontSize: 13, lineHeight: 18 }}
-                >
-                  {bullet}
-                </Text>
-              </View>
-            ))}
-          </Card>
-        )}
+            <View style={styles.guideTabsWrap}>
+              {(['player', 'leader'] as const).map((tab) => {
+                const active = guideTab === tab;
+                return (
+                  <Pressable
+                    key={tab}
+                    accessibilityRole="button"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      setGuideTab(tab);
+                    }}
+                    style={[
+                      styles.guideTabPill,
+                      {
+                        borderColor: active ? colors.radarScan : colors.borderDark,
+                        backgroundColor: active ? `${colors.radarScan}22` : 'transparent',
+                      },
+                    ]}
+                  >
+                    <Text
+                      variant="caption"
+                      style={{
+                        fontSize: 10,
+                        fontWeight: '800',
+                        color: active ? colors.radarScan : colors.textMuted,
+                      }}
+                    >
+                      {tab === 'player' ? 'PLAYER TUTORIAL' : 'LEADER GUIDE'}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          {(guideTab === 'player'
+            ? previewConfig.playerGuideSteps
+            : previewConfig.leaderGuideSteps
+          ).map((stepText, idx) => (
+            <View key={idx} style={styles.bulletRow}>
+              <Text variant="mono" style={{ color: colors.radarScan, marginRight: spacing.xs }}>
+                {idx + 1}.
+              </Text>
+              <Text
+                variant="body"
+                style={{ color: colors.text, flex: 1, fontSize: 13, lineHeight: 18 }}
+              >
+                {stepText}
+              </Text>
+            </View>
+          ))}
+        </Card>
 
         {/* Compatible Modifiers & Roles Accordion */}
         {compatibleModules.length > 0 && (
@@ -287,10 +329,34 @@ export default function ModeDetailScreen() {
           </View>
         )}
 
-        {/* Visual Tactical Simulation: Mode in Action */}
+        {/* Visual Tactical Simulation + Interactive Example Screen Trigger */}
         <SimulationErrorBoundary>
           <ModeSimulationView modeId={module.id} />
         </SimulationErrorBoundary>
+
+        <View style={styles.previewActionsRow}>
+          <Button
+            title="Example Screen (Live HUD)"
+            variant="secondary"
+            size="md"
+            style={{ flex: 1 }}
+            icon={<Ionicons name="phone-portrait-outline" size={16} color={colors.text} />}
+            onPress={() => {
+              triggerHaptic('buttonTap');
+              setExampleModalVisible(true);
+            }}
+          />
+          <Button
+            title="Try Demo Sim"
+            variant="secondary"
+            size="md"
+            icon={<Ionicons name="game-controller-outline" size={16} color={colors.accent} />}
+            onPress={() => {
+              triggerHaptic('buttonTap');
+              router.push('/demo-round' as any);
+            }}
+          />
+        </View>
 
         {/* Host Mode Action Button */}
         <View style={[styles.bottomCtaWrap, { marginTop: spacing.md }]}>
@@ -303,6 +369,147 @@ export default function ModeDetailScreen() {
           />
         </View>
       </ScrollView>
+
+      {/* Interactive Live HUD "Example Screen" Modal */}
+      <Modal
+        visible={exampleModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setExampleModalVisible(false)}
+      >
+        <View style={styles.exampleOverlay}>
+          <Card
+            variant="elevated"
+            style={[
+              styles.exampleSheet,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderDark,
+                borderRadius: radii.card,
+              },
+            ]}
+          >
+            <View style={styles.exampleHeader}>
+              <View style={{ flex: 1 }}>
+                <Text variant="label" style={{ color: colors.accent }}>
+                  EXAMPLE HUD · {module.name.toUpperCase()}
+                </Text>
+                <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
+                  Toggle live in-match perspective before deploying
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close Example Screen"
+                onPress={() => setExampleModalVisible(false)}
+                style={styles.exampleCloseBtn}
+              >
+                <Ionicons name="close" size={20} color={colors.textMuted} />
+              </Pressable>
+            </View>
+
+            <View style={styles.perspectiveSwitchRow}>
+              {(['runner', 'hunter'] as const).map((side) => {
+                const active = examplePerspective === side;
+                const sideColor = side === 'runner' ? colors.primary : colors.danger;
+                return (
+                  <Pressable
+                    key={side}
+                    accessibilityRole="button"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      setExamplePerspective(side);
+                    }}
+                    style={[
+                      styles.perspectiveBtn,
+                      {
+                        borderColor: active ? sideColor : colors.borderDark,
+                        backgroundColor: active ? `${sideColor}22` : colors.surfaceElevated,
+                      },
+                    ]}
+                  >
+                    <Text
+                      variant="caption"
+                      style={{
+                        color: active ? sideColor : colors.textMuted,
+                        fontWeight: '800',
+                      }}
+                    >
+                      {side === 'runner'
+                        ? previewConfig.runnerLabel.toUpperCase()
+                        : (previewConfig.hunterLabel || 'OPPONENT').toUpperCase()}{' '}
+                      VIEW
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View
+              style={[
+                styles.hudMockViewport,
+                {
+                  borderColor: examplePerspective === 'runner' ? colors.primary : colors.danger,
+                },
+              ]}
+            >
+              <View style={styles.hudMockTopPill}>
+                <Text variant="mono" style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
+                  14:22 LEFT
+                </Text>
+                <Chip
+                  label={examplePerspective === 'runner' ? 'PING 19s' : 'SCANNING'}
+                  variant={examplePerspective === 'runner' ? 'accent' : 'danger'}
+                  size="sm"
+                />
+              </View>
+
+              <View style={styles.hudMockCenter}>
+                <View
+                  style={[
+                    styles.hudMockRingOuter,
+                    {
+                      borderColor: examplePerspective === 'runner' ? colors.primary : colors.danger,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.hudMockDot,
+                      {
+                        backgroundColor:
+                          examplePerspective === 'runner' ? colors.primary : colors.danger,
+                      },
+                    ]}
+                  />
+                </View>
+                <Text
+                  variant="mono"
+                  style={{ color: '#E2E8F0', fontSize: 11, fontWeight: '700', marginTop: 10 }}
+                >
+                  {examplePerspective === 'runner'
+                    ? previewConfig.runnerHudStatus
+                    : previewConfig.hunterHudStatus}
+                </Text>
+              </View>
+
+              <View style={styles.hudMockBottomBar}>
+                <Chip
+                  label={
+                    examplePerspective === 'runner'
+                      ? previewConfig.runnerActionLabel
+                      : previewConfig.hunterActionLabel
+                  }
+                  variant={examplePerspective === 'runner' ? 'accent' : 'danger'}
+                  size="sm"
+                />
+                <Chip label="TEAM RADIO" variant="default" size="sm" />
+                <Chip label="SOS" variant="muted" size="sm" />
+              </View>
+            </View>
+          </Card>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -402,5 +609,98 @@ const styles = StyleSheet.create({
   },
   bottomCtaWrap: {
     paddingTop: 8,
+  },
+  guideHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 8,
+    flexWrap: 'wrap',
+  },
+  guideTabsWrap: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  guideTabPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  previewActionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 12,
+  },
+  exampleOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(10,10,14,0.82)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  exampleSheet: {
+    padding: 18,
+    borderWidth: 1,
+    gap: 14,
+  },
+  exampleHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  exampleCloseBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  perspectiveSwitchRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  perspectiveBtn: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  hudMockViewport: {
+    backgroundColor: '#0A0D12',
+    borderRadius: 20,
+    borderWidth: 1.5,
+    padding: 14,
+    minHeight: 240,
+    justifyContent: 'space-between',
+  },
+  hudMockTopPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  hudMockCenter: {
+    alignItems: 'center',
+    paddingVertical: 18,
+  },
+  hudMockRingOuter: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hudMockDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+  },
+  hudMockBottomBar: {
+    flexDirection: 'row',
+    gap: 6,
+    flexWrap: 'wrap',
   },
 });

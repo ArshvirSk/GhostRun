@@ -14,6 +14,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { Text } from '../../ui/Text';
 import { Chip } from '../../ui/Chip';
 import { triggerHaptic } from '../../motion/haptics';
+import { getModePreviewConfig } from '../modePreviewCatalog';
 
 const DARK_MAP = require('../../../assets/onboarding/tactical-city-map-portrait.jpg');
 const LIGHT_MAP = require('../../../assets/onboarding/tactical-city-map-light.jpg');
@@ -22,74 +23,9 @@ interface ModeSimulationViewProps {
   modeId: string;
 }
 
-interface SimConfig {
-  title: string;
-  subtitle: string;
-  runnerLabel: string;
-  hunterLabel?: string;
-  hasTarget?: boolean;
-  targetLabel?: string;
-  hasJail?: boolean;
-  hasShrinkingZone?: boolean;
-  hasTerritories?: boolean;
-  hasGhost?: boolean;
-}
-
-const MODE_CONFIGS: Record<string, SimConfig> = {
-  classic_chase: {
-    title: 'EXTRACTION INFILTRATION',
-    subtitle: 'Runner moves toward secret target; hunter tracks via delayed radar pings',
-    runnerLabel: 'Runner',
-    hunterLabel: 'Hunter',
-    hasTarget: true,
-    targetLabel: 'EXTRACTION',
-  },
-  tag_hunt: {
-    title: 'ZONE CONTRACTION PURSUIT',
-    subtitle: 'Perimeter contracts; runners evade hunters to outlast the timer',
-    runnerLabel: 'Runner',
-    hunterLabel: 'Hunter',
-    hasShrinkingZone: true,
-  },
-  jailbreak: {
-    title: 'PRISON INFILTRATION & RESCUE',
-    subtitle: 'Free runner infiltrates secure jail zone to break out tagged teammates',
-    runnerLabel: 'Infiltrator',
-    hunterLabel: 'Guard',
-    hasJail: true,
-  },
-  assassin_ring: {
-    title: 'CIRCULAR TARGET PURSUIT',
-    subtitle: 'Every player tracks an assigned target while being hunted by another',
-    runnerLabel: 'Agent A',
-    hunterLabel: 'Target B',
-  },
-  relay_heist: {
-    title: 'INTEL RELAY EXCHANGE',
-    subtitle: 'Runners pass the glowing intel beacon between zones while evading patrols',
-    runnerLabel: 'Carrier',
-    hunterLabel: 'Patrol',
-    hasTarget: true,
-    targetLabel: 'EXCHANGE',
-  },
-  territory_pulse: {
-    title: 'TERRITORY CAPTURE & HOLD',
-    subtitle: 'Teams contest and control active pulse sectors across the street grid',
-    runnerLabel: 'Team Alpha',
-    hunterLabel: 'Team Bravo',
-    hasTerritories: true,
-  },
-  ghost_duel: {
-    title: 'AFTERIMAGE TIME TRIAL',
-    subtitle: 'Race head-to-head against a recorded ghost runner pace along the streets',
-    runnerLabel: 'You',
-    hasGhost: true,
-  },
-};
-
 export function ModeSimulationView({ modeId }: ModeSimulationViewProps) {
   const { isDark, colors, radii, spacing } = useTheme();
-  const config = MODE_CONFIGS[modeId] || MODE_CONFIGS.classic_chase;
+  const config = getModePreviewConfig(modeId);
   const [isPlaying, setIsPlaying] = useState(true);
 
   // Position animated values in pixels (all useNativeDriver: true via transform)
