@@ -71,6 +71,8 @@ function RootNavigator() {
         <Stack.Screen name="home" />
         <Stack.Screen name="create" />
         <Stack.Screen name="join" />
+        <Stack.Screen name="demo-round" />
+        <Stack.Screen name="offline-round" />
         <Stack.Screen name="lobby/[id]" />
         <Stack.Screen name="target/[id]" />
         <Stack.Screen name="game/[id]" />

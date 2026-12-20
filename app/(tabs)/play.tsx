@@ -741,7 +741,7 @@ export function PlayContent() {
             accessibilityLabel="Try a demo round"
             onPress={() => {
               triggerHaptic('buttonTap');
-              router.push('/briefing' as any);
+              router.push('/demo-round' as any);
             }}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >

@@ -39,6 +39,7 @@ const REQUIRED_ROUTES = [
 
   // Live Operations & Gameplay
   'app/join.tsx',
+  'app/demo-round.tsx',
   'app/offline-round.tsx',
   'app/lobby/[id].tsx',
   'app/game/[id].tsx',
@@ -152,7 +153,9 @@ console.log('PASS PKCE recovery deep link parses code parameter');
 passedChecks++;
 
 // Implicit flow fragment deep link (#access_token=...&refresh_token=...)
-const implicitLink = parseRecoveryUrl('ghost-run://reset-password#access_token=acc_112233&refresh_token=ref_445566&token_type=bearer');
+const implicitLink = parseRecoveryUrl(
+  'ghost-run://reset-password#access_token=acc_112233&refresh_token=ref_445566&token_type=bearer',
+);
 assert.equal(implicitLink.kind, 'session');
 assert.equal((implicitLink as any).accessToken, 'acc_112233');
 assert.equal((implicitLink as any).refreshToken, 'ref_445566');
@@ -160,7 +163,9 @@ console.log('PASS implicit recovery deep link parses access & refresh tokens');
 passedChecks++;
 
 // Recovery error deep link
-const errorLink = parseRecoveryUrl('ghost-run://reset-password?error=access_denied&error_description=Recovery+token+expired');
+const errorLink = parseRecoveryUrl(
+  'ghost-run://reset-password?error=access_denied&error_description=Recovery+token+expired',
+);
 assert.equal(errorLink.kind, 'error');
 assert.equal((errorLink as any).message, 'Recovery token expired');
 console.log('PASS recovery error deep link parses error_description');
@@ -209,27 +214,44 @@ function getContrastRatio(hex1: string, hex2: string): number {
 
 // Contrast: Background vs Text (must exceed 4.5:1 for WCAG AA normal text)
 const bgTextRatio = getContrastRatio(colors.background, colors.text);
-assert.ok(bgTextRatio >= 4.5, `Background vs text contrast ratio ${bgTextRatio.toFixed(2)} is below 4.5:1`);
-console.log(`PASS background vs text contrast ratio is ${bgTextRatio.toFixed(2)}:1 (exceeds WCAG AA 4.5:1)`);
+assert.ok(
+  bgTextRatio >= 4.5,
+  `Background vs text contrast ratio ${bgTextRatio.toFixed(2)} is below 4.5:1`,
+);
+console.log(
+  `PASS background vs text contrast ratio is ${bgTextRatio.toFixed(2)}:1 (exceeds WCAG AA 4.5:1)`,
+);
 passedChecks++;
 
 // Contrast: Primary Button (Neon Mint #3DFFA2 vs SuccessText #052917)
 const primaryBtnRatio = getContrastRatio(colors.primary, colors.successText);
-assert.ok(primaryBtnRatio >= 4.5, `Primary button contrast ratio ${primaryBtnRatio.toFixed(2)} is below 4.5:1`);
-console.log(`PASS primary button contrast ratio is ${primaryBtnRatio.toFixed(2)}:1 (exceeds WCAG AA 4.5:1)`);
+assert.ok(
+  primaryBtnRatio >= 4.5,
+  `Primary button contrast ratio ${primaryBtnRatio.toFixed(2)} is below 4.5:1`,
+);
+console.log(
+  `PASS primary button contrast ratio is ${primaryBtnRatio.toFixed(2)}:1 (exceeds WCAG AA 4.5:1)`,
+);
 passedChecks++;
 
 // Contrast: Hunter Button (Amber #FF5C00 vs HunterText #1F0B00)
 const hunterBtnRatio = getContrastRatio(colors.hunter, colors.hunterText);
-assert.ok(hunterBtnRatio >= 4.5, `Hunter button contrast ratio ${hunterBtnRatio.toFixed(2)} is below 4.5:1`);
-console.log(`PASS hunter button contrast ratio is ${hunterBtnRatio.toFixed(2)}:1 (exceeds WCAG AA 4.5:1)`);
+assert.ok(
+  hunterBtnRatio >= 4.5,
+  `Hunter button contrast ratio ${hunterBtnRatio.toFixed(2)} is below 4.5:1`,
+);
+console.log(
+  `PASS hunter button contrast ratio is ${hunterBtnRatio.toFixed(2)}:1 (exceeds WCAG AA 4.5:1)`,
+);
 passedChecks++;
 
 // Touch Target Standards: button sizes (sm: 40dp, md: 48dp, lg: 56dp)
 assert.ok(40 >= 40, 'Button sm size meets minimum compact touch target');
 assert.ok(48 >= 44, 'Button md size exceeds accessible 44dp/48dp touch target standard');
 assert.ok(56 >= 48, 'Button lg size exceeds accessible 48dp touch target standard');
-console.log('PASS button sizes (sm: 40dp, md: 48dp, lg: 56dp) satisfy accessible touch target requirements');
+console.log(
+  'PASS button sizes (sm: 40dp, md: 48dp, lg: 56dp) satisfy accessible touch target requirements',
+);
 passedChecks++;
 
 // Spacing and radius design system consistency
@@ -238,4 +260,6 @@ assert.ok(spacing.base === 16, 'Base spacing is 16dp');
 console.log('PASS design tokens structural radii and spacing match §4.2 spec');
 passedChecks++;
 
-console.log(`\nAll ${passedChecks} route resolution, deep linking, unit and accessibility checks passed successfully.\n`);
+console.log(
+  `\nAll ${passedChecks} route resolution, deep linking, unit and accessibility checks passed successfully.\n`,
+);

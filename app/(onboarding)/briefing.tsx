@@ -51,11 +51,7 @@ export default function BriefingScreen() {
 
   const handleDemoRound = async () => {
     await AsyncStorage.setItem('@ghostrun:onboarded', 'true');
-    if (isAuthenticated) {
-      router.push('/play' as any);
-    } else {
-      router.push('/signin' as any);
-    }
+    router.push('/demo-round' as any);
   };
 
   const handleFinish = async () => {
