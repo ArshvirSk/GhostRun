@@ -21,8 +21,10 @@ ios/
 supabase/.temp/
 supabase/.branches/
 release/*.apk
+release/*.aab
 !release/*.md
 *.apk
+*.aab
 .temp_renders/
 playculturess/
 docs/screenshots/_original/

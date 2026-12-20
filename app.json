@@ -2,7 +2,7 @@
   "expo": {
     "name": "GhostRun",
     "slug": "ghostrun",
-    "version": "2.9.24",
+    "version": "2.9.25",
     "updates": {
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
@@ -27,7 +27,7 @@
     },
     "android": {
       "package": "com.ghostrun.app",
-      "versionCode": 39,
+      "versionCode": 40,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFFFFF"
