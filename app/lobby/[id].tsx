@@ -1213,8 +1213,8 @@ export default function LobbyScreen() {
                     style={[
                       styles.unassignedPromptCard,
                       {
-                        backgroundColor: isBlindRandom ? '#0E0E15' : colors.surfaceElevated,
-                        borderColor: isBlindRandom ? 'rgba(255, 184, 0, 0.55)' : colors.accent,
+                        backgroundColor: isBlindRandom ? '#0B0B14' : colors.surfaceElevated,
+                        borderColor: isBlindRandom ? 'rgba(167, 139, 250, 0.65)' : colors.accent,
                       },
                     ]}
                   >
@@ -1247,10 +1247,10 @@ export default function LobbyScreen() {
                           numberOfLines={1}
                           style={[
                             styles.unassignedPromptTitle,
-                            { color: isBlindRandom ? '#FFB800' : colors.accent },
+                            { color: isBlindRandom ? '#CCFF00' : colors.accent },
                           ]}
                         >
-                          {isBlindRandom ? 'WHO IS IT?' : 'CHOOSE A TEAM'}
+                          {isBlindRandom ? 'BLIND DEPLOY' : 'CHOOSE A TEAM'}
                         </Text>
                       </View>
                       {isBlindRandom && (
@@ -1263,16 +1263,16 @@ export default function LobbyScreen() {
                     <Text
                       style={[
                         styles.unassignedPromptSubtitle,
-                        { color: isBlindRandom ? '#E4E4EA' : colors.textMuted },
+                        { color: isBlindRandom ? '#D4D4D8' : colors.textMuted },
                       ]}
                     >
                       {isBlindRandom
                         ? activePlayers.length >= 2
-                          ? `${blindHunterCount} ${blindHunterCount === 1 ? 'Hunter' : 'Hunters'} · ${activePlayers.length - blindHunterCount} ${activePlayers.length - blindHunterCount === 1 ? 'Runner' : 'Runners'} — roles reveal full-screen when you start.`
-                          : `${blindHunterCount} ${blindHunterCount === 1 ? 'Hunter' : 'Hunters'} queued — roles stay secret until launch.`
+                          ? `${blindHunterCount} ${blindHunterCount === 1 ? 'Hunter' : 'Hunters'} · ${activePlayers.length - blindHunterCount} ${activePlayers.length - blindHunterCount === 1 ? 'Runner' : 'Runners'} — clearances decrypt at launch.`
+                          : `${blindHunterCount} ${blindHunterCount === 1 ? 'Hunter' : 'Hunters'} locked — teams stay masked until launch.`
                         : ownPlayer?.team === 'unassigned'
                           ? 'Pick a side before marking yourself ready.'
-                          : 'Manual teams active. Switch to Secret Random below anytime.'}
+                          : 'Manual teams active. Switch to Blind Deploy anytime.'}
                     </Text>
 
                     {!isBlindRandom && ownPlayer?.team === 'unassigned' && (
@@ -1336,22 +1336,22 @@ export default function LobbyScreen() {
                             styles.blindToggleBtn,
                             {
                               backgroundColor: isBlindRandom
-                                ? 'rgba(255, 184, 0, 0.16)'
+                                ? 'rgba(204, 255, 0, 0.14)'
                                 : 'rgba(255, 255, 255, 0.05)',
-                              borderColor: isBlindRandom ? '#FFB800' : colors.borderDark,
+                              borderColor: isBlindRandom ? '#CCFF00' : colors.borderDark,
                             },
                           ]}
                         >
                           <Ionicons
-                            name={isBlindRandom ? 'help-circle' : 'shuffle-outline'}
+                            name={isBlindRandom ? 'radio' : 'shuffle-outline'}
                             size={16}
-                            color={isBlindRandom ? '#FFB800' : colors.text}
+                            color={isBlindRandom ? '#CCFF00' : colors.text}
                           />
                           <Text
                             numberOfLines={1}
                             style={[
                               styles.blindToggleText,
-                              { color: isBlindRandom ? '#FFD466' : colors.text },
+                              { color: isBlindRandom ? '#CCFF00' : colors.text },
                             ]}
                           >
                             {isBlindRandom ? 'RANDOM: ON' : '? RANDOM'}
@@ -1362,9 +1362,9 @@ export default function LobbyScreen() {
                           style={[
                             styles.hunterStepperBox,
                             {
-                              backgroundColor: 'rgba(232, 13, 43, 0.14)',
+                              backgroundColor: 'rgba(255, 31, 75, 0.14)',
                               borderColor: isBlindRandom
-                                ? 'rgba(232, 13, 43, 0.55)'
+                                ? 'rgba(255, 31, 75, 0.55)'
                                 : colors.borderDark,
                             },
                           ]}
@@ -2859,29 +2859,29 @@ const styles = StyleSheet.create({
   mysteryEmblem: {
     width: 24,
     height: 24,
-    borderRadius: 7,
-    backgroundColor: 'rgba(255, 184, 0, 0.18)',
+    borderRadius: 6,
+    backgroundColor: 'rgba(204, 255, 0, 0.14)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 184, 0, 0.55)',
+    borderColor: 'rgba(204, 255, 0, 0.55)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   mysteryEmblemText: {
-    color: '#FFB800',
+    color: '#CCFF00',
     fontSize: 15,
     fontFamily: 'Archivo-Bold',
     fontWeight: '900',
   },
   blindStatusPill: {
-    backgroundColor: 'rgba(255, 184, 0, 0.14)',
+    backgroundColor: 'rgba(167, 139, 250, 0.16)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 184, 0, 0.55)',
-    borderRadius: 999,
-    paddingHorizontal: 9,
+    borderColor: 'rgba(167, 139, 250, 0.55)',
+    borderRadius: 8,
+    paddingHorizontal: 8,
     paddingVertical: 3,
   },
   blindStatusPillText: {
-    color: '#FFD466',
+    color: '#E9D5FF',
     fontSize: 9,
     fontFamily: 'Archivo-Bold',
     fontWeight: '900',
