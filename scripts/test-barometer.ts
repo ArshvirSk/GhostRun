@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import {
+  buildFloorLevelsDesc,
   computeDifferentialVerticalMeters,
   filterPocketPressureSpikes,
+  formatFloorElevationLabel,
   formatFloorLabel,
+  formatFloorLongLabel,
   isVerticalTagEligible,
   normalizeFloorBounds,
   pressureToHeightM,
   stepFloorWithHysteresis,
 } from '../src/lib/barometerCore';
+import { buildingFootprintCorners, buildingFootprintRing } from '../src/lib/geo';
 
 console.log('\n--- Pillar 1: Z-Axis Barometer Floor Calibration Tests ---');
 
@@ -52,5 +56,16 @@ assert.equal(formatFloorLabel(3), '3F');
 
 const bounds = normalizeFloorBounds(-1, 4);
 assert.equal(bounds.levelsCount, 6);
+assert.deepEqual(buildFloorLevelsDesc(-1, 4), [4, 3, 2, 1, 0, -1]);
+assert.equal(formatFloorLongLabel(0), 'G Floor');
+assert.equal(formatFloorLongLabel(2), '2F');
+assert.equal(formatFloorElevationLabel(2, 2, 3.3), '2F · SAME FLOOR');
+assert.equal(formatFloorElevationLabel(3, 1, 3.3), '↑ 3F (+6.6m)');
+assert.equal(formatFloorElevationLabel(-1, 0, 3.3), '↓ B1 (-3.3m)');
+
+const fpCorners = buildingFootprintCorners({ latitude: 19.16, longitude: 72.84 }, 80);
+assert.equal(fpCorners.length, 4, 'Building footprint has 4 corner vertices');
+const fpPoly = buildingFootprintRing({ latitude: 19.16, longitude: 72.84 }, 80);
+assert.equal(fpPoly.geometry.coordinates[0].length, 5, 'Building footprint ring is closed');
 
 console.log('ALL Z-Axis Barometer calibration tests passed.\n');

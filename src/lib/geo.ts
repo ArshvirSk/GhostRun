@@ -76,6 +76,25 @@ export function circleRing(center: LngLat, radiusM: number): CircleFeature {
   };
 }
 
+/** Rotated square perimeter corners (NE/SE/SW/NW) for 3D Multi-Floor building bounds. */
+export function buildingFootprintCorners(center: LngLat, halfDiagM: number): [number, number][] {
+  const clamped = Math.max(30, Math.min(2000, halfDiagM));
+  return [45, 135, 225, 315].map((bearing) => {
+    const p = projectPoint(center, clamped, bearing);
+    return [p.longitude, p.latitude];
+  });
+}
+
+/** Closed polygon ring framing an indoor building footprint at `center`. */
+export function buildingFootprintRing(center: LngLat, halfDiagM: number): CircleFeature {
+  const corners = buildingFootprintCorners(center, halfDiagM);
+  return {
+    type: 'Feature',
+    properties: {},
+    geometry: { type: 'Polygon', coordinates: [[...corners, corners[0]]] },
+  };
+}
+
 /** "2m ago" style age label used by ping markers and the HUD. */
 export function formatAge(seconds: number): string {
   const value = Math.max(0, Math.round(seconds));

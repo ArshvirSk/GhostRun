@@ -53,6 +53,8 @@ export interface HostState {
     minFloor: number;
     maxFloor: number;
     floorHeightM: number;
+    sameFloorLock: boolean;
+    tarePressureHpa: number | null;
   };
   setCenter: (center: [number, number], mode?: 'my_location' | 'custom') => void;
   setRadius: (radius: number) => void;
@@ -65,7 +67,14 @@ export interface HostState {
     label: string;
   }) => void;
   setIndoor3d: (
-    patch: Partial<{ enabled: boolean; minFloor: number; maxFloor: number; floorHeightM: number }>,
+    patch: Partial<{
+      enabled: boolean;
+      minFloor: number;
+      maxFloor: number;
+      floorHeightM: number;
+      sameFloorLock: boolean;
+      tarePressureHpa: number | null;
+    }>,
   ) => void;
 
   // Build Payload
@@ -161,7 +170,14 @@ export const useHostStore = create<HostState>((set, get) => ({
   placements: {},
   isPublic: false,
   launchSchedule: { mode: 'now', scheduledAtIso: null, label: 'Start Immediately' },
-  indoor3d: { enabled: false, minFloor: 0, maxFloor: 3, floorHeightM: 3.3 },
+  indoor3d: {
+    enabled: false,
+    minFloor: 0,
+    maxFloor: 4,
+    floorHeightM: 3.3,
+    sameFloorLock: true,
+    tarePressureHpa: null,
+  },
 
   setMode: (modeId: string) => {
     const mod = getModeModule(modeId);
@@ -401,6 +417,10 @@ export const useHostStore = create<HostState>((set, get) => ({
         min_floor: state.indoor3d.minFloor,
         max_floor: state.indoor3d.maxFloor,
         floor_height_m: state.indoor3d.floorHeightM,
+        same_floor_lock: state.indoor3d.sameFloorLock,
+        ...(state.indoor3d.tarePressureHpa !== null
+          ? { tare_pressure_hpa: state.indoor3d.tarePressureHpa }
+          : {}),
       };
     }
 
@@ -442,7 +462,14 @@ export const useHostStore = create<HostState>((set, get) => ({
       placements: {},
       isPublic: false,
       launchSchedule: { mode: 'now', scheduledAtIso: null, label: 'Start Immediately' },
-      indoor3d: { enabled: false, minFloor: 0, maxFloor: 3, floorHeightM: 3.3 },
+      indoor3d: {
+        enabled: false,
+        minFloor: 0,
+        maxFloor: 4,
+        floorHeightM: 3.3,
+        sameFloorLock: true,
+        tarePressureHpa: null,
+      },
     });
   },
 }));

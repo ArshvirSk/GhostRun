@@ -112,3 +112,39 @@ export function normalizeFloorBounds(
     levelsCount: maxF - minF + 1,
   };
 }
+
+/** Ordered descending floor numbers from `maxFloor` down to `minFloor` (for vertical elevator rails). */
+export function buildFloorLevelsDesc(minFloor: number, maxFloor: number): number[] {
+  const bounds = normalizeFloorBounds(minFloor, maxFloor);
+  const levels: number[] = [];
+  for (let f = bounds.maxFloor; f >= bounds.minFloor; f -= 1) {
+    levels.push(f);
+  }
+  return levels;
+}
+
+/** Readable floor subtitle shown under player/self pins (`G Floor`, `1F Floor`, `B1`). */
+export function formatFloorLongLabel(floor: number): string {
+  const f = Math.round(floor);
+  if (f === 0) return 'G Floor';
+  return formatFloorLabel(f);
+}
+
+/** Relative vertical floor delta badge (`SAME FLOOR`, `↑ 2F (+6.6m)`, `↓ B1 (-3.3m)`). */
+export function formatFloorElevationLabel(
+  targetFloor: number | null | undefined,
+  myFloor: number,
+  storyHeightM: number = BAROMETER_STANDARD_FLOOR_HEIGHT_M,
+): string | null {
+  if (targetFloor === null || targetFloor === undefined || !Number.isFinite(targetFloor)) {
+    return null;
+  }
+  const target = Math.round(targetFloor);
+  const mine = Math.round(myFloor);
+  const delta = target - mine;
+  if (delta === 0) return `${formatFloorLabel(target)} · SAME FLOOR`;
+  const deltaM = (delta * storyHeightM).toFixed(1);
+  const arrow = delta > 0 ? '↑' : '↓';
+  const signedM = delta > 0 ? `+${deltaM}m` : `${deltaM}m`;
+  return `${arrow} ${formatFloorLabel(target)} (${signedM})`;
+}
