@@ -89,7 +89,7 @@ export function RoleReveal({
     });
   }, [visible, reducedMotion, scanScale, scanOpacity, cardOpacity, cardTranslateY]);
 
-  const isHunter = role === 'hunter';
+  const isHunter = role === 'hunter' || role === 'double_agent';
   const roleColor = isHunter ? colors.hunter : colors.runner;
 
   return (

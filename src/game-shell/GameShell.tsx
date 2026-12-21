@@ -41,11 +41,13 @@ import { createShellActions } from './actions';
 import {
   selectActiveModifiers,
   selectActiveRoles,
+  selectHuntersCount,
   selectIsOutOfBounds,
   selectModeId,
   selectMyPlayer,
   selectMyRole,
   selectPings,
+  selectRunnersRemaining,
   selectTarget,
   selectTeammates,
 } from './selectors';
@@ -73,6 +75,9 @@ import { OperatorLayout } from './layouts/OperatorLayout';
 import { SpectatorLayout } from './layouts/SpectatorLayout';
 import { SprintLayout } from './layouts/SprintLayout';
 import { getActiveHudWidgets } from '../modes/hud-registry';
+import { getModeModule } from '../modes/registry';
+import { RoleReveal } from '../motion/RoleReveal';
+import { buildRoleRevealSummary, isBlindRandomEnabled } from '../lib/blindTeamsCore';
 import { triggerHaptic } from '../motion/haptics';
 import {
   generateProceduralZones,
@@ -509,6 +514,7 @@ export function GameShell({ gameId }: GameShellProps) {
   }, [backgroundSharing, batteryGuardOn, lastMovedAt, sharing]);
 
   // Derived state & selectors
+  const myPlayer = selectMyPlayer(state);
   const myRole = selectMyRole(state);
   const modeId = selectModeId(state);
   const modifiers = selectActiveModifiers(state);
@@ -545,6 +551,66 @@ export function GameShell({ gameId }: GameShellProps) {
   );
   const [pinpointCumulativeScore, setPinpointCumulativeScore] = useState<number>(0);
   const [pinpointViewfinderOpen, setPinpointViewfinderOpen] = useState<boolean>(false);
+  const [roleRevealChecked, setRoleRevealChecked] = useState<boolean>(false);
+  const [roleRevealDismissed, setRoleRevealDismissed] = useState<boolean>(false);
+
+  const revealStorageKey = useMemo(
+    () => (state?.my_player_id ? `@ghostrun:role_reveal_v1:${gameId}:${state.my_player_id}` : null),
+    [gameId, state?.my_player_id],
+  );
+
+  useEffect(() => {
+    if (!revealStorageKey) return;
+    let cancelled = false;
+    AsyncStorage.getItem(revealStorageKey)
+      .then((val) => {
+        if (cancelled) return;
+        if (val === '1') setRoleRevealDismissed(true);
+        setRoleRevealChecked(true);
+      })
+      .catch(() => {
+        if (!cancelled) setRoleRevealChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [revealStorageKey]);
+
+  const roleRevealSummary = useMemo(() => {
+    if (!state) return null;
+    return buildRoleRevealSummary({
+      myRole,
+      secretRole: myPlayer?.secret_role,
+      modeId,
+      modeTitle: getModeModule(modeId)?.name ?? null,
+      huntersCount: selectHuntersCount(state),
+      runnersCount: selectRunnersRemaining(state),
+      tagRadiusM: state.game.tag_radius_m || 20,
+      headStartS: state.game.head_start_s || 0,
+      isBlindRandom: isBlindRandomEnabled(state.game.mode_params as any),
+    });
+  }, [state, myRole, myPlayer?.secret_role, modeId]);
+
+  const roleRevealVisible = Boolean(
+    roleRevealChecked &&
+    !roleRevealDismissed &&
+    state &&
+    myPlayer &&
+    myPlayer.team !== 'unassigned' &&
+    myRole !== 'spectator' &&
+    (state.game.status === 'countdown' ||
+      state.game.status === 'head_start' ||
+      state.game.status === 'live') &&
+    roleRevealSummary,
+  );
+
+  const handleAcknowledgeRoleReveal = useCallback(() => {
+    triggerHaptic('buttonTap');
+    setRoleRevealDismissed(true);
+    if (revealStorageKey) {
+      void AsyncStorage.setItem(revealStorageKey, '1');
+    }
+  }, [revealStorageKey]);
   const [pinpointLastResult, setPinpointLastResult] = useState<{
     roundNumber: number;
     title: string;
@@ -1866,7 +1932,13 @@ export function GameShell({ gameId }: GameShellProps) {
         countdownSeconds={checkinCountdown}
         onConfirmOk={handleCheckinOk}
         onTriggerSos={handleCheckinSos}
-        visible={checkinVisible && !sosVisible && !pinpointViewfinderOpen && !pinpointLastResult}
+        visible={
+          checkinVisible &&
+          !sosVisible &&
+          !pinpointViewfinderOpen &&
+          !pinpointLastResult &&
+          !roleRevealVisible
+        }
       />
 
       {/* Indoor 3D Z-Axis Floor Elevator Rail (when indoor_3d.enabled) */}
@@ -2200,6 +2272,20 @@ export function GameShell({ gameId }: GameShellProps) {
             </Pressable>
           </View>
         </View>
+      )}
+
+      {/* Among Us-style Role Reveal at Launch */}
+      {roleRevealSummary && (
+        <RoleReveal
+          visible={roleRevealVisible}
+          role={roleRevealSummary.role}
+          roleTitle={roleRevealSummary.roleTitle}
+          codename={myPlayer?.display_name}
+          briefing={roleRevealSummary.briefing}
+          intelRules={roleRevealSummary.intelRules}
+          complexity={roleRevealSummary.complexity}
+          onAcknowledge={handleAcknowledgeRoleReveal}
+        />
       )}
     </View>
   );
