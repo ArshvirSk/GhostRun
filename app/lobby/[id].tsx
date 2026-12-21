@@ -1213,8 +1213,8 @@ export default function LobbyScreen() {
                     style={[
                       styles.unassignedPromptCard,
                       {
-                        backgroundColor: colors.surfaceElevated,
-                        borderColor: isBlindRandom ? '#A78BFA' : colors.accent,
+                        backgroundColor: isBlindRandom ? '#0E0E15' : colors.surfaceElevated,
+                        borderColor: isBlindRandom ? 'rgba(255, 184, 0, 0.55)' : colors.accent,
                       },
                     ]}
                   >
@@ -1224,31 +1224,33 @@ export default function LobbyScreen() {
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         gap: 8,
-                        marginBottom: 6,
+                        marginBottom: 8,
                       }}
                     >
                       <View
                         style={{
                           flexDirection: 'row',
                           alignItems: 'center',
-                          gap: 6,
+                          gap: 8,
                           flex: 1,
                           minWidth: 0,
                         }}
                       >
-                        <Ionicons
-                          name={isBlindRandom ? 'eye-off-outline' : 'shield-outline'}
-                          size={16}
-                          color={isBlindRandom ? '#A78BFA' : colors.accent}
-                        />
+                        {isBlindRandom ? (
+                          <View style={styles.mysteryEmblem}>
+                            <Text style={styles.mysteryEmblemText}>?</Text>
+                          </View>
+                        ) : (
+                          <Ionicons name="shield-outline" size={16} color={colors.accent} />
+                        )}
                         <Text
                           numberOfLines={1}
                           style={[
                             styles.unassignedPromptTitle,
-                            { color: isBlindRandom ? '#A78BFA' : colors.accent },
+                            { color: isBlindRandom ? '#FFB800' : colors.accent },
                           ]}
                         >
-                          CHOOSE A TEAM
+                          {isBlindRandom ? 'WHO IS IT?' : 'CHOOSE A TEAM'}
                         </Text>
                       </View>
                       {isBlindRandom && (
@@ -1258,14 +1260,19 @@ export default function LobbyScreen() {
                       )}
                     </View>
 
-                    <Text style={[styles.unassignedPromptSubtitle, { color: colors.textMuted }]}>
+                    <Text
+                      style={[
+                        styles.unassignedPromptSubtitle,
+                        { color: isBlindRandom ? '#E4E4EA' : colors.textMuted },
+                      ]}
+                    >
                       {isBlindRandom
                         ? activePlayers.length >= 2
-                          ? `${blindHunterCount} ${blindHunterCount === 1 ? 'Hunter' : 'Hunters'} & ${activePlayers.length - blindHunterCount} ${activePlayers.length - blindHunterCount === 1 ? 'Runner' : 'Runners'} will be secretly dealt at launch.`
-                          : `${blindHunterCount} ${blindHunterCount === 1 ? 'Hunter' : 'Hunters'} configured — teams stay hidden until game start.`
+                          ? `${blindHunterCount} ${blindHunterCount === 1 ? 'Hunter' : 'Hunters'} · ${activePlayers.length - blindHunterCount} ${activePlayers.length - blindHunterCount === 1 ? 'Runner' : 'Runners'} — roles reveal full-screen when you start.`
+                          : `${blindHunterCount} ${blindHunterCount === 1 ? 'Hunter' : 'Hunters'} queued — roles stay secret until launch.`
                         : ownPlayer?.team === 'unassigned'
                           ? 'Pick a side before marking yourself ready.'
-                          : 'Manual team selection is active. Admins can switch to Secret Random below.'}
+                          : 'Manual teams active. Switch to Secret Random below anytime.'}
                     </Text>
 
                     {!isBlindRandom && ownPlayer?.team === 'unassigned' && (
@@ -1329,25 +1336,25 @@ export default function LobbyScreen() {
                             styles.blindToggleBtn,
                             {
                               backgroundColor: isBlindRandom
-                                ? 'rgba(167, 139, 250, 0.22)'
+                                ? 'rgba(255, 184, 0, 0.16)'
                                 : 'rgba(255, 255, 255, 0.05)',
-                              borderColor: isBlindRandom ? '#A78BFA' : colors.borderDark,
+                              borderColor: isBlindRandom ? '#FFB800' : colors.borderDark,
                             },
                           ]}
                         >
                           <Ionicons
-                            name={isBlindRandom ? 'eye-off' : 'shuffle-outline'}
-                            size={15}
-                            color={isBlindRandom ? '#D8B4FE' : colors.text}
+                            name={isBlindRandom ? 'help-circle' : 'shuffle-outline'}
+                            size={16}
+                            color={isBlindRandom ? '#FFB800' : colors.text}
                           />
                           <Text
                             numberOfLines={1}
                             style={[
                               styles.blindToggleText,
-                              { color: isBlindRandom ? '#E9D5FF' : colors.text },
+                              { color: isBlindRandom ? '#FFD466' : colors.text },
                             ]}
                           >
-                            {isBlindRandom ? 'RANDOM: ON' : 'RANDOM'}
+                            {isBlindRandom ? 'RANDOM: ON' : '? RANDOM'}
                           </Text>
                         </Pressable>
 
@@ -1355,9 +1362,9 @@ export default function LobbyScreen() {
                           style={[
                             styles.hunterStepperBox,
                             {
-                              backgroundColor: 'rgba(255, 69, 58, 0.1)',
+                              backgroundColor: 'rgba(232, 13, 43, 0.14)',
                               borderColor: isBlindRandom
-                                ? 'rgba(255, 69, 58, 0.45)'
+                                ? 'rgba(232, 13, 43, 0.55)'
                                 : colors.borderDark,
                             },
                           ]}
@@ -2849,20 +2856,36 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: 0.3,
   },
-  blindStatusPill: {
-    backgroundColor: 'rgba(167, 139, 250, 0.18)',
+  mysteryEmblem: {
+    width: 24,
+    height: 24,
+    borderRadius: 7,
+    backgroundColor: 'rgba(255, 184, 0, 0.18)',
     borderWidth: 1,
-    borderColor: '#A78BFA',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    borderColor: 'rgba(255, 184, 0, 0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mysteryEmblemText: {
+    color: '#FFB800',
+    fontSize: 15,
+    fontFamily: 'Archivo-Bold',
+    fontWeight: '900',
+  },
+  blindStatusPill: {
+    backgroundColor: 'rgba(255, 184, 0, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 184, 0, 0.55)',
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
   },
   blindStatusPillText: {
-    color: '#E9D5FF',
+    color: '#FFD466',
     fontSize: 9,
     fontFamily: 'Archivo-Bold',
-    fontWeight: '800',
-    letterSpacing: 0.6,
+    fontWeight: '900',
+    letterSpacing: 0.7,
   },
   blindAdminRow: {
     flexDirection: 'row',
