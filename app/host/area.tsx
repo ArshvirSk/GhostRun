@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   Modal,
   ScrollView,
+  Switch,
   TextInput,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -17,9 +18,23 @@ import {
   GeoJSONSource,
   Layer,
   Map as MapLibreMap,
+  Marker,
   type CameraRef,
 } from '../../src/lib/map';
-import { circleRing, distanceM } from '../../src/lib/geo';
+import {
+  buildingFootprintCorners,
+  buildingFootprintRing,
+  circleRing,
+  distanceM,
+} from '../../src/lib/geo';
+import { FloorElevatorRail, Indoor3dBuildingsLayer } from '../../src/components/map';
+import {
+  BAROMETER_STANDARD_PRESSURE_HPA,
+  formatFloorLabel,
+  formatFloorLongLabel,
+  normalizeFloorBounds,
+} from '../../src/lib/barometerCore';
+import { useBarometerFloor } from '../../src/lib/useBarometerFloor';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { Text } from '../../src/ui/Text';
 import { Button } from '../../src/ui/Button';
@@ -108,28 +123,62 @@ export default function HostAreaScreen() {
   const [locating, setLocating] = useState(false);
   const [placementError, setPlacementError] = useState('');
   const [placementMode, setPlacementMode] = useState<'zone' | 'target' | 'jail'>('zone');
-  const [mapLayerMode, setMapLayerMode] = useState<'vector' | 'satellite' | '3d'>('vector');
   const indoor3d = useHostStore((s) => s.indoor3d);
   const setIndoor3d = useHostStore((s) => s.setIndoor3d);
+  const [mapLayerMode, setMapLayerMode] = useState<'vector' | 'satellite' | '3d'>(
+    indoor3d.enabled ? '3d' : 'vector',
+  );
+  const [previewFloor, setPreviewFloor] = useState<number>(0);
+  const [indoorZoomDelta, setIndoorZoomDelta] = useState<number>(0);
+
+  const floorBounds = normalizeFloorBounds(indoor3d.minFloor, indoor3d.maxFloor);
+  const baro = useBarometerFloor({
+    enabled: mapLayerMode === '3d',
+    currentFloor: previewFloor,
+    minFloor: floorBounds.minFloor,
+    maxFloor: floorBounds.maxFloor,
+    floorHeightM: indoor3d.floorHeightM,
+    initialTareHpa: indoor3d.tarePressureHpa,
+  });
+
+  useEffect(() => {
+    if (baro.available && baro.calibrated && indoor3d.tarePressureHpa === null) {
+      setIndoor3d({ tarePressureHpa: baro.tarePressureHpa });
+    }
+  }, [
+    baro.available,
+    baro.calibrated,
+    baro.tarePressureHpa,
+    indoor3d.tarePressureHpa,
+    setIndoor3d,
+  ]);
+
+  const effectiveCameraPadding =
+    mapLayerMode === '3d' ? { top: 20, bottom: 20, left: 16, right: 56 } : AREA_MAP_PADDING;
+  const effectiveZoom =
+    mapLayerMode === '3d'
+      ? Math.max(15.0, Math.min(18.5, 16.4 + indoorZoomDelta))
+      : getZoomForRadius(radius);
   const [savedArenas, setSavedArenas] = useState<SavedArena[]>([]);
   const [saveArenaModalOpen, setSaveArenaModalOpen] = useState(false);
   const [arenaNameInput, setArenaNameInput] = useState('');
   const [savingArena, setSavingArena] = useState(false);
   const [arenaFeedback, setArenaFeedback] = useState('');
 
-  const refreshSavedArenas = useCallback(async () => {
-    const res = await listSavedArenasFromServer();
-    if (!res.error) {
-      setSavedArenas(res.arenas);
-    }
-  }, []);
-
   useEffect(() => {
+    let active = true;
     const rafId = requestAnimationFrame(() => {
-      void refreshSavedArenas();
+      void listSavedArenasFromServer().then((res) => {
+        if (active && !res.error) {
+          setSavedArenas(res.arenas);
+        }
+      });
     });
-    return () => cancelAnimationFrame(rafId);
-  }, [refreshSavedArenas]);
+    return () => {
+      active = false;
+      cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   const applyCameraCenter = useCallback((coords: [number, number], animate = false) => {
     pendingCameraTargetRef.current = coords;
@@ -436,78 +485,174 @@ export default function HostAreaScreen() {
       .catch(() => {});
   };
 
-  return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* MapLibre Canvas (no default compass on top right) */}
-      <MapLibreMap
-        attribution={false}
-        compass={false}
-        logo={false}
-        mapStyle={
-          mapLayerMode === 'satellite'
-            ? (SATELLITE_MAP_STYLE as any)
-            : isDark
-              ? DARK_MAP_STYLE
-              : DAY_MAP_STYLE
+  const switchAreaMode = useCallback(
+    (nextMode: 'outdoor' | 'indoor') => {
+      triggerHaptic('buttonTap');
+      if (nextMode === 'indoor') {
+        setMapLayerMode('3d');
+        setIndoor3d({ enabled: true });
+        if (cameraRef.current) {
+          cameraRef.current.easeTo({
+            center,
+            zoom: 16.4,
+            pitch: 48,
+            padding: { top: 20, bottom: 20, left: 16, right: 56 },
+            duration: 320,
+          });
         }
-        onDidFinishLoadingStyle={() => {
-          mapLoadedRef.current = true;
-          if (pendingCameraTargetRef.current && cameraRef.current) {
-            cameraRef.current.jumpTo({
-              center: pendingCameraTargetRef.current,
-              zoom: getZoomForRadius(radius),
-              padding: AREA_MAP_PADDING,
-            });
-            pendingCameraTargetRef.current = null;
-          }
-        }}
-        onPress={handleMapPress}
-        style={StyleSheet.absoluteFill}
-      >
-        <Camera
-          ref={cameraRef}
-          initialViewState={{
+      } else {
+        setMapLayerMode((prev) => (prev === 'satellite' ? 'satellite' : 'vector'));
+        setIndoor3d({ enabled: false });
+        if (cameraRef.current) {
+          cameraRef.current.easeTo({
             center,
             zoom: getZoomForRadius(radius),
-            pitch: mapLayerMode === '3d' ? 48 : 0,
-            padding: AREA_MAP_PADDING,
+            pitch: 0,
+            duration: 320,
+          });
+        }
+      }
+    },
+    [center, radius, setIndoor3d],
+  );
+
+  const isIndoorMode = mapLayerMode === '3d';
+  const buildingHalfDiagM = Math.min(110, Math.max(55, Math.round(radius * 0.14)));
+  const buildingCorners = buildingFootprintCorners(
+    { longitude: center[0], latitude: center[1] },
+    buildingHalfDiagM,
+  );
+
+  const mapElement = (
+    <MapLibreMap
+      attribution={false}
+      compass={false}
+      logo={false}
+      mapStyle={
+        mapLayerMode === 'satellite'
+          ? (SATELLITE_MAP_STYLE as any)
+          : isDark || isIndoorMode
+            ? DARK_MAP_STYLE
+            : DAY_MAP_STYLE
+      }
+      onDidFinishLoadingStyle={() => {
+        mapLoadedRef.current = true;
+        if (pendingCameraTargetRef.current && cameraRef.current) {
+          cameraRef.current.jumpTo({
+            center: pendingCameraTargetRef.current,
+            zoom: effectiveZoom,
+            pitch: isIndoorMode ? 48 : 0,
+            padding: effectiveCameraPadding,
+          });
+          pendingCameraTargetRef.current = null;
+        }
+      }}
+      onPress={handleMapPress}
+      style={StyleSheet.absoluteFill}
+    >
+      <Camera
+        ref={cameraRef}
+        initialViewState={{
+          center,
+          zoom: effectiveZoom,
+          pitch: isIndoorMode ? 48 : 0,
+          padding: effectiveCameraPadding,
+        }}
+      />
+
+      {isIndoorMode && (
+        <Indoor3dBuildingsLayer
+          idPrefix="host-indoor-3d"
+          isDark={true}
+          currentFloor={previewFloor}
+          floorHeightM={indoor3d.floorHeightM}
+        />
+      )}
+
+      {/* Boundary Area Ring (Square Building Footprint in 3D Multi-Floor, Circle in Outdoor) */}
+      <GeoJSONSource
+        id="play-area"
+        data={
+          isIndoorMode
+            ? buildingFootprintRing(
+                { longitude: center[0], latitude: center[1] },
+                buildingHalfDiagM,
+              )
+            : circleRing({ longitude: center[0], latitude: center[1] }, radius)
+        }
+      >
+        <Layer
+          id="play-area-fill"
+          type="fill"
+          paint={{
+            'fill-color': isIndoorMode ? '#8B5CF6' : colors.accent,
+            'fill-opacity': isIndoorMode ? 0.18 : 0.08,
           }}
         />
+        <Layer
+          id="play-area-outline"
+          type="line"
+          paint={{
+            'line-color': isIndoorMode ? '#A78BFA' : colors.accent,
+            'line-width': isIndoorMode ? 3 : 2.5,
+            ...(isIndoorMode ? {} : { 'line-dasharray': [2, 2] }),
+          }}
+        />
+      </GeoJSONSource>
 
-        {mapLayerMode === '3d' && (
-          <Layer
-            id="host-indoor-3d-buildings"
-            source="openmaptiles"
-            {...{ 'source-layer': 'building' }}
-            type="fill-extrusion"
-            minzoom={14}
-            paint={{
-              'fill-extrusion-color': isDark ? '#3B3654' : '#94A3B8',
-              'fill-extrusion-opacity': 0.76,
-              'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 14],
-              'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-            }}
-          />
-        )}
-
-        {/* Boundary Area Ring */}
+      {/* Building Corner Handles in Multi-Floor Mode */}
+      {isIndoorMode && (
         <GeoJSONSource
-          id="play-area"
-          data={circleRing({ longitude: center[0], latitude: center[1] }, radius)}
+          id="building-corners"
+          data={{
+            type: 'FeatureCollection',
+            features: buildingCorners.map((coords, idx) => ({
+              type: 'Feature',
+              properties: { idx },
+              geometry: { type: 'Point', coordinates: coords },
+            })),
+          }}
         >
           <Layer
-            id="play-area-fill"
-            type="fill"
-            paint={{ 'fill-color': colors.accent, 'fill-opacity': 0.08 }}
+            id="building-corners-glow"
+            type="circle"
+            paint={{
+              'circle-radius': 8,
+              'circle-color': '#A78BFA',
+              'circle-opacity': 0.35,
+            }}
           />
           <Layer
-            id="play-area-outline"
-            type="line"
-            paint={{ 'line-color': colors.accent, 'line-width': 2.5, 'line-dasharray': [2, 2] }}
+            id="building-corners-dot"
+            type="circle"
+            paint={{
+              'circle-radius': 4.5,
+              'circle-color': '#FFFFFF',
+              'circle-stroke-width': 2,
+              'circle-stroke-color': '#8B5CF6',
+            }}
           />
         </GeoJSONSource>
+      )}
 
-        {/* Tactical Zone Center Pin */}
+      {/* Center Operative Marker ("YOU (G Floor)" badge in Indoor 3D) */}
+      {isIndoorMode ? (
+        <Marker id="indoor-you-pin" lngLat={center}>
+          <View style={styles.indoorYouMarkerWrap}>
+            <View style={[styles.indoorYouDot, { borderColor: '#FFFFFF' }]}>
+              <Ionicons name="person" size={13} color="#0E0D15" />
+            </View>
+            <View style={styles.indoorYouPill}>
+              <Text variant="caption" weight="bold" style={{ color: '#FFFFFF', fontSize: 10 }}>
+                YOU
+              </Text>
+              <Text variant="caption" style={{ color: '#D9F94F', fontSize: 9, fontWeight: '800' }}>
+                ({formatFloorLongLabel(previewFloor)})
+              </Text>
+            </View>
+          </View>
+        </Marker>
+      ) : (
         <GeoJSONSource
           id="center-marker"
           data={{
@@ -541,443 +686,838 @@ export default function HostAreaScreen() {
             }}
           />
         </GeoJSONSource>
+      )}
 
-        {/* Extraction Target Pin (Classic Chase) */}
-        {needsTarget && placements.target && (
-          <GeoJSONSource
-            id="target-marker"
-            data={{
-              type: 'FeatureCollection',
-              features: [
-                {
-                  type: 'Feature',
-                  properties: {},
-                  geometry: { type: 'Point', coordinates: placements.target },
-                },
-              ],
-            }}
-          >
-            <Layer
-              id="target-marker-halo"
-              type="circle"
-              paint={{
-                'circle-radius': 18,
-                'circle-color': colors.radarScan,
-                'circle-opacity': 0.3,
-              }}
-            />
-            <Layer
-              id="target-marker-point"
-              type="circle"
-              paint={{
-                'circle-radius': 9,
-                'circle-color': colors.radarScan,
-                'circle-stroke-width': 3,
-                'circle-stroke-color': '#FFFFFF',
-              }}
-            />
-          </GeoJSONSource>
-        )}
-
-        {/* Jail Location Pin (Jailbreak) */}
-        {needsJail && placements.jail && (
-          <GeoJSONSource
-            id="jail-marker"
-            data={{
-              type: 'FeatureCollection',
-              features: [
-                {
-                  type: 'Feature',
-                  properties: {},
-                  geometry: { type: 'Point', coordinates: placements.jail },
-                },
-              ],
-            }}
-          >
-            <Layer
-              id="jail-marker-halo"
-              type="circle"
-              paint={{
-                'circle-radius': 18,
-                'circle-color': colors.warning,
-                'circle-opacity': 0.3,
-              }}
-            />
-            <Layer
-              id="jail-marker-point"
-              type="circle"
-              paint={{
-                'circle-radius': 9,
-                'circle-color': colors.warning,
-                'circle-stroke-width': 3,
-                'circle-stroke-color': '#FFFFFF',
-              }}
-            />
-          </GeoJSONSource>
-        )}
-      </MapLibreMap>
-
-      {/* Top Floating Control Dock */}
-      <View
-        style={[
-          styles.topControls,
-          { top: Math.max(insets.top, 16) + 8, left: spacing.md, right: spacing.md },
-        ]}
-      >
-        <Card
-          variant="default"
-          style={{ padding: spacing.md, borderRadius: radii.card, elevation: 8 }}
+      {/* Extraction Target Pin (Classic Chase) */}
+      {needsTarget && placements.target && (
+        <GeoJSONSource
+          id="target-marker"
+          data={{
+            type: 'FeatureCollection',
+            features: [
+              {
+                type: 'Feature',
+                properties: {},
+                geometry: { type: 'Point', coordinates: placements.target },
+              },
+            ],
+          }}
         >
-          <View style={styles.topBarRow}>
+          <Layer
+            id="target-marker-halo"
+            type="circle"
+            paint={{
+              'circle-radius': 18,
+              'circle-color': colors.radarScan,
+              'circle-opacity': 0.3,
+            }}
+          />
+          <Layer
+            id="target-marker-point"
+            type="circle"
+            paint={{
+              'circle-radius': 9,
+              'circle-color': colors.radarScan,
+              'circle-stroke-width': 3,
+              'circle-stroke-color': '#FFFFFF',
+            }}
+          />
+        </GeoJSONSource>
+      )}
+
+      {/* Jail Location Pin (Jailbreak) */}
+      {needsJail && placements.jail && (
+        <GeoJSONSource
+          id="jail-marker"
+          data={{
+            type: 'FeatureCollection',
+            features: [
+              {
+                type: 'Feature',
+                properties: {},
+                geometry: { type: 'Point', coordinates: placements.jail },
+              },
+            ],
+          }}
+        >
+          <Layer
+            id="jail-marker-halo"
+            type="circle"
+            paint={{
+              'circle-radius': 18,
+              'circle-color': colors.warning,
+              'circle-opacity': 0.3,
+            }}
+          />
+          <Layer
+            id="jail-marker-point"
+            type="circle"
+            paint={{
+              'circle-radius': 9,
+              'circle-color': colors.warning,
+              'circle-stroke-width': 3,
+              'circle-stroke-color': '#FFFFFF',
+            }}
+          />
+        </GeoJSONSource>
+      )}
+    </MapLibreMap>
+  );
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {isIndoorMode ? (
+        <View style={[styles.indoorScreen, { paddingTop: Math.max(insets.top, 12) + 4 }]}>
+          {/* Header */}
+          <View style={[styles.indoorHeader, { paddingHorizontal: spacing.md }]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Back"
               onPress={() => router.back()}
               style={[styles.iconButton, { backgroundColor: colors.surfaceElevated }]}
             >
-              <Ionicons name="arrow-back" size={18} color={colors.textMuted} />
+              <Ionicons name="chevron-back" size={20} color={colors.text} />
             </Pressable>
-            <View style={{ flex: 1, alignItems: 'center' }}>
-              <Text variant="label" style={{ color: colors.accent }}>
-                STEP 4 OF 5 · PLAY AREA
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <Text
+                variant="caption"
+                numberOfLines={1}
+                style={{
+                  color: colors.accent,
+                  fontWeight: '800',
+                  letterSpacing: 0.8,
+                  fontSize: 10,
+                }}
+              >
+                HOST WIZARD · STEP 4 OF 5
+              </Text>
+              <Text variant="title" numberOfLines={1} style={{ color: colors.text, fontSize: 16 }}>
+                Select Tactical Area
               </Text>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Cycle map layer between street, satellite, and 3D multi-floor"
-              onPress={() => {
-                triggerHaptic('buttonTap');
-                setMapLayerMode((m) => {
-                  const next = m === 'vector' ? 'satellite' : m === 'satellite' ? '3d' : 'vector';
-                  setIndoor3d({ enabled: next === '3d' });
-                  if (cameraRef.current) {
-                    cameraRef.current.easeTo({
-                      center,
-                      pitch: next === '3d' ? 48 : 0,
-                      duration: 320,
-                    });
-                  }
-                  return next;
-                });
-              }}
+            <View
               style={[
-                styles.mapModeToggle,
+                styles.indoorStatusBadge,
                 {
-                  backgroundColor:
-                    mapLayerMode !== 'vector' ? `${colors.accent}25` : colors.surfaceElevated,
-                  borderColor: mapLayerMode !== 'vector' ? colors.accent : colors.borderDark,
+                  backgroundColor: `${colors.surfaceElevated}`,
+                  borderColor: colors.accent,
                 },
               ]}
             >
-              <Ionicons
-                name={
-                  mapLayerMode === 'satellite'
-                    ? 'earth'
-                    : mapLayerMode === '3d'
-                      ? 'cube-outline'
-                      : 'layers-outline'
-                }
-                size={14}
-                color={mapLayerMode !== 'vector' ? colors.accent : colors.textMuted}
-              />
               <Text
                 variant="caption"
-                style={{
-                  fontSize: 10,
-                  fontWeight: '800',
-                  color: mapLayerMode !== 'vector' ? colors.accent : colors.textMuted,
-                }}
+                style={{ color: colors.text, fontWeight: '800', fontSize: 10 }}
               >
-                {mapLayerMode === 'satellite' ? 'SAT' : mapLayerMode === '3d' ? '3D' : 'MAP'}
+                INDOOR / 3D
               </Text>
-            </Pressable>
+              <View style={[styles.liveDot, { backgroundColor: '#22D3EE' }]} />
+            </View>
           </View>
 
-          {mapLayerMode === '3d' && (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginTop: 8,
-                paddingHorizontal: 10,
-                paddingVertical: 6,
-                borderRadius: 10,
-                backgroundColor: `${colors.accent}18`,
-                borderWidth: 1,
-                borderColor: colors.accent,
-              }}
+          {/* Segmented Mode Switch: Outdoor Radius | Building / Multi-Floor */}
+          <View
+            style={[
+              styles.segmentedTrack,
+              {
+                marginHorizontal: spacing.md,
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.borderDark,
+              },
+            ]}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Outdoor Radius Mode"
+              onPress={() => switchAreaMode('outdoor')}
+              style={styles.segmentedTab}
             >
-              <Text
-                variant="caption"
-                style={{ color: colors.text, fontWeight: '700', fontSize: 11 }}
-              >
-                INDOOR 3D FLOORS:{' '}
-                {indoor3d.minFloor < 0
-                  ? `B${Math.abs(indoor3d.minFloor)}`
-                  : indoor3d.minFloor === 0
-                    ? 'G'
-                    : `${indoor3d.minFloor}F`}{' '}
-                → {indoor3d.maxFloor}F
+              <Text variant="caption" style={{ color: colors.textMuted, fontWeight: '700' }}>
+                Outdoor Radius
               </Text>
-              <View style={{ flexDirection: 'row', gap: 6 }}>
+            </Pressable>
+            <View
+              style={[
+                styles.segmentedTab,
+                styles.segmentedTabActive,
+                { backgroundColor: colors.accent },
+              ]}
+            >
+              <Text variant="caption" style={{ color: '#0E0D15', fontWeight: '900' }}>
+                Building / Multi-Floor
+              </Text>
+            </View>
+          </View>
+
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={{
+              paddingHorizontal: spacing.md,
+              paddingTop: 10,
+              paddingBottom: Math.max(insets.bottom, 16) + 92,
+              gap: 12,
+            }}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Bounded 3D Isometric Building Viewport */}
+            <View
+              style={[
+                styles.indoorMapFrame,
+                { borderColor: colors.borderDark, backgroundColor: '#11101A' },
+              ]}
+            >
+              {mapElement}
+
+              {/* Right-Side Stacked Floor Elevator Rail */}
+              <View style={styles.indoorMapRightRail}>
+                <FloorElevatorRail
+                  minFloor={floorBounds.minFloor}
+                  maxFloor={floorBounds.maxFloor}
+                  currentFloor={previewFloor}
+                  onSelectFloor={setPreviewFloor}
+                  barometerActive={baro.available && baro.calibrated}
+                  onTarePress={() => {
+                    const p0 = baro.tareGroundNow();
+                    setPreviewFloor(0);
+                    setIndoor3d({ tarePressureHpa: p0 });
+                  }}
+                />
+              </View>
+
+              {/* Bottom-Right Compact Zoom + RE-CENTER Row */}
+              <View style={styles.indoorBottomControls}>
+                <View
+                  style={[
+                    styles.miniZoomRow,
+                    { backgroundColor: 'rgba(17, 16, 26, 0.92)', borderColor: colors.borderDark },
+                  ]}
+                >
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Zoom in 3D building"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      setIndoorZoomDelta((d) => {
+                        const next = Math.min(1.5, Number((d + 0.4).toFixed(1)));
+                        cameraRef.current?.easeTo({
+                          center,
+                          zoom: Math.min(18.5, 16.4 + next),
+                          duration: 200,
+                        });
+                        return next;
+                      });
+                    }}
+                    style={styles.miniZoomRowBtn}
+                  >
+                    <Ionicons name="add" size={15} color={colors.text} />
+                  </Pressable>
+                  <View style={{ width: 1, height: '100%', backgroundColor: colors.borderDark }} />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Zoom out 3D building"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      setIndoorZoomDelta((d) => {
+                        const next = Math.max(-1.4, Number((d - 0.4).toFixed(1)));
+                        cameraRef.current?.easeTo({
+                          center,
+                          zoom: Math.max(15.0, 16.4 + next),
+                          duration: 200,
+                        });
+                        return next;
+                      });
+                    }}
+                    style={styles.miniZoomRowBtn}
+                  >
+                    <Ionicons name="remove" size={15} color={colors.text} />
+                  </Pressable>
+                </View>
+
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => setIndoor3d({ minFloor: indoor3d.minFloor === -1 ? 0 : -1 })}
-                  style={{
-                    paddingHorizontal: 8,
-                    paddingVertical: 3,
-                    borderRadius: 6,
-                    backgroundColor: colors.surfaceElevated,
-                  }}
+                  accessibilityLabel="Recenter 3D building on my GPS location"
+                  onPress={() => void handleRecenterGps()}
+                  style={[
+                    styles.indoorRecenterPill,
+                    { backgroundColor: 'rgba(17, 16, 26, 0.92)', borderColor: colors.borderDark },
+                  ]}
                 >
+                  {locating ? (
+                    <ActivityIndicator size="small" color={colors.text} />
+                  ) : (
+                    <Ionicons name="locate-outline" size={14} color={colors.text} />
+                  )}
                   <Text
                     variant="caption"
-                    style={{ color: colors.accent, fontSize: 10, fontWeight: '800' }}
+                    style={{ color: colors.text, fontWeight: '800', fontSize: 10 }}
                   >
-                    {indoor3d.minFloor === -1 ? 'B1 ON' : '+B1'}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() =>
-                    setIndoor3d({
-                      maxFloor: indoor3d.maxFloor >= 6 ? 2 : indoor3d.maxFloor + 1,
-                    })
-                  }
-                  style={{
-                    paddingHorizontal: 8,
-                    paddingVertical: 3,
-                    borderRadius: 6,
-                    backgroundColor: colors.surfaceElevated,
-                  }}
-                >
-                  <Text
-                    variant="caption"
-                    style={{ color: colors.accent, fontSize: 10, fontWeight: '800' }}
-                  >
-                    TOP +1F
+                    RE-CENTER
                   </Text>
                 </Pressable>
               </View>
             </View>
-          )}
 
-          {/* Mode Selector (When mode has secondary targets like classic chase or jailbreak) */}
-          {(needsTarget || needsJail) && (
-            <View style={[styles.placementToggleRow, { marginTop: spacing.sm }]}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  triggerHaptic('buttonTap');
-                  setPlacementMode('zone');
-                }}
-                style={[
-                  styles.placementToggleBtn,
-                  placementMode === 'zone' && {
-                    backgroundColor: colors.primary,
-                    borderColor: colors.primary,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name="navigate"
-                  size={14}
-                  color={placementMode === 'zone' ? colors.primaryText : colors.textMuted}
-                />
-                <Text
-                  variant="caption"
-                  style={{
-                    fontWeight: '700',
-                    marginLeft: 4,
-                    color: placementMode === 'zone' ? colors.primaryText : colors.textMuted,
-                  }}
-                >
-                  MOVE ZONE
-                </Text>
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  triggerHaptic('buttonTap');
-                  setPlacementMode(needsTarget ? 'target' : 'jail');
-                }}
-                style={[
-                  styles.placementToggleBtn,
-                  placementMode !== 'zone' && {
-                    backgroundColor: needsTarget ? colors.radarScan : colors.warning,
-                    borderColor: needsTarget ? colors.radarScan : colors.warning,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={needsTarget ? 'flag' : 'shield'}
-                  size={14}
-                  color={placementMode !== 'zone' ? '#FFFFFF' : colors.textMuted}
-                />
-                <Text
-                  variant="caption"
-                  style={{
-                    fontWeight: '700',
-                    marginLeft: 4,
-                    color: placementMode !== 'zone' ? '#FFFFFF' : colors.textMuted,
-                  }}
-                >
-                  {needsTarget ? 'PLACE TARGET' : 'PLACE JAIL'}
-                </Text>
-              </Pressable>
-            </View>
-          )}
-
-          {/* Tactical Rangefinder Zone Selector (150-750m for Pinpoint, up to 2.0km otherwise) */}
-          <TacticalRangeSelector
-            radiusM={isPinpoint ? Math.min(750, Math.max(150, radius)) : radius}
-            minRadiusM={isPinpoint ? 150 : 200}
-            maxRadiusM={isPinpoint ? 750 : 2000}
-            stepM={isPinpoint ? 50 : 100}
-            onChange={(newRadius) => {
-              setRadius(newRadius);
-              if (isPinpoint) {
-                setModeParam('pinpoint', 'radius_meters', newRadius);
-              }
-            }}
-            style={{ marginTop: spacing.xs }}
-          />
-
-          {/* Saved Reusable Arenas Strip */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ marginTop: spacing.xs }}
-            contentContainerStyle={{ gap: 6, alignItems: 'center' }}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Save current arena"
-              onPress={() => {
-                triggerHaptic('buttonTap');
-                setArenaNameInput('');
-                setArenaFeedback('');
-                setSaveArenaModalOpen(true);
-              }}
+            {/* VERTICAL & INDOOR PARAMETERS Card */}
+            <Card
+              variant="elevated"
               style={[
-                styles.arenaChip,
+                styles.verticalParamsCard,
                 {
-                  backgroundColor: `${colors.primary}20`,
-                  borderColor: colors.primary,
+                  backgroundColor: colors.surface,
+                  borderColor: colors.borderDark,
+                  borderRadius: radii.card,
                 },
               ]}
             >
-              <Ionicons name="bookmark-outline" size={12} color={colors.primary} />
               <Text
-                variant="caption"
-                style={{ color: colors.primary, fontSize: 10, fontWeight: '800' }}
+                variant="label"
+                style={{ color: colors.accent, letterSpacing: 0.8, fontSize: 10, marginBottom: 4 }}
               >
-                SAVE ARENA
+                VERTICAL & INDOOR PARAMETERS
               </Text>
-            </Pressable>
 
-            {savedArenas.map((arena) => (
+              {/* Row 1: Floor Range */}
+              <View style={[styles.paramRow, { borderBottomColor: colors.borderDark }]}>
+                <Text
+                  variant="body"
+                  style={{ color: colors.text, fontSize: 12.5, fontWeight: '600' }}
+                >
+                  Floor Range
+                </Text>
+                <View style={styles.paramRightGroup}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Toggle Basement B1"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      const nextMin = indoor3d.minFloor === -1 ? 0 : -1;
+                      setIndoor3d({ minFloor: nextMin });
+                      if (previewFloor < nextMin) setPreviewFloor(nextMin);
+                    }}
+                    style={[
+                      styles.paramChip,
+                      {
+                        borderColor: indoor3d.minFloor < 0 ? colors.accent : colors.borderDark,
+                        backgroundColor:
+                          indoor3d.minFloor < 0 ? `${colors.accent}22` : colors.surfaceElevated,
+                      },
+                    ]}
+                  >
+                    <Text
+                      variant="caption"
+                      style={{
+                        color: indoor3d.minFloor < 0 ? colors.accent : colors.textMuted,
+                        fontWeight: '800',
+                        fontSize: 10,
+                      }}
+                    >
+                      {indoor3d.minFloor < 0 ? 'B1 ON' : '+B1'}
+                    </Text>
+                  </Pressable>
+                  <View
+                    style={[
+                      styles.paramSummaryPill,
+                      { borderColor: colors.borderDark, backgroundColor: colors.surfaceElevated },
+                    ]}
+                  >
+                    <Text
+                      variant="caption"
+                      style={{ color: colors.text, fontWeight: '700', fontSize: 10.5 }}
+                    >
+                      {formatFloorLabel(floorBounds.minFloor)}–
+                      {formatFloorLabel(floorBounds.maxFloor)} · {floorBounds.levelsCount}L
+                    </Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Adjust top floor"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      const nextMax = indoor3d.maxFloor >= 8 ? 2 : indoor3d.maxFloor + 1;
+                      setIndoor3d({ maxFloor: nextMax });
+                      if (previewFloor > nextMax) setPreviewFloor(nextMax);
+                    }}
+                    style={[
+                      styles.paramChip,
+                      { borderColor: colors.borderDark, backgroundColor: colors.surfaceElevated },
+                    ]}
+                  >
+                    <Text
+                      variant="caption"
+                      style={{ color: colors.accent, fontWeight: '800', fontSize: 10 }}
+                    >
+                      +1F
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+
+              {/* Row 2: Floor Height Calibration */}
+              <View style={[styles.paramRow, { borderBottomColor: colors.borderDark }]}>
+                <Text
+                  variant="body"
+                  style={{ color: colors.text, fontSize: 12.5, fontWeight: '600' }}
+                >
+                  Floor Height
+                </Text>
+                <View style={styles.paramRightGroup}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Decrease story height"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      setIndoor3d({
+                        floorHeightM: Math.max(
+                          2.4,
+                          Number((indoor3d.floorHeightM - 0.1).toFixed(1)),
+                        ),
+                      });
+                    }}
+                    style={[
+                      styles.stepperMini,
+                      { borderColor: colors.borderDark, backgroundColor: colors.surfaceElevated },
+                    ]}
+                  >
+                    <Text variant="caption" style={{ color: colors.text, fontWeight: '800' }}>
+                      −
+                    </Text>
+                  </Pressable>
+                  <Text
+                    variant="mono"
+                    style={{ color: colors.text, fontSize: 11.5, fontWeight: '700' }}
+                  >
+                    {indoor3d.floorHeightM.toFixed(1)}m / story
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Increase story height"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      setIndoor3d({
+                        floorHeightM: Math.min(
+                          5.0,
+                          Number((indoor3d.floorHeightM + 0.1).toFixed(1)),
+                        ),
+                      });
+                    }}
+                    style={[
+                      styles.stepperMini,
+                      { borderColor: colors.borderDark, backgroundColor: colors.surfaceElevated },
+                    ]}
+                  >
+                    <Text variant="caption" style={{ color: colors.text, fontWeight: '800' }}>
+                      +
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+
+              {/* Row 3: Barometric Status */}
+              <View style={[styles.paramRowColumn, { borderBottomColor: colors.borderDark }]}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <Text
+                    variant="body"
+                    style={{ color: colors.text, fontSize: 12.5, fontWeight: '600' }}
+                  >
+                    Barometric Status
+                  </Text>
+                  {baro.available && (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => {
+                        const p0 = baro.tareGroundNow();
+                        setPreviewFloor(0);
+                        setIndoor3d({ tarePressureHpa: p0 });
+                      }}
+                      style={[
+                        styles.paramChip,
+                        { borderColor: colors.success, backgroundColor: `${colors.success}18` },
+                      ]}
+                    >
+                      <Text
+                        variant="caption"
+                        style={{ color: colors.success, fontWeight: '800', fontSize: 10 }}
+                      >
+                        TARE G
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                  <Ionicons
+                    name={baro.available ? 'speedometer-outline' : 'swap-vertical-outline'}
+                    size={13}
+                    color={baro.available ? colors.success : colors.accent}
+                  />
+                  <Text
+                    variant="caption"
+                    numberOfLines={1}
+                    style={{
+                      color: baro.available ? colors.success : colors.textMuted,
+                      fontWeight: '700',
+                      fontSize: 10.5,
+                      flex: 1,
+                    }}
+                  >
+                    {baro.available
+                      ? `Barometer Tare (P0): ${(indoor3d.tarePressureHpa ?? baro.tarePressureHpa).toFixed(1)} hPa • Calibrated`
+                      : `No Hardware Barometer • Manual Rail (${BAROMETER_STANDARD_PRESSURE_HPA.toFixed(1)} hPa)`}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Row 4: Same-Floor Tag Lock */}
+              <View style={[styles.paramRow, { borderBottomWidth: 0, paddingBottom: 0 }]}>
+                <View style={{ flex: 1, paddingRight: 10 }}>
+                  <Text
+                    variant="body"
+                    style={{ color: colors.text, fontSize: 12.5, fontWeight: '600' }}
+                  >
+                    Same-Floor Tag Lock
+                  </Text>
+                  <Text
+                    variant="caption"
+                    numberOfLines={1}
+                    style={{ color: colors.textMuted, fontSize: 10.5 }}
+                  >
+                    Indoor Capture Lock (blocks captures across floors)
+                  </Text>
+                </View>
+                <Switch
+                  accessibilityLabel="Same-Floor Tag Lock"
+                  value={indoor3d.sameFloorLock}
+                  onValueChange={(val) => {
+                    triggerHaptic('buttonTap');
+                    setIndoor3d({ sameFloorLock: val });
+                  }}
+                  trackColor={{ false: colors.surfaceElevated, true: '#D9F94F' }}
+                  thumbColor={indoor3d.sameFloorLock ? '#0E0D15' : colors.textMuted}
+                />
+              </View>
+            </Card>
+          </ScrollView>
+        </View>
+      ) : (
+        <>
+          {mapElement}
+
+          {/* Top Floating Control Dock (Outdoor Mode) */}
+          <View
+            style={[
+              styles.topControls,
+              { top: Math.max(insets.top, 16) + 8, left: spacing.md, right: spacing.md },
+            ]}
+          >
+            <Card
+              variant="default"
+              style={{ padding: spacing.md, borderRadius: radii.card, elevation: 8 }}
+            >
+              <View style={styles.topBarRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Back"
+                  onPress={() => router.back()}
+                  style={[styles.iconButton, { backgroundColor: colors.surfaceElevated }]}
+                >
+                  <Ionicons name="arrow-back" size={18} color={colors.textMuted} />
+                </Pressable>
+                <View style={{ flex: 1, alignItems: 'center' }}>
+                  <Text variant="label" style={{ color: colors.accent }}>
+                    STEP 4 OF 5 · PLAY AREA
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Toggle satellite map layer"
+                  onPress={() => {
+                    triggerHaptic('buttonTap');
+                    setMapLayerMode((m) => (m === 'vector' ? 'satellite' : 'vector'));
+                  }}
+                  style={[
+                    styles.mapModeToggle,
+                    {
+                      backgroundColor:
+                        mapLayerMode === 'satellite'
+                          ? `${colors.accent}25`
+                          : colors.surfaceElevated,
+                      borderColor: mapLayerMode === 'satellite' ? colors.accent : colors.borderDark,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={mapLayerMode === 'satellite' ? 'earth' : 'layers-outline'}
+                    size={14}
+                    color={mapLayerMode === 'satellite' ? colors.accent : colors.textMuted}
+                  />
+                  <Text
+                    variant="caption"
+                    style={{
+                      fontSize: 10,
+                      fontWeight: '800',
+                      color: mapLayerMode === 'satellite' ? colors.accent : colors.textMuted,
+                    }}
+                  >
+                    {mapLayerMode === 'satellite' ? 'SAT' : 'MAP'}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {/* Mode Switcher inside Outdoor Card so Multi-Floor is always 1 tap away */}
               <View
-                key={arena.id}
                 style={[
-                  styles.arenaChip,
+                  styles.segmentedTrack,
                   {
+                    marginTop: spacing.xs,
                     backgroundColor: colors.surfaceElevated,
                     borderColor: colors.borderDark,
                   },
                 ]}
               >
+                <View
+                  style={[
+                    styles.segmentedTab,
+                    styles.segmentedTabActive,
+                    { backgroundColor: colors.primary },
+                  ]}
+                >
+                  <Text variant="caption" style={{ color: colors.primaryText, fontWeight: '900' }}>
+                    Outdoor Radius
+                  </Text>
+                </View>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Load saved arena ${arena.name}`}
-                  onPress={() => {
-                    triggerHaptic('buttonTap');
-                    const coords: [number, number] = [arena.longitude, arena.latitude];
-                    setCenter(coords, 'custom');
-                    const nextR = isPinpoint
-                      ? Math.min(750, Math.max(150, arena.radius_m))
-                      : arena.radius_m;
-                    setRadius(nextR);
-                    if (isPinpoint) {
-                      setModeParam('pinpoint', 'radius_meters', nextR);
-                    }
-                    applyCameraCenter(coords, true);
-                  }}
+                  accessibilityLabel="Building / Multi-Floor Mode"
+                  onPress={() => switchAreaMode('indoor')}
+                  style={styles.segmentedTab}
                 >
-                  <Text
-                    variant="caption"
-                    style={{ color: colors.text, fontSize: 10, fontWeight: '700' }}
-                  >
-                    {arena.name} · {arena.radius_m}m
+                  <Text variant="caption" style={{ color: colors.textMuted, fontWeight: '700' }}>
+                    Building / Multi-Floor
                   </Text>
                 </Pressable>
+              </View>
+
+              {/* Mode Selector (When mode has secondary targets like classic chase or jailbreak) */}
+              {(needsTarget || needsJail) && (
+                <View style={[styles.placementToggleRow, { marginTop: spacing.sm }]}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      setPlacementMode('zone');
+                    }}
+                    style={[
+                      styles.placementToggleBtn,
+                      placementMode === 'zone' && {
+                        backgroundColor: colors.primary,
+                        borderColor: colors.primary,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name="navigate"
+                      size={14}
+                      color={placementMode === 'zone' ? colors.primaryText : colors.textMuted}
+                    />
+                    <Text
+                      variant="caption"
+                      style={{
+                        fontWeight: '700',
+                        marginLeft: 4,
+                        color: placementMode === 'zone' ? colors.primaryText : colors.textMuted,
+                      }}
+                    >
+                      MOVE ZONE
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      setPlacementMode(needsTarget ? 'target' : 'jail');
+                    }}
+                    style={[
+                      styles.placementToggleBtn,
+                      placementMode !== 'zone' && {
+                        backgroundColor: needsTarget ? colors.radarScan : colors.warning,
+                        borderColor: needsTarget ? colors.radarScan : colors.warning,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={needsTarget ? 'flag' : 'shield'}
+                      size={14}
+                      color={placementMode !== 'zone' ? '#FFFFFF' : colors.textMuted}
+                    />
+                    <Text
+                      variant="caption"
+                      style={{
+                        fontWeight: '700',
+                        marginLeft: 4,
+                        color: placementMode !== 'zone' ? '#FFFFFF' : colors.textMuted,
+                      }}
+                    >
+                      {needsTarget ? 'PLACE TARGET' : 'PLACE JAIL'}
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+
+              {/* Tactical Rangefinder Zone Selector (150-750m for Pinpoint, up to 2.0km otherwise) */}
+              <TacticalRangeSelector
+                radiusM={isPinpoint ? Math.min(750, Math.max(150, radius)) : radius}
+                minRadiusM={isPinpoint ? 150 : 200}
+                maxRadiusM={isPinpoint ? 750 : 2000}
+                stepM={isPinpoint ? 50 : 100}
+                onChange={(newRadius) => {
+                  setRadius(newRadius);
+                  if (isPinpoint) {
+                    setModeParam('pinpoint', 'radius_meters', newRadius);
+                  }
+                }}
+                style={{ marginTop: spacing.xs }}
+              />
+
+              {/* Saved Reusable Arenas Strip */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ marginTop: spacing.xs }}
+                contentContainerStyle={{ gap: 6, alignItems: 'center' }}
+              >
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Delete saved arena ${arena.name}`}
+                  accessibilityLabel="Save current arena"
                   onPress={() => {
                     triggerHaptic('buttonTap');
-                    void deleteSavedArenaFromServer(arena.id).then((res) => {
-                      if (res.ok) {
-                        setSavedArenas((prev) => prev.filter((a) => a.id !== arena.id));
-                      }
-                    });
+                    setArenaNameInput('');
+                    setArenaFeedback('');
+                    setSaveArenaModalOpen(true);
                   }}
-                  hitSlop={6}
+                  style={[
+                    styles.arenaChip,
+                    {
+                      backgroundColor: `${colors.primary}20`,
+                      borderColor: colors.primary,
+                    },
+                  ]}
                 >
-                  <Ionicons name="close-circle" size={13} color={colors.textMuted} />
+                  <Ionicons name="bookmark-outline" size={12} color={colors.primary} />
+                  <Text
+                    variant="caption"
+                    style={{ color: colors.primary, fontSize: 10, fontWeight: '800' }}
+                  >
+                    SAVE ARENA
+                  </Text>
                 </Pressable>
-              </View>
-            ))}
-          </ScrollView>
 
-          {/* Placement Guide Message */}
-          <View style={[styles.guideRow, { marginTop: spacing.sm }]}>
-            <Ionicons
-              name={placementMode === 'zone' ? 'location-outline' : 'flag-outline'}
-              size={16}
-              color={placementMode === 'zone' ? colors.primary : colors.radarScan}
-            />
-            <Text variant="body" style={{ color: colors.textMuted, fontSize: 12, flex: 1 }}>
-              {placementMode === 'zone'
-                ? 'Tap anywhere on the map to place the zone center.'
-                : needsTarget
-                  ? 'Tap inside the boundary ring to place the extraction target.'
-                  : 'Tap inside the boundary ring to place the jail facility.'}
-            </Text>
+                {savedArenas.map((arena) => (
+                  <View
+                    key={arena.id}
+                    style={[
+                      styles.arenaChip,
+                      {
+                        backgroundColor: colors.surfaceElevated,
+                        borderColor: colors.borderDark,
+                      },
+                    ]}
+                  >
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Load saved arena ${arena.name}`}
+                      onPress={() => {
+                        triggerHaptic('buttonTap');
+                        const coords: [number, number] = [arena.longitude, arena.latitude];
+                        setCenter(coords, 'custom');
+                        const nextR = isPinpoint
+                          ? Math.min(750, Math.max(150, arena.radius_m))
+                          : arena.radius_m;
+                        setRadius(nextR);
+                        if (isPinpoint) {
+                          setModeParam('pinpoint', 'radius_meters', nextR);
+                        }
+                        applyCameraCenter(coords, true);
+                      }}
+                    >
+                      <Text
+                        variant="caption"
+                        style={{ color: colors.text, fontSize: 10, fontWeight: '700' }}
+                      >
+                        {arena.name} · {arena.radius_m}m
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Delete saved arena ${arena.name}`}
+                      onPress={() => {
+                        triggerHaptic('buttonTap');
+                        void deleteSavedArenaFromServer(arena.id).then((res) => {
+                          if (res.ok) {
+                            setSavedArenas((prev) => prev.filter((a) => a.id !== arena.id));
+                          }
+                        });
+                      }}
+                      hitSlop={6}
+                    >
+                      <Ionicons name="close-circle" size={13} color={colors.textMuted} />
+                    </Pressable>
+                  </View>
+                ))}
+              </ScrollView>
+
+              {/* Placement Guide Message */}
+              <View style={[styles.guideRow, { marginTop: spacing.sm }]}>
+                <Ionicons
+                  name={placementMode === 'zone' ? 'location-outline' : 'flag-outline'}
+                  size={16}
+                  color={placementMode === 'zone' ? colors.primary : colors.radarScan}
+                />
+                <Text variant="body" style={{ color: colors.textMuted, fontSize: 12, flex: 1 }}>
+                  {placementMode === 'zone'
+                    ? 'Tap anywhere on the map to place the zone center.'
+                    : needsTarget
+                      ? 'Tap inside the boundary ring to place the extraction target.'
+                      : 'Tap inside the boundary ring to place the jail facility.'}
+                </Text>
+              </View>
+
+              {placementError !== '' && (
+                <Text variant="body" style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}>
+                  {placementError}
+                </Text>
+              )}
+            </Card>
           </View>
 
-          {placementError !== '' && (
-            <Text variant="body" style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}>
-              {placementError}
-            </Text>
-          )}
-        </Card>
-      </View>
-
-      {/* Floating Recenter GPS FAB (Google Maps style right above bottom dock) */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Recenter map to my GPS location"
-        onPress={() => void handleRecenterGps()}
-        style={({ pressed }) => [
-          styles.recenterFab,
-          {
-            bottom: Math.max(insets.bottom, 16) + 116,
-            right: spacing.lg,
-            backgroundColor: colors.surfaceElevated,
-            borderColor: colors.borderDark,
-          },
-          pressed && { opacity: 0.85, transform: [{ scale: 0.94 }] },
-        ]}
-      >
-        {locating ? (
-          <ActivityIndicator size="small" color={colors.primary} />
-        ) : (
-          <Ionicons name="locate" size={24} color={colors.primary} />
-        )}
-      </Pressable>
+          {/* Floating Recenter GPS FAB (Google Maps style right above bottom dock) */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Recenter map to my GPS location"
+            onPress={() => void handleRecenterGps()}
+            style={({ pressed }) => [
+              styles.recenterFab,
+              {
+                bottom: Math.max(insets.bottom, 16) + 116,
+                right: spacing.lg,
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.borderDark,
+              },
+              pressed && { opacity: 0.85, transform: [{ scale: 0.94 }] },
+            ]}
+          >
+            {locating ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Ionicons name="locate" size={24} color={colors.primary} />
+            )}
+          </Pressable>
+        </>
+      )}
 
       {/* Bottom Sticky Action Dock */}
       <View
@@ -997,19 +1537,45 @@ export default function HostAreaScreen() {
             mode === 'pinpoint' &&
             useHostStore.getState().modeParams.pinpoint?.photo_source === 'host_drop';
 
+          const proceed = () => {
+            triggerHaptic('buttonTap');
+            if (isPinpointHostDrop) {
+              router.push('/host/pinpoint-drops' as any);
+            } else {
+              router.push('/host/review' as any);
+            }
+          };
+
+          if (isIndoorMode) {
+            return (
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Button
+                  title="BACK"
+                  variant="secondary"
+                  size="lg"
+                  style={{ flex: 0.36 }}
+                  onPress={() => {
+                    triggerHaptic('buttonTap');
+                    router.back();
+                  }}
+                />
+                <Button
+                  title={isPinpointHostDrop ? 'CONFIRM & DROPS' : 'CONFIRM BUILDING AREA'}
+                  variant="primary"
+                  size="lg"
+                  style={{ flex: 0.64 }}
+                  onPress={proceed}
+                />
+              </View>
+            );
+          }
+
           return (
             <Button
               title={isPinpointHostDrop ? 'Continue to Target Drops' : 'Continue to Review'}
               variant="primary"
               size="lg"
-              onPress={() => {
-                triggerHaptic('buttonTap');
-                if (isPinpointHostDrop) {
-                  router.push('/host/pinpoint-drops' as any);
-                } else {
-                  router.push('/host/review' as any);
-                }
-              }}
+              onPress={proceed}
             />
           );
         })()}
@@ -1214,5 +1780,151 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
+  },
+  indoorScreen: {
+    flex: 1,
+  },
+  indoorHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  indoorStatusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  liveDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+  },
+  segmentedTrack: {
+    flexDirection: 'row',
+    borderRadius: 999,
+    borderWidth: 1,
+    padding: 3,
+  },
+  segmentedTab: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segmentedTabActive: {
+    elevation: 2,
+  },
+  indoorMapFrame: {
+    height: 274,
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  indoorMapRightRail: {
+    position: 'absolute',
+    right: 8,
+    top: 8,
+    alignItems: 'center',
+    zIndex: 15,
+  },
+  indoorBottomControls: {
+    position: 'absolute',
+    right: 10,
+    bottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    zIndex: 15,
+  },
+  miniZoomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 28,
+    borderRadius: 9,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  miniZoomRowBtn: {
+    width: 30,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  indoorRecenterPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    height: 28,
+    borderRadius: 9,
+    borderWidth: 1,
+  },
+  indoorYouMarkerWrap: {
+    alignItems: 'center',
+  },
+  indoorYouDot: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#D9F94F',
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  indoorYouPill: {
+    marginTop: 3,
+    backgroundColor: 'rgba(14, 13, 21, 0.92)',
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#8B5CF6',
+  },
+  verticalParamsCard: {
+    padding: 12,
+    borderWidth: 1,
+  },
+  paramRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 7,
+    borderBottomWidth: 1,
+  },
+  paramRowColumn: {
+    paddingVertical: 7,
+    borderBottomWidth: 1,
+  },
+  paramRightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  paramSummaryPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  paramChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  stepperMini: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
