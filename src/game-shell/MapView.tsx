@@ -15,8 +15,10 @@ import {
   AnimatedPlayerPointer,
   AnimatedRadarPing,
   AnimatedTeammateMarker,
+  Indoor3dBuildingsLayer,
   ProximityRadialBloom,
 } from '../components/map';
+import { formatFloorLabel, formatFloorLongLabel } from '../lib/barometerCore';
 import type { GameArea, Role, RoundPing, RoundPosition } from './types';
 
 const DAY_MAP_STYLE =
@@ -39,6 +41,8 @@ interface MapViewProps {
   role?: Role;
   zoomLevel?: number;
   is3dIndoor?: boolean;
+  currentFloor?: number;
+  floorHeightM?: number;
 }
 
 export const MapView = memo(function MapView({
@@ -56,6 +60,8 @@ export const MapView = memo(function MapView({
   role = 'runner',
   zoomLevel = 16,
   is3dIndoor = false,
+  currentFloor = 0,
+  floorHeightM = 3.3,
 }: MapViewProps) {
   const { colors, isDark } = useTheme();
   const cameraRef = useRef<CameraRef>(null);
@@ -185,18 +191,11 @@ export const MapView = memo(function MapView({
         />
 
         {is3dIndoor && (
-          <Layer
-            id="game-indoor-3d-buildings"
-            source="openmaptiles"
-            {...{ 'source-layer': 'building' }}
-            type="fill-extrusion"
-            minzoom={14}
-            paint={{
-              'fill-extrusion-color': isDark ? '#3B3654' : '#94A3B8',
-              'fill-extrusion-opacity': 0.72,
-              'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 14],
-              'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-            }}
+          <Indoor3dBuildingsLayer
+            idPrefix="game-indoor-3d-buildings"
+            isDark={isDark}
+            currentFloor={currentFloor}
+            floorHeightM={floorHeightM}
           />
         )}
 
@@ -297,7 +296,16 @@ export const MapView = memo(function MapView({
             id={`teammate-${m.player_id}`}
             lngLat={[m.longitude, m.latitude]}
           >
-            <AnimatedTeammateMarker name={m.display_name} size={42} color={m.color} />
+            <AnimatedTeammateMarker
+              name={m.display_name}
+              floorBadge={
+                is3dIndoor && typeof m.floor_level === 'number'
+                  ? formatFloorLabel(m.floor_level)
+                  : null
+              }
+              size={42}
+              color={m.color}
+            />
           </Marker>
         ))}
 
@@ -317,6 +325,7 @@ export const MapView = memo(function MapView({
               role={role === 'hunter' ? 'hunter' : 'runner'}
               heading={0}
               size={52}
+              floorLabel={is3dIndoor ? `YOU (${formatFloorLongLabel(currentFloor)})` : null}
             />
           </Marker>
         )}

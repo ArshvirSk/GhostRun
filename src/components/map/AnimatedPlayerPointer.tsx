@@ -9,11 +9,14 @@ import {
   useAnimatedValue,
 } from 'react-native';
 import { useReducedMotion } from '../../motion/reduced-motion';
+import { Text } from '../../ui/Text';
+import { colors } from '../../theme/tokens';
 
 export interface AnimatedPlayerPointerProps {
   role?: 'runner' | 'hunter';
   heading?: number;
   size?: number;
+  floorLabel?: string | null;
   style?: ViewStyle;
 }
 
@@ -25,6 +28,7 @@ export function AnimatedPlayerPointer({
   role = 'runner',
   heading = 0,
   size = 56,
+  floorLabel,
   style,
 }: AnimatedPlayerPointerProps): React.JSX.Element {
   const reducedMotion = useReducedMotion();
@@ -52,7 +56,7 @@ export function AnimatedPlayerPointer({
 
   // Both pointer assets (128x128) are centered at (64, 64) with no vision cone.
   return (
-    <View style={[styles.container, { width: size, height: size }, style]}>
+    <View style={[styles.container, { minWidth: size }, style]}>
       <Animated.View
         style={{
           width: size,
@@ -69,6 +73,18 @@ export function AnimatedPlayerPointer({
           resizeMode="contain"
         />
       </Animated.View>
+      {floorLabel ? (
+        <View
+          style={[
+            styles.floorPill,
+            { backgroundColor: colors.surfaceDark, borderColor: colors.primary },
+          ]}
+        >
+          <Text variant="caption" weight="bold" style={{ color: '#D9F94F', fontSize: 10 }}>
+            {floorLabel}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -77,5 +93,12 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  floorPill: {
+    marginTop: 2,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 6,
+    borderWidth: 1,
   },
 });

@@ -13,3 +13,9 @@ export {
   type OffScreenObjectiveReticlesProps,
   type TacticalObjective,
 } from './OffScreenObjectiveReticles';
+export {
+  FloorElevatorRail,
+  type FloorElevatorRailProps,
+  type FloorOccupancyBadge,
+} from './FloorElevatorRail';
+export { Indoor3dBuildingsLayer, type Indoor3dBuildingsLayerProps } from './Indoor3dBuildingsLayer';

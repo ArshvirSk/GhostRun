@@ -48,6 +48,7 @@ export interface RoundPosition {
   accuracy_m: number | null;
   recorded_at: string;
   is_mock: boolean;
+  floor_level?: number | null;
 }
 
 export interface OwnPosition {
@@ -57,6 +58,7 @@ export interface OwnPosition {
   accuracy_m: number | null;
   recorded_at: string;
   is_mock: boolean;
+  floor_level?: number | null;
 }
 
 export interface RoundPing {

@@ -14,6 +14,7 @@ import { useReducedMotion } from '../../motion/reduced-motion';
 
 export interface AnimatedTeammateMarkerProps {
   name?: string;
+  floorBadge?: string | null;
   size?: number;
   color?: string;
   style?: ViewStyle;
@@ -26,6 +27,7 @@ export interface AnimatedTeammateMarkerProps {
  */
 export function AnimatedTeammateMarker({
   name,
+  floorBadge,
   size = 48,
   color = colors.heatCold,
   style,
@@ -107,7 +109,7 @@ export function AnimatedTeammateMarker({
             numberOfLines={1}
             style={{ color: colors.text, fontSize: 10 }}
           >
-            {name}
+            {floorBadge ? `${name} · ${floorBadge}` : name}
           </Text>
         </View>
       ) : null}

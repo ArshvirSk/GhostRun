@@ -51,7 +51,12 @@ import {
 } from './selectors';
 import { MapView } from './MapView';
 import { TacticalRadarCanvas } from './TacticalRadarCanvas';
-import { OffScreenObjectiveReticles, type TacticalObjective } from '../components/map';
+import {
+  FloorElevatorRail,
+  OffScreenObjectiveReticles,
+  type FloorOccupancyBadge,
+  type TacticalObjective,
+} from '../components/map';
 import { HudFrame } from './HudFrame';
 import { PhaseBanner } from './PhaseBanner';
 import { SosSheet } from './SosSheet';
@@ -76,7 +81,8 @@ import {
 } from '../modes/outbreak_horde/zoneEngine';
 import { computeBioDecayMultiplier } from '../modes/outbreak_horde/engine';
 import { getLeftHandedHudPreference } from '../lib/accessibility';
-import { formatFloorLabel, normalizeFloorBounds } from '../lib/barometerCore';
+import { normalizeFloorBounds } from '../lib/barometerCore';
+import { useBarometerFloor } from '../lib/useBarometerFloor';
 import { OUTBREAK_PRESETS, type DynamicZone } from '../modes/outbreak_horde/types';
 import { computeRallyRemainingS, formatReturnBearing } from '../lib/publicDiscoveryCore';
 import { LobbyInviteModal } from '../components/LobbyInviteModal';
@@ -160,6 +166,33 @@ export function GameShell({ gameId }: GameShellProps) {
   const [leftHandedHud, setLeftHandedHud] = useState(false);
   const [currentFloor, setCurrentFloor] = useState(0);
 
+  const pushPlayerFloor = useCallback(
+    (nextFloor: number) => {
+      setCurrentFloor(nextFloor);
+      if (supabase && gameId) {
+        void supabase.rpc('set_player_floor', { p_game_id: gameId, p_floor_level: nextFloor });
+      }
+    },
+    [gameId],
+  );
+
+  const indoorCfgTop = (state?.game?.mode_params as any)?.indoor_3d;
+  const indoorEnabledTop = Boolean(indoorCfgTop?.enabled);
+  const indoorBoundsTop = normalizeFloorBounds(
+    Number(indoorCfgTop?.min_floor ?? 0),
+    Number(indoorCfgTop?.max_floor ?? 4),
+  );
+  const baroState = useBarometerFloor({
+    enabled: indoorEnabledTop && state?.game?.status === 'live',
+    currentFloor,
+    minFloor: indoorBoundsTop.minFloor,
+    maxFloor: indoorBoundsTop.maxFloor,
+    floorHeightM: Number(indoorCfgTop?.floor_height_m ?? 3.3),
+    initialTareHpa:
+      typeof indoorCfgTop?.tare_pressure_hpa === 'number' ? indoorCfgTop.tare_pressure_hpa : null,
+    onAutoFloorChange: pushPlayerFloor,
+  });
+
   useEffect(() => {
     void getLeftHandedHudPreference().then(setLeftHandedHud);
   }, []);
@@ -170,6 +203,12 @@ export function GameShell({ gameId }: GameShellProps) {
   const [fix, setFix] = useState<GeoFix | null>(null);
   const startingRef = useRef(false);
   const mountedRef = useRef(true);
+
+  const hasServerPosition = Boolean(state?.my_position);
+  useEffect(() => {
+    if (!indoorEnabledTop || !hasServerPosition || !supabase || !gameId) return;
+    void supabase.rpc('set_player_floor', { p_game_id: gameId, p_floor_level: currentFloor });
+  }, [indoorEnabledTop, hasServerPosition, gameId, currentFloor]);
 
   // Out of bounds grace tracking
   const [outOfBoundsSince, setOutOfBoundsSince] = useState<number | null>(null);
@@ -1632,6 +1671,8 @@ export function GameShell({ gameId }: GameShellProps) {
           role={myRole}
           zoomLevel={mapZoom}
           is3dIndoor={Boolean((state.game.mode_params as any)?.indoor_3d?.enabled)}
+          currentFloor={currentFloor}
+          floorHeightM={Number((state.game.mode_params as any)?.indoor_3d?.floor_height_m ?? 3.3)}
         />
       )}
 
@@ -1822,58 +1863,40 @@ export function GameShell({ gameId }: GameShellProps) {
         visible={checkinVisible && !sosVisible && !pinpointViewfinderOpen && !pinpointLastResult}
       />
 
-      {/* Indoor 3D Z-Axis Floor Stepper Pill (when indoor_3d.enabled) */}
+      {/* Indoor 3D Z-Axis Floor Elevator Rail (when indoor_3d.enabled) */}
       {(() => {
-        const indoorCfg = (state?.game?.mode_params as any)?.indoor_3d;
-        if (!indoorCfg?.enabled || showHeadStartMiniMap || sprintMode) return null;
-        const bounds = normalizeFloorBounds(
-          Number(indoorCfg.min_floor ?? 0),
-          Number(indoorCfg.max_floor ?? 4),
-        );
-        const updateFloor = (delta: number) => {
-          const next = Math.max(bounds.minFloor, Math.min(bounds.maxFloor, currentFloor + delta));
-          if (next === currentFloor) return;
-          triggerHaptic('buttonTap');
-          setCurrentFloor(next);
-          if (supabase) {
-            void supabase.rpc('set_player_floor', { p_game_id: gameId, p_floor_level: next });
-          }
-        };
+        if (!indoorEnabledTop || showHeadStartMiniMap || sprintMode) return null;
+
+        const occupancy: FloorOccupancyBadge[] = teammates
+          .filter((m) => typeof m.floor_level === 'number')
+          .map((m) => ({
+            floor: m.floor_level as number,
+            color: m.color || colors.heatCold,
+          }));
+
         return (
           <View
             style={[
-              styles.zoomDock,
+              styles.floorRailDock,
               leftHandedHud ? { right: 14, left: undefined } : { left: 14, right: undefined },
-              {
-                backgroundColor: colors.surfaceElevated,
-                borderColor: colors.accent,
-              },
             ]}
           >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Move up one floor"
-              onPress={() => updateFloor(1)}
-              style={styles.zoomBtn}
-            >
-              <Ionicons name="chevron-up" size={18} color={colors.accent} />
-            </Pressable>
-            <View style={{ paddingVertical: 4, alignItems: 'center' }}>
-              <Text
-                variant="mono"
-                style={{ color: colors.accent, fontSize: 11, fontWeight: '800' }}
-              >
-                {formatFloorLabel(currentFloor)}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Move down one floor"
-              onPress={() => updateFloor(-1)}
-              style={styles.zoomBtn}
-            >
-              <Ionicons name="chevron-down" size={18} color={colors.accent} />
-            </Pressable>
+            <FloorElevatorRail
+              minFloor={indoorBoundsTop.minFloor}
+              maxFloor={indoorBoundsTop.maxFloor}
+              currentFloor={currentFloor}
+              onSelectFloor={(floor) => {
+                if (floor !== currentFloor) {
+                  pushPlayerFloor(floor);
+                }
+              }}
+              occupancy={occupancy}
+              barometerActive={baroState.available && baroState.calibrated}
+              onTarePress={() => {
+                baroState.tareGroundNow();
+                pushPlayerFloor(0);
+              }}
+            />
           </View>
         );
       })()}
@@ -2200,6 +2223,13 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.35,
     shadowRadius: 4,
+    zIndex: 45,
+  },
+  floorRailDock: {
+    position: 'absolute',
+    left: 14,
+    top: '44%',
+    marginTop: -80,
     zIndex: 45,
   },
   zoomBtn: {
