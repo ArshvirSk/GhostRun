@@ -54,7 +54,7 @@ export const OfflineManager = (maplibre?.OfflineManager ?? {
   resetDatabase: async () => {},
 }) as unknown as MaplibreModule['OfflineManager'];
 export const offlineManager = OfflineManager;
-export type { CameraRef } from '@maplibre/maplibre-react-native';
+export type { CameraRef, MapRef } from '@maplibre/maplibre-react-native';
 
 const styles = StyleSheet.create({
   placeholder: {

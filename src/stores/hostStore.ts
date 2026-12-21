@@ -55,6 +55,8 @@ export interface HostState {
     floorHeightM: number;
     sameFloorLock: boolean;
     tarePressureHpa: number | null;
+    footprint: [number, number][] | null;
+    buildingName: string | null;
   };
   setCenter: (center: [number, number], mode?: 'my_location' | 'custom') => void;
   setRadius: (radius: number) => void;
@@ -74,6 +76,8 @@ export interface HostState {
       floorHeightM: number;
       sameFloorLock: boolean;
       tarePressureHpa: number | null;
+      footprint: [number, number][] | null;
+      buildingName: string | null;
     }>,
   ) => void;
 
@@ -177,6 +181,8 @@ export const useHostStore = create<HostState>((set, get) => ({
     floorHeightM: 3.3,
     sameFloorLock: true,
     tarePressureHpa: null,
+    footprint: null,
+    buildingName: null,
   },
 
   setMode: (modeId: string) => {
@@ -421,6 +427,10 @@ export const useHostStore = create<HostState>((set, get) => ({
         ...(state.indoor3d.tarePressureHpa !== null
           ? { tare_pressure_hpa: state.indoor3d.tarePressureHpa }
           : {}),
+        ...(state.indoor3d.footprint && state.indoor3d.footprint.length >= 3
+          ? { footprint: state.indoor3d.footprint }
+          : {}),
+        ...(state.indoor3d.buildingName ? { building_name: state.indoor3d.buildingName } : {}),
       };
     }
 
@@ -469,6 +479,8 @@ export const useHostStore = create<HostState>((set, get) => ({
         floorHeightM: 3.3,
         sameFloorLock: true,
         tarePressureHpa: null,
+        footprint: null,
+        buildingName: null,
       },
     });
   },

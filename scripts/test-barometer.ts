@@ -11,7 +11,12 @@ import {
   pressureToHeightM,
   stepFloorWithHysteresis,
 } from '../src/lib/barometerCore';
-import { buildingFootprintCorners, buildingFootprintRing } from '../src/lib/geo';
+import {
+  buildingFootprintCorners,
+  buildingFootprintRing,
+  extractBuildingSelection,
+  polygonFeatureFromRing,
+} from '../src/lib/geo';
 
 console.log('\n--- Pillar 1: Z-Axis Barometer Floor Calibration Tests ---');
 
@@ -67,5 +72,57 @@ const fpCorners = buildingFootprintCorners({ latitude: 19.16, longitude: 72.84 }
 assert.equal(fpCorners.length, 4, 'Building footprint has 4 corner vertices');
 const fpPoly = buildingFootprintRing({ latitude: 19.16, longitude: 72.84 }, 80);
 assert.equal(fpPoly.geometry.coordinates[0].length, 5, 'Building footprint ring is closed');
+
+const sampleBuilding = extractBuildingSelection(
+  [
+    {
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [72.8401, 19.1601],
+            [72.8406, 19.1601],
+            [72.8406, 19.1605],
+            [72.8401, 19.1605],
+            [72.8401, 19.1601],
+          ],
+        ],
+      },
+      properties: { render_height: 16.5, name: 'Campus Tech Block B' },
+    },
+  ],
+  { longitude: 72.8403, latitude: 19.1603 },
+);
+assert.ok(sampleBuilding !== null, 'Extracts vector tile building polygon');
+assert.equal(sampleBuilding?.name, 'Campus Tech Block B');
+assert.equal(
+  sampleBuilding?.estimatedMaxFloor,
+  4,
+  '16.5m building estimates 4F max (5 floors G-4F)',
+);
+const closedFeat = polygonFeatureFromRing(sampleBuilding!.ring);
+assert.equal(closedFeat.geometry.coordinates[0].length, 5);
+
+const rejectedOutlier = extractBuildingSelection(
+  [
+    {
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [72.8601, 19.1601],
+            [72.8605, 19.1601],
+            [72.8605, 19.1605],
+            [72.8601, 19.1605],
+            [72.8601, 19.1601],
+          ],
+        ],
+      },
+      properties: { render_height: 12 },
+    },
+  ],
+  { longitude: 72.8403, latitude: 19.1603 },
+);
+assert.equal(rejectedOutlier, null, 'Rejects outlier building polygons >120m away from tap');
 
 console.log('ALL Z-Axis Barometer calibration tests passed.\n');
