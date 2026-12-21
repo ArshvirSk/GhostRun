@@ -2274,7 +2274,7 @@ export function GameShell({ gameId }: GameShellProps) {
         </View>
       )}
 
-      {/* Among Us-style Role Reveal at Launch */}
+      {/* SCRAM / Among Us-style Full-Screen Role Reveal at Launch */}
       {roleRevealSummary && (
         <RoleReveal
           visible={roleRevealVisible}
@@ -2283,6 +2283,9 @@ export function GameShell({ gameId }: GameShellProps) {
           codename={myPlayer?.display_name}
           briefing={roleRevealSummary.briefing}
           intelRules={roleRevealSummary.intelRules}
+          teamStats={roleRevealSummary.teamStats}
+          ctaLabel={roleRevealSummary.ctaLabel}
+          isBlindRandom={isBlindRandomEnabled(state?.game?.mode_params as any)}
           complexity={roleRevealSummary.complexity}
           onAcknowledge={handleAcknowledgeRoleReveal}
         />

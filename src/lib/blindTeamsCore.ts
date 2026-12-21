@@ -1,6 +1,6 @@
 /**
  * Pure domain helpers for Lobby Blind Random team assignment and
- * post-launch Among Us-style Role Reveal copy.
+ * post-launch SCRAM-inspired full-screen Role Reveal copy.
  */
 
 export type TeamAssignmentMode = 'manual' | 'blind_random';
@@ -15,11 +15,18 @@ export interface BlindTeamCandidate {
   is_remote?: boolean;
 }
 
+export interface RoleRevealStat {
+  label: string;
+  value: string;
+}
+
 export interface RoleRevealSummary {
   role: 'runner' | 'hunter' | 'operator' | 'vip' | 'bodyguard' | 'double_agent' | 'spectator';
   roleTitle: string;
   briefing: string;
   intelRules: string[];
+  teamStats: RoleRevealStat[];
+  ctaLabel: string;
   complexity: 'low' | 'high';
 }
 
@@ -118,7 +125,7 @@ export function dealBlindRandomTeams(
 }
 
 /**
- * Builds the post-launch Among Us-style RoleReveal payload from live game state.
+ * Builds the post-launch SCRAM-inspired full-screen RoleReveal payload from live game state.
  */
 export function buildRoleRevealSummary(params: {
   myRole: 'runner' | 'hunter' | 'operator' | 'spectator' | 'solo';
@@ -143,27 +150,35 @@ export function buildRoleRevealSummary(params: {
     isBlindRandom,
   } = params;
 
-  const modeLabel =
-    modeTitle || (modeId ? modeId.replace(/_/g, ' ').toUpperCase() : 'TACTICAL HUNT');
+  const modeLabel = modeTitle || (modeId ? modeId.replace(/_/g, ' ') : 'GhostRun');
+  const tagM = Math.round(tagRadiusM);
   const headStartLine =
     headStartS > 0
       ? `Head start: ${headStartS}s before hunters deploy.`
-      : 'Live tracking engages after countdown.';
+      : 'Live tracking starts on launch.';
   const teamRatioLine =
     huntersCount > 0 && runnersCount > 0
-      ? `Roster: ${huntersCount} ${huntersCount === 1 ? 'Hunter' : 'Hunters'} vs ${runnersCount} ${runnersCount === 1 ? 'Runner' : 'Runners'}.`
+      ? `${huntersCount} ${huntersCount === 1 ? 'Hunter' : 'Hunters'} vs ${runnersCount} ${runnersCount === 1 ? 'Runner' : 'Runners'}`
       : null;
+
+  const baseStats: RoleRevealStat[] = [
+    ...(teamRatioLine ? [{ label: 'ROSTER', value: `${huntersCount}H · ${runnersCount}R` }] : []),
+    { label: 'TAG RANGE', value: `${tagM}M` },
+    ...(headStartS > 0 ? [{ label: 'HEAD START', value: `${headStartS}S` }] : []),
+  ];
 
   if (myRole === 'operator') {
     return {
       role: 'operator',
-      roleTitle: 'OVERWATCH OPERATOR',
-      briefing: `You command tactical overwatch in ${modeLabel}. Feed live intel to your field squad.`,
+      roleTitle: 'Over-\nwatch.',
+      briefing: `You're commanding remote radar in ${modeLabel}. Guide your squad from the shadow map.`,
       intelRules: [
         ...(teamRatioLine ? [teamRatioLine] : []),
-        'Monitor radar pings and sweep suspect sectors.',
+        'Run sector scans & call out threats.',
         headStartLine,
       ],
+      teamStats: baseStats,
+      ctaLabel: "LET'S WATCH",
       complexity: 'high',
     };
   }
@@ -171,13 +186,15 @@ export function buildRoleRevealSummary(params: {
   if (secretRole === 'agent' || secretRole === 'double_agent') {
     return {
       role: 'double_agent',
-      roleTitle: 'DOUBLE AGENT',
-      briefing: `You wear Hunter colors in ${modeLabel}, but your allegiance is compromised.`,
+      roleTitle: 'Double\nagent.',
+      briefing: `You wear Hunter colors in ${modeLabel}, but you secretly sabotage the chase.`,
       intelRules: [
         ...(teamRatioLine ? [teamRatioLine] : []),
-        'Scramble hunter radar pulses when your squad closes in.',
+        'Scramble hunter radar without blowing cover.',
         headStartLine,
       ],
+      teamStats: baseStats,
+      ctaLabel: 'PLAY BOTH SIDES',
       complexity: 'high',
     };
   }
@@ -185,13 +202,15 @@ export function buildRoleRevealSummary(params: {
   if (secretRole === 'vip') {
     return {
       role: 'vip',
-      roleTitle: 'YOU ARE THE VIP',
-      briefing: `Your survival decides ${modeLabel}. Stick with your bodyguards and stay hidden.`,
+      roleTitle: "You're\nthe VIP.",
+      briefing: `Every hunter is looking for you in ${modeLabel}. Stay with your bodyguards and don't get tagged.`,
       intelRules: [
         ...(teamRatioLine ? [teamRatioLine] : []),
-        'If hunters tag you, the round ends immediately.',
+        'If hunters tag you, the round ends.',
         headStartLine,
       ],
+      teamStats: baseStats,
+      ctaLabel: 'STAY ALIVE',
       complexity: 'high',
     };
   }
@@ -199,33 +218,31 @@ export function buildRoleRevealSummary(params: {
   if (secretRole === 'bodyguard') {
     return {
       role: 'bodyguard',
-      roleTitle: 'VIP BODYGUARD',
-      briefing: `Protect the VIP at all costs during ${modeLabel}.`,
-      intelRules: [
-        ...(teamRatioLine ? [teamRatioLine] : []),
-        'Screen pursuit lanes and absorb heat away from the VIP.',
-        headStartLine,
-      ],
+      roleTitle: 'Guard\nthe VIP.',
+      briefing: `Shield the VIP through ${modeLabel} and draw hunter heat away from your extract.`,
+      intelRules: [...(teamRatioLine ? [teamRatioLine] : []), headStartLine],
+      teamStats: baseStats,
+      ctaLabel: 'PROTECT VIP',
       complexity: 'low',
     };
   }
 
   if (myRole === 'hunter') {
-    const hunterHeadline =
+    const drawText =
       huntersCount === 1
-        ? 'You are the lone Hunter.'
-        : `There ${huntersCount === 1 ? 'is' : 'are'} ${huntersCount} Hunters active.`;
+        ? `You drew the lone Hunter spot${isBlindRandom ? ' — keep your screen down.' : '.'}`
+        : `You and ${huntersCount - 1} other ${huntersCount - 1 === 1 ? 'hunter' : 'hunters'} are hunting ${runnersCount} ${runnersCount === 1 ? 'runner' : 'runners'}.`;
     return {
       role: 'hunter',
-      roleTitle: 'YOU ARE A HUNTER',
-      briefing: isBlindRandom
-        ? `${hunterHeadline} Teams were randomized — track and tag the runners in ${modeLabel}.`
-        : `${hunterHeadline} Hunt down every runner in ${modeLabel}.`,
+      roleTitle: "You're\nit.",
+      briefing: `${drawText} Get within ${tagM}m of a runner in ${modeLabel} to tag them out.`,
       intelRules: [
         ...(teamRatioLine ? [teamRatioLine] : []),
-        `Close within ${Math.round(tagRadiusM)}m of a runner to execute a tag.`,
+        `Close inside ${tagM}m to tag.`,
         headStartLine,
       ],
+      teamStats: baseStats,
+      ctaLabel: "GOT IT · LET'S HUNT",
       complexity: 'low',
     };
   }
@@ -233,24 +250,26 @@ export function buildRoleRevealSummary(params: {
   if (myRole === 'solo') {
     return {
       role: 'runner',
-      roleTitle: 'SOLO OPERATIVE',
-      briefing: `Every operative moves independently in ${modeLabel}. Hunt your target and watch your back.`,
-      intelRules: [headStartLine, `Tag radius: ${Math.round(tagRadiusM)}m.`],
+      roleTitle: 'Hunt\nsolo.',
+      briefing: `Trust no one in ${modeLabel}. Stalk your assigned target while escaping your hunter.`,
+      intelRules: [headStartLine, `Tag radius: ${tagM}m.`],
+      teamStats: [{ label: 'TAG RANGE', value: `${tagM}M` }],
+      ctaLabel: 'START HUNTING',
       complexity: 'high',
     };
   }
 
   return {
     role: 'runner',
-    roleTitle: 'YOU ARE A RUNNER',
-    briefing: isBlindRandom
-      ? `Identity decrypted — evade ${huntersCount} ${huntersCount === 1 ? 'Hunter' : 'Hunters'} in ${modeLabel}.`
-      : `Stay off hunter radar and outlast ${huntersCount} ${huntersCount === 1 ? 'Hunter' : 'Hunters'} in ${modeLabel}.`,
+    roleTitle: 'Hide &\nRun.',
+    briefing: `${huntersCount} ${huntersCount === 1 ? 'hunter is' : 'hunters are'} coming after you in ${modeLabel}. Stay clear of ${tagM}m tag range until time runs out.`,
     intelRules: [
       ...(teamRatioLine ? [teamRatioLine] : []),
-      `Keep at least ${Math.round(tagRadiusM)}m separation from pursuing hunters.`,
+      `Stay > ${tagM}m away from hunters.`,
       headStartLine,
     ],
+    teamStats: baseStats,
+    ctaLabel: 'GOT IT · START RUNNING',
     complexity: 'low',
   };
 }

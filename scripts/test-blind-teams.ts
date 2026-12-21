@@ -58,7 +58,7 @@ assert.deepEqual(parseBlindTeamsConfig({}, 6), { mode: 'manual', hunterCount: 2 
   assert.equal(assignments.p3, 'runner', 'Remote operator not picked ahead of field players');
 }
 
-// 5. Role reveal builder returns Among Us-style Hunter and Runner dossiers
+// 5. Role reveal builder returns punchy SCRAM-style Hunter & Runner verdicts + stat pills
 {
   const hunterReveal = buildRoleRevealSummary({
     myRole: 'hunter',
@@ -71,9 +71,10 @@ assert.deepEqual(parseBlindTeamsConfig({}, 6), { mode: 'manual', hunterCount: 2 
     isBlindRandom: true,
   });
   assert.equal(hunterReveal.role, 'hunter');
-  assert.equal(hunterReveal.roleTitle, 'YOU ARE A HUNTER');
-  assert.match(hunterReveal.briefing, /2 Hunters/i);
-  assert.ok(hunterReveal.intelRules.some((r) => r.includes('18m')));
+  assert.equal(hunterReveal.roleTitle, "You're\nit.");
+  assert.match(hunterReveal.briefing, /hunting 4 runners/i);
+  assert.ok(hunterReveal.teamStats.some((s) => s.value === '2H · 4R'));
+  assert.ok(hunterReveal.teamStats.some((s) => s.value === '18M'));
 
   const runnerReveal = buildRoleRevealSummary({
     myRole: 'runner',
@@ -86,9 +87,9 @@ assert.deepEqual(parseBlindTeamsConfig({}, 6), { mode: 'manual', hunterCount: 2 
     isBlindRandom: true,
   });
   assert.equal(runnerReveal.role, 'runner');
-  assert.equal(runnerReveal.roleTitle, 'YOU ARE A RUNNER');
-  assert.match(runnerReveal.briefing, /evade 2 Hunters/i);
-  assert.ok(runnerReveal.intelRules.some((r) => r.includes('Roster: 2 Hunters vs 4 Runners')));
+  assert.equal(runnerReveal.roleTitle, 'Hide &\nRun.');
+  assert.match(runnerReveal.briefing, /2 hunters/i);
+  assert.equal(runnerReveal.ctaLabel, 'GOT IT · START RUNNING');
 }
 
 console.log('✓ Blind Random Teams & Role Reveal unit tests passed');

@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, View, Animated, Modal } from 'react-native';
-import { colors, spacing, motion, radii } from '../theme/tokens';
+import { Animated, Modal, Pressable, StatusBar, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { RoleRevealStat } from '../lib/blindTeamsCore';
 import { Text } from '../ui/Text';
-import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
-import { Chip } from '../ui/Chip';
 import { useReducedMotion } from './reduced-motion';
 import { triggerHaptic } from './haptics';
 
@@ -15,9 +13,112 @@ export interface RoleRevealProps {
   codename?: string;
   briefing: string;
   intelRules?: string[];
+  teamStats?: RoleRevealStat[];
+  ctaLabel?: string;
+  isBlindRandom?: boolean;
   complexity?: 'low' | 'high';
   onAcknowledge: () => void;
 }
+
+interface RoleVisualTheme {
+  bg: string;
+  ink: string;
+  subInk: string;
+  pillBg: string;
+  pillBorder: string;
+  streak: string;
+  ctaBg: string;
+  ctaText: string;
+  badgeText: string;
+  barStyle: 'light-content' | 'dark-content';
+}
+
+const ROLE_THEMES: Record<RoleRevealProps['role'], RoleVisualTheme> = {
+  hunter: {
+    bg: '#E80D2B',
+    ink: '#FFFFFF',
+    subInk: 'rgba(255, 255, 255, 0.90)',
+    pillBg: 'rgba(0, 0, 0, 0.22)',
+    pillBorder: 'rgba(255, 255, 255, 0.30)',
+    streak: 'rgba(255, 255, 255, 0.09)',
+    ctaBg: '#FFFFFF',
+    ctaText: '#06060A',
+    badgeText: 'HUNTER',
+    barStyle: 'light-content',
+  },
+  double_agent: {
+    bg: '#C8102E',
+    ink: '#FFFFFF',
+    subInk: 'rgba(255, 255, 255, 0.90)',
+    pillBg: 'rgba(0, 0, 0, 0.26)',
+    pillBorder: 'rgba(255, 184, 0, 0.55)',
+    streak: 'rgba(255, 184, 0, 0.11)',
+    ctaBg: '#FFB800',
+    ctaText: '#06060A',
+    badgeText: 'DOUBLE AGENT',
+    barStyle: 'light-content',
+  },
+  runner: {
+    bg: '#CCFF00',
+    ink: '#06060A',
+    subInk: 'rgba(6, 6, 10, 0.80)',
+    pillBg: 'rgba(6, 6, 10, 0.10)',
+    pillBorder: 'rgba(6, 6, 10, 0.24)',
+    streak: 'rgba(6, 6, 10, 0.07)',
+    ctaBg: '#06060A',
+    ctaText: '#CCFF00',
+    badgeText: 'RUNNER',
+    barStyle: 'dark-content',
+  },
+  bodyguard: {
+    bg: '#00E676',
+    ink: '#06060A',
+    subInk: 'rgba(6, 6, 10, 0.82)',
+    pillBg: 'rgba(6, 6, 10, 0.10)',
+    pillBorder: 'rgba(6, 6, 10, 0.22)',
+    streak: 'rgba(6, 6, 10, 0.07)',
+    ctaBg: '#06060A',
+    ctaText: '#00E676',
+    badgeText: 'BODYGUARD',
+    barStyle: 'dark-content',
+  },
+  vip: {
+    bg: '#FFB800',
+    ink: '#06060A',
+    subInk: 'rgba(6, 6, 10, 0.84)',
+    pillBg: 'rgba(6, 6, 10, 0.11)',
+    pillBorder: 'rgba(6, 6, 10, 0.24)',
+    streak: 'rgba(255, 255, 255, 0.16)',
+    ctaBg: '#06060A',
+    ctaText: '#FFB800',
+    badgeText: 'VIP',
+    barStyle: 'dark-content',
+  },
+  operator: {
+    bg: '#1D4ED8',
+    ink: '#FFFFFF',
+    subInk: 'rgba(255, 255, 255, 0.90)',
+    pillBg: 'rgba(0, 0, 0, 0.22)',
+    pillBorder: 'rgba(255, 255, 255, 0.28)',
+    streak: 'rgba(255, 255, 255, 0.08)',
+    ctaBg: '#FFFFFF',
+    ctaText: '#06060A',
+    badgeText: 'OPERATOR',
+    barStyle: 'light-content',
+  },
+  spectator: {
+    bg: '#18181F',
+    ink: '#FFFFFF',
+    subInk: 'rgba(255, 255, 255, 0.82)',
+    pillBg: 'rgba(255, 255, 255, 0.08)',
+    pillBorder: 'rgba(255, 255, 255, 0.20)',
+    streak: 'rgba(255, 255, 255, 0.04)',
+    ctaBg: '#FFFFFF',
+    ctaText: '#06060A',
+    badgeText: 'SPECTATOR',
+    barStyle: 'light-content',
+  },
+};
 
 export function RoleReveal({
   visible,
@@ -26,237 +127,470 @@ export function RoleReveal({
   codename,
   briefing,
   intelRules = [],
+  teamStats = [],
+  ctaLabel,
+  isBlindRandom = false,
   complexity = 'low',
   onAcknowledge,
 }: RoleRevealProps): React.JSX.Element {
+  const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const [phase, setPhase] = useState<'scanning' | 'revealed'>('scanning');
 
-  const [scanScale] = useState(() => new Animated.Value(0.2));
-  const [scanOpacity] = useState(() => new Animated.Value(1));
-  const [cardOpacity] = useState(() => new Animated.Value(0));
-  const [cardTranslateY] = useState(() => new Animated.Value(40));
+  const [questionScale] = useState(() => new Animated.Value(0.84));
+  const [haloScale] = useState(() => new Animated.Value(0.8));
+  const [haloOpacity] = useState(() => new Animated.Value(0.7));
+  const [floodOpacity] = useState(() => new Animated.Value(0));
+  const [floodScale] = useState(() => new Animated.Value(0.96));
 
   useEffect(() => {
     if (!visible) {
-      const timer = setTimeout(() => {
+      const resetTimer = setTimeout(() => {
         setPhase('scanning');
       }, 0);
-      scanScale.setValue(0.2);
-      scanOpacity.setValue(1);
-      cardOpacity.setValue(0);
-      cardTranslateY.setValue(40);
-      return () => clearTimeout(timer);
+      questionScale.setValue(0.84);
+      haloScale.setValue(0.8);
+      haloOpacity.setValue(0.7);
+      floodOpacity.setValue(0);
+      floodScale.setValue(0.96);
+      return () => clearTimeout(resetTimer);
     }
 
     triggerHaptic('roleReveal');
 
     if (reducedMotion) {
-      const timer = setTimeout(() => {
+      const immediateTimer = setTimeout(() => {
         setPhase('revealed');
+        floodOpacity.setValue(1);
+        floodScale.setValue(1);
       }, 0);
-      cardOpacity.setValue(1);
-      cardTranslateY.setValue(0);
-      return () => clearTimeout(timer);
+      return () => clearTimeout(immediateTimer);
     }
 
-    // Sequence: Sonar scan -> Reveal card
-    Animated.parallel([
-      Animated.timing(scanScale, {
-        toValue: 2.5,
-        duration: motion.reveal,
-        useNativeDriver: true,
-      }),
-      Animated.timing(scanOpacity, {
-        toValue: 0,
-        duration: motion.reveal,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setPhase('revealed');
-      Animated.parallel([
-        Animated.timing(cardOpacity, {
-          toValue: 1,
-          duration: motion.transition,
+    const mysteryAnim = Animated.parallel([
+      Animated.sequence([
+        Animated.timing(questionScale, {
+          toValue: 1.08,
+          duration: 750,
           useNativeDriver: true,
         }),
-        Animated.timing(cardTranslateY, {
-          toValue: 0,
-          duration: motion.transition,
+        Animated.timing(questionScale, {
+          toValue: 0.96,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.sequence([
+        Animated.timing(haloScale, {
+          toValue: 1.65,
+          duration: 1350,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.sequence([
+        Animated.timing(haloOpacity, {
+          toValue: 0.15,
+          duration: 1350,
+          useNativeDriver: true,
+        }),
+      ]),
+    ]);
+
+    let cancelled = false;
+    mysteryAnim.start(() => {
+      if (cancelled) return;
+      triggerHaptic('tagConfirmed');
+      setPhase('revealed');
+      Animated.parallel([
+        Animated.timing(floodOpacity, {
+          toValue: 1,
+          duration: 210,
+          useNativeDriver: true,
+        }),
+        Animated.spring(floodScale, {
+          toValue: 1,
+          friction: 8,
+          tension: 75,
           useNativeDriver: true,
         }),
       ]).start();
     });
-  }, [visible, reducedMotion, scanScale, scanOpacity, cardOpacity, cardTranslateY]);
 
-  const isHunter = role === 'hunter' || role === 'double_agent';
-  const roleColor = isHunter ? colors.hunter : colors.runner;
+    return () => {
+      cancelled = true;
+      mysteryAnim.stop();
+    };
+  }, [visible, reducedMotion, questionScale, haloScale, haloOpacity, floodOpacity, floodScale]);
+
+  const theme = ROLE_THEMES[role] || ROLE_THEMES.runner;
+  const resolvedCta =
+    ctaLabel || (role === 'hunter' ? "GOT IT · LET'S HUNT" : 'GOT IT · START RUNNING');
+
+  const topTag = isBlindRandom
+    ? `${theme.badgeText} · SECRET RANDOM`
+    : complexity === 'high'
+      ? `${theme.badgeText} · SPECIAL ROLE`
+      : theme.badgeText;
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onAcknowledge}>
-      <View style={styles.backdrop}>
-        {/* Sonar Scan Wave */}
-        {phase === 'scanning' && !reducedMotion && (
-          <View style={styles.sonarContainer} pointerEvents="none">
+    <Modal
+      visible={visible}
+      transparent
+      statusBarTranslucent
+      animationType="fade"
+      onRequestClose={onAcknowledge}
+    >
+      <StatusBar barStyle={phase === 'revealed' ? theme.barStyle : 'light-content'} />
+
+      {phase === 'scanning' ? (
+        <View
+          style={[
+            styles.mysteryRoot,
+            {
+              paddingTop: Math.max(insets.top, 24) + 16,
+              paddingBottom: Math.max(insets.bottom, 24) + 18,
+            },
+          ]}
+        >
+          <View style={styles.mysteryTopPill}>
+            <Text style={styles.mysteryTopPillText}>
+              {isBlindRandom ? 'RANDOMIZING TEAMS' : 'ASSIGNING ROLE'}
+            </Text>
+          </View>
+
+          <View style={styles.mysteryCenterWrap}>
             <Animated.View
+              pointerEvents="none"
               style={[
-                styles.sonarRing,
+                styles.mysteryHaloOuter,
                 {
-                  borderColor: roleColor,
-                  transform: [{ scale: scanScale }],
-                  opacity: scanOpacity,
+                  transform: [{ scale: haloScale }],
+                  opacity: haloOpacity,
                 },
               ]}
             />
-            <Text variant="mono" color={colors.textMuted} style={styles.scanningText}>
-              DECRYPTING ASSIGNMENT...
-            </Text>
+            <View pointerEvents="none" style={styles.mysteryHaloInner} />
+            <Animated.Text
+              style={[
+                styles.mysteryQuestionMark,
+                {
+                  transform: [{ scale: questionScale }],
+                },
+              ]}
+            >
+              ?
+            </Animated.Text>
           </View>
-        )}
 
-        {/* Revealed Role Card */}
-        {phase === 'revealed' && (
-          <Animated.View
-            style={[
-              styles.cardWrapper,
-              {
-                opacity: cardOpacity,
-                transform: [{ translateY: cardTranslateY }],
-              },
-            ]}
-          >
-            <Card variant="elevated" style={styles.card}>
-              <View style={styles.header}>
-                <View style={styles.badges}>
-                  <Chip
-                    label={role.toUpperCase()}
-                    variant={isHunter ? 'hunter' : 'accent'}
-                    size="sm"
-                  />
-                  {complexity === 'high' && (
-                    <Chip label="COMPLEX ROLE" variant="warning" size="sm" />
-                  )}
-                </View>
-                <Text variant="label" color={colors.textMuted}>
-                  {codename ? `AGENT: ${codename.toUpperCase()}` : 'CONFIDENTIAL DOSSIER'}
+          <View style={styles.mysteryFooter}>
+            <Text style={styles.mysteryFooterTitle}>EYES ON YOUR SCREEN</Text>
+            <Text style={styles.mysteryFooterSub}>Roles stay locked until everyone launches.</Text>
+          </View>
+        </View>
+      ) : (
+        <Animated.View
+          style={[
+            styles.floodRoot,
+            {
+              backgroundColor: theme.bg,
+              opacity: floodOpacity,
+              transform: [{ scale: floodScale }],
+              paddingTop: Math.max(insets.top, 24) + 14,
+              paddingBottom: Math.max(insets.bottom, 20) + 16,
+            },
+          ]}
+        >
+          {/* Diagonal Kinetic Streaks */}
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <View
+              style={[
+                styles.streakBar,
+                { backgroundColor: theme.streak, top: '12%', right: -90, width: 320, height: 42 },
+              ]}
+            />
+            <View
+              style={[
+                styles.streakBar,
+                { backgroundColor: theme.streak, top: '21%', right: -60, width: 280, height: 18 },
+              ]}
+            />
+            <View
+              style={[
+                styles.streakBar,
+                { backgroundColor: theme.streak, bottom: '24%', left: -90, width: 300, height: 34 },
+              ]}
+            />
+          </View>
+
+          {/* Header Bar */}
+          <View style={styles.floodTopRow}>
+            <View
+              style={[
+                styles.floodTagPill,
+                { backgroundColor: theme.pillBg, borderColor: theme.pillBorder },
+              ]}
+            >
+              <Text numberOfLines={1} style={[styles.floodTagText, { color: theme.ink }]}>
+                {topTag}
+              </Text>
+            </View>
+            {codename ? (
+              <View
+                style={[
+                  styles.floodTagPill,
+                  {
+                    backgroundColor: theme.pillBg,
+                    borderColor: theme.pillBorder,
+                    maxWidth: '40%',
+                  },
+                ]}
+              >
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  style={[styles.floodTagText, { color: theme.ink }]}
+                >
+                  {codename.toUpperCase()}
                 </Text>
               </View>
+            ) : null}
+          </View>
 
-              <View style={styles.body}>
-                <Text variant="hero" color={roleColor} style={styles.roleTitle}>
-                  {roleTitle}
-                </Text>
-                <Text variant="body" color={colors.text} style={styles.briefing}>
-                  {briefing}
-                </Text>
+          {/* Colossal Verdict Hero */}
+          <View style={styles.floodHero}>
+            <Text style={[styles.floodHeadline, { color: theme.ink }]}>{roleTitle}</Text>
+            <Text style={[styles.floodBriefing, { color: theme.subInk }]}>{briefing}</Text>
+          </View>
 
-                {intelRules.length > 0 && (
-                  <View style={styles.rulesContainer}>
-                    <Text variant="label" color={colors.textMuted} style={styles.rulesTitle}>
-                      TACTICAL DIRECTIVES:
-                    </Text>
-                    {intelRules.map((rule, idx) => (
-                      <View key={idx} style={styles.ruleItem}>
-                        <View style={[styles.bullet, { backgroundColor: roleColor }]} />
-                        <Text variant="sub" color={colors.text} style={styles.ruleText}>
-                          {rule}
-                        </Text>
-                      </View>
-                    ))}
+          {/* Bottom Stats Strip + Chunky CTA */}
+          <View style={styles.floodBottom}>
+            {teamStats.length > 0 ? (
+              <View style={styles.statsRow}>
+                {teamStats.map((stat) => (
+                  <View
+                    key={stat.label}
+                    style={[
+                      styles.statChip,
+                      { backgroundColor: theme.pillBg, borderColor: theme.pillBorder },
+                    ]}
+                  >
+                    <Text style={[styles.statLabel, { color: theme.subInk }]}>{stat.label}</Text>
+                    <Text style={[styles.statValue, { color: theme.ink }]}>{stat.value}</Text>
                   </View>
-                )}
+                ))}
               </View>
+            ) : intelRules.length > 0 ? (
+              <View style={styles.fallbackRulesWrap}>
+                {intelRules.slice(0, 2).map((rule, idx) => (
+                  <View
+                    key={idx}
+                    style={[
+                      styles.fallbackRulePill,
+                      { backgroundColor: theme.pillBg, borderColor: theme.pillBorder },
+                    ]}
+                  >
+                    <Text style={[styles.fallbackRuleText, { color: theme.ink }]}>{rule}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
 
-              <View style={styles.footer}>
-                <Button
-                  title="ACKNOWLEDGE ORDERS"
-                  variant={isHunter ? 'hunter' : 'primary'}
-                  size="lg"
-                  onPress={onAcknowledge}
-                />
-              </View>
-            </Card>
-          </Animated.View>
-        )}
-      </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={resolvedCta}
+              onPress={onAcknowledge}
+              style={({ pressed }) => [
+                styles.floodCtaBtn,
+                {
+                  backgroundColor: theme.ctaBg,
+                  opacity: pressed ? 0.88 : 1,
+                },
+              ]}
+            >
+              <Text style={[styles.floodCtaText, { color: theme.ctaText }]}>{resolvedCta}</Text>
+            </Pressable>
+          </View>
+        </Animated.View>
+      )}
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
+  mysteryRoot: {
     flex: 1,
-    backgroundColor: 'rgba(5, 7, 9, 0.94)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.base,
-  },
-  sonarContainer: {
-    justifyContent: 'center',
+    backgroundColor: '#07070E',
+    paddingHorizontal: 24,
+    justifyContent: 'space-between',
     alignItems: 'center',
   },
-  sonarRing: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    borderWidth: 3,
-  },
-  scanningText: {
-    marginTop: spacing.xl,
-    letterSpacing: 2,
-  },
-  cardWrapper: {
-    width: '100%',
-    maxWidth: 420,
-  },
-  card: {
-    borderRadius: radii.card,
-    padding: spacing.lg,
+  mysteryTopPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 184, 0, 0.42)',
+    backgroundColor: 'rgba(255, 184, 0, 0.12)',
   },
-  header: {
-    marginBottom: spacing.base,
+  mysteryTopPillText: {
+    color: '#FFB800',
+    fontFamily: 'Archivo-Bold',
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 1.4,
   },
-  badges: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-    marginBottom: spacing.xs,
+  mysteryCenterWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 240,
+    height: 240,
   },
-  body: {
-    marginBottom: spacing.lg,
+  mysteryHaloOuter: {
+    position: 'absolute',
+    width: 210,
+    height: 210,
+    borderRadius: 105,
+    backgroundColor: 'rgba(255, 184, 0, 0.16)',
+    borderWidth: 2,
+    borderColor: 'rgba(255, 184, 0, 0.45)',
   },
-  roleTitle: {
-    marginBottom: spacing.xs,
+  mysteryHaloInner: {
+    position: 'absolute',
+    width: 152,
+    height: 152,
+    borderRadius: 76,
+    backgroundColor: 'rgba(255, 184, 0, 0.14)',
   },
-  briefing: {
-    marginBottom: spacing.base,
-    lineHeight: 22,
+  mysteryQuestionMark: {
+    fontFamily: 'Archivo-Bold',
+    fontSize: 168,
+    lineHeight: 184,
+    fontWeight: '900',
+    color: '#FFB800',
+    textShadowColor: 'rgba(255, 138, 0, 0.75)',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 28,
   },
-  rulesContainer: {
-    backgroundColor: colors.surface,
-    padding: spacing.md,
-    borderRadius: radii.md,
-    gap: spacing.xs,
+  mysteryFooter: {
+    alignItems: 'center',
+    gap: 4,
   },
-  rulesTitle: {
-    marginBottom: spacing.xs,
-    letterSpacing: 1,
+  mysteryFooterTitle: {
+    color: '#FFFFFF',
+    fontFamily: 'Archivo-Bold',
+    fontSize: 12,
+    fontWeight: '900',
+    letterSpacing: 1.6,
   },
-  ruleItem: {
+  mysteryFooterSub: {
+    color: 'rgba(255, 255, 255, 0.62)',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  floodRoot: {
+    flex: 1,
+    paddingHorizontal: 24,
+    justifyContent: 'space-between',
+    overflow: 'hidden',
+  },
+  streakBar: {
+    position: 'absolute',
+    borderRadius: 24,
+    transform: [{ rotate: '-26deg' }],
+  },
+  floodTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    justifyContent: 'space-between',
+    gap: 8,
   },
-  bullet: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+  floodTagPill: {
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    flexShrink: 1,
   },
-  ruleText: {
-    flex: 1,
+  floodTagText: {
+    fontFamily: 'Archivo-Bold',
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 0.8,
   },
-  footer: {
-    marginTop: spacing.xs,
+  floodHero: {
+    justifyContent: 'center',
+    gap: 16,
+    paddingVertical: 12,
+  },
+  floodHeadline: {
+    fontFamily: 'Archivo-Bold',
+    fontSize: 74,
+    lineHeight: 72,
+    fontWeight: '900',
+    letterSpacing: -2.4,
+  },
+  floodBriefing: {
+    fontSize: 18,
+    lineHeight: 26,
+    fontWeight: '600',
+    maxWidth: 360,
+  },
+  floodBottom: {
+    gap: 16,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  statChip: {
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    minWidth: 88,
+  },
+  statLabel: {
+    fontFamily: 'Archivo-Bold',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.9,
+  },
+  statValue: {
+    fontFamily: 'Archivo-Bold',
+    fontSize: 15,
+    fontWeight: '900',
+    marginTop: 2,
+  },
+  fallbackRulesWrap: {
+    gap: 8,
+  },
+  fallbackRulePill: {
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  fallbackRuleText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  floodCtaBtn: {
+    height: 58,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  floodCtaText: {
+    fontFamily: 'Archivo-Bold',
+    fontSize: 15,
+    fontWeight: '900',
+    letterSpacing: 1,
   },
 });
