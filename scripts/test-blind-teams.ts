@@ -58,7 +58,7 @@ assert.deepEqual(parseBlindTeamsConfig({}, 6), { mode: 'manual', hunterCount: 2 
   assert.equal(assignments.p3, 'runner', 'Remote operator not picked ahead of field players');
 }
 
-// 5. Role reveal builder returns punchy SCRAM-style Hunter & Runner verdicts + stat pills
+// 5. Role reveal builder returns GhostRun tactical Hunter & Runner clearances + telemetry stats
 {
   const hunterReveal = buildRoleRevealSummary({
     myRole: 'hunter',
@@ -71,8 +71,9 @@ assert.deepEqual(parseBlindTeamsConfig({}, 6), { mode: 'manual', hunterCount: 2 
     isBlindRandom: true,
   });
   assert.equal(hunterReveal.role, 'hunter');
-  assert.equal(hunterReveal.roleTitle, "You're\nit.");
-  assert.match(hunterReveal.briefing, /hunting 4 runners/i);
+  assert.equal(hunterReveal.roleTitle, 'HUNT\nTHEM.');
+  assert.match(hunterReveal.briefing, /Strike pack of 2 hunters/i);
+  assert.equal(hunterReveal.ctaLabel, 'ENGAGE HUNT');
   assert.ok(hunterReveal.teamStats.some((s) => s.value === '2H · 4R'));
   assert.ok(hunterReveal.teamStats.some((s) => s.value === '18M'));
 
@@ -87,9 +88,9 @@ assert.deepEqual(parseBlindTeamsConfig({}, 6), { mode: 'manual', hunterCount: 2 
     isBlindRandom: true,
   });
   assert.equal(runnerReveal.role, 'runner');
-  assert.equal(runnerReveal.roleTitle, 'Hide &\nRun.');
+  assert.equal(runnerReveal.roleTitle, 'STAY\nGHOST.');
   assert.match(runnerReveal.briefing, /2 hunters/i);
-  assert.equal(runnerReveal.ctaLabel, 'GOT IT · START RUNNING');
+  assert.equal(runnerReveal.ctaLabel, 'GO DARK');
 }
 
-console.log('✓ Blind Random Teams & Role Reveal unit tests passed');
+console.log('✓ Blind Random Teams & GhostRun Role Reveal unit tests passed');

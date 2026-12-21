@@ -1,6 +1,6 @@
 /**
  * Pure domain helpers for Lobby Blind Random team assignment and
- * post-launch SCRAM-inspired full-screen Role Reveal copy.
+ * post-launch GhostRun tactical Role Reveal copy.
  */
 
 export type TeamAssignmentMode = 'manual' | 'blind_random';
@@ -125,7 +125,7 @@ export function dealBlindRandomTeams(
 }
 
 /**
- * Builds the post-launch SCRAM-inspired full-screen RoleReveal payload from live game state.
+ * Builds the post-launch GhostRun tactical RoleReveal payload from live game state.
  */
 export function buildRoleRevealSummary(params: {
   myRole: 'runner' | 'hunter' | 'operator' | 'spectator' | 'solo';
@@ -170,15 +170,15 @@ export function buildRoleRevealSummary(params: {
   if (myRole === 'operator') {
     return {
       role: 'operator',
-      roleTitle: 'Over-\nwatch.',
-      briefing: `You're commanding remote radar in ${modeLabel}. Guide your squad from the shadow map.`,
+      roleTitle: 'EYES IN\nORBIT.',
+      briefing: `Overwatch link online for ${modeLabel}. Sweep sectors and feed live telemetry to your squad.`,
       intelRules: [
         ...(teamRatioLine ? [teamRatioLine] : []),
-        'Run sector scans & call out threats.',
+        'Run sector scans & relay movement.',
         headStartLine,
       ],
       teamStats: baseStats,
-      ctaLabel: "LET'S WATCH",
+      ctaLabel: 'LINK OVERWATCH',
       complexity: 'high',
     };
   }
@@ -186,15 +186,15 @@ export function buildRoleRevealSummary(params: {
   if (secretRole === 'agent' || secretRole === 'double_agent') {
     return {
       role: 'double_agent',
-      roleTitle: 'Double\nagent.',
-      briefing: `You wear Hunter colors in ${modeLabel}, but you secretly sabotage the chase.`,
+      roleTitle: 'GO\nROGUE.',
+      briefing: `You carry hunter credentials in ${modeLabel}, but your allegiance belongs to the runners.`,
       intelRules: [
         ...(teamRatioLine ? [teamRatioLine] : []),
-        'Scramble hunter radar without blowing cover.',
+        'Scramble hunter radar pulses cleanly.',
         headStartLine,
       ],
       teamStats: baseStats,
-      ctaLabel: 'PLAY BOTH SIDES',
+      ctaLabel: 'ENTER INFILTRATION',
       complexity: 'high',
     };
   }
@@ -202,15 +202,15 @@ export function buildRoleRevealSummary(params: {
   if (secretRole === 'vip') {
     return {
       role: 'vip',
-      roleTitle: "You're\nthe VIP.",
-      briefing: `Every hunter is looking for you in ${modeLabel}. Stay with your bodyguards and don't get tagged.`,
+      roleTitle: 'HIGH VALUE\nTARGET.',
+      briefing: `Your signal decides ${modeLabel}. Stay behind your bodyguard screen and avoid every sweep.`,
       intelRules: [
         ...(teamRatioLine ? [teamRatioLine] : []),
         'If hunters tag you, the round ends.',
         headStartLine,
       ],
       teamStats: baseStats,
-      ctaLabel: 'STAY ALIVE',
+      ctaLabel: 'INITIATE EVASION',
       complexity: 'high',
     };
   }
@@ -218,11 +218,11 @@ export function buildRoleRevealSummary(params: {
   if (secretRole === 'bodyguard') {
     return {
       role: 'bodyguard',
-      roleTitle: 'Guard\nthe VIP.',
-      briefing: `Shield the VIP through ${modeLabel} and draw hunter heat away from your extract.`,
+      roleTitle: 'HOLD THE\nLINE.',
+      briefing: `Close-protection detail for ${modeLabel}. Screen pursuit lanes and keep the VIP off radar.`,
       intelRules: [...(teamRatioLine ? [teamRatioLine] : []), headStartLine],
       teamStats: baseStats,
-      ctaLabel: 'PROTECT VIP',
+      ctaLabel: 'ESCORT VIP',
       complexity: 'low',
     };
   }
@@ -230,19 +230,19 @@ export function buildRoleRevealSummary(params: {
   if (myRole === 'hunter') {
     const drawText =
       huntersCount === 1
-        ? `You drew the lone Hunter spot${isBlindRandom ? ' — keep your screen down.' : '.'}`
-        : `You and ${huntersCount - 1} other ${huntersCount - 1 === 1 ? 'hunter' : 'hunters'} are hunting ${runnersCount} ${runnersCount === 1 ? 'runner' : 'runners'}.`;
+        ? `Lone predator clearance in ${modeLabel}${isBlindRandom ? ' — randomized at launch.' : '.'}`
+        : `Strike pack of ${huntersCount} hunters active in ${modeLabel}.`;
     return {
       role: 'hunter',
-      roleTitle: "You're\nit.",
-      briefing: `${drawText} Get within ${tagM}m of a runner in ${modeLabel} to tag them out.`,
+      roleTitle: 'HUNT\nTHEM.',
+      briefing: `${drawText} Follow delayed sonar pings and lock a tag inside ${tagM}m.`,
       intelRules: [
         ...(teamRatioLine ? [teamRatioLine] : []),
         `Close inside ${tagM}m to tag.`,
         headStartLine,
       ],
       teamStats: baseStats,
-      ctaLabel: "GOT IT · LET'S HUNT",
+      ctaLabel: 'ENGAGE HUNT',
       complexity: 'low',
     };
   }
@@ -250,26 +250,26 @@ export function buildRoleRevealSummary(params: {
   if (myRole === 'solo') {
     return {
       role: 'runner',
-      roleTitle: 'Hunt\nsolo.',
-      briefing: `Trust no one in ${modeLabel}. Stalk your assigned target while escaping your hunter.`,
+      roleTitle: 'RUN\nSOLO.',
+      briefing: `Every signal in ${modeLabel} is hostile. Stalk your target while dodging your hunter.`,
       intelRules: [headStartLine, `Tag radius: ${tagM}m.`],
-      teamStats: [{ label: 'TAG RANGE', value: `${tagM}M` }],
-      ctaLabel: 'START HUNTING',
+      teamStats: [{ label: 'TAG RADIUS', value: `${tagM}M` }],
+      ctaLabel: 'DEPLOY SOLO',
       complexity: 'high',
     };
   }
 
   return {
     role: 'runner',
-    roleTitle: 'Hide &\nRun.',
-    briefing: `${huntersCount} ${huntersCount === 1 ? 'hunter is' : 'hunters are'} coming after you in ${modeLabel}. Stay clear of ${tagM}m tag range until time runs out.`,
+    roleTitle: 'STAY\nGHOST.',
+    briefing: `${huntersCount} ${huntersCount === 1 ? 'hunter is' : 'hunters are'} scanning for your signal in ${modeLabel}. Break line of sight and stay outside ${tagM}m.`,
     intelRules: [
       ...(teamRatioLine ? [teamRatioLine] : []),
       `Stay > ${tagM}m away from hunters.`,
       headStartLine,
     ],
     teamStats: baseStats,
-    ctaLabel: 'GOT IT · START RUNNING',
+    ctaLabel: 'GO DARK',
     complexity: 'low',
   };
 }
