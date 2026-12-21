@@ -40,11 +40,13 @@ export const FloorElevatorRail = memo(function FloorElevatorRail({
 }: FloorElevatorRailProps) {
   const { colors } = useTheme();
   const levels = buildFloorLevelsDesc(minFloor, maxFloor);
+  const compact = levels.length >= 7;
 
   return (
     <View
       style={[
         styles.rail,
+        compact && { padding: 3, gap: 3, width: 42 },
         {
           backgroundColor: 'rgba(17, 16, 26, 0.92)',
           borderColor: colors.borderDark,
@@ -65,6 +67,7 @@ export const FloorElevatorRail = memo(function FloorElevatorRail({
             }}
             style={[
               styles.rung,
+              compact && { minHeight: 22, width: 34, borderRadius: 6 },
               isCurrent
                 ? { backgroundColor: ACTIVE_LIME, borderColor: ACTIVE_LIME }
                 : { backgroundColor: 'rgba(36, 33, 52, 0.85)', borderColor: colors.borderDark },
@@ -73,7 +76,7 @@ export const FloorElevatorRail = memo(function FloorElevatorRail({
             <Text
               variant="mono"
               style={{
-                fontSize: 11,
+                fontSize: compact ? 10 : 11,
                 fontWeight: '900',
                 color: isCurrent ? '#0E0D15' : colors.text,
               }}

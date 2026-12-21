@@ -43,6 +43,7 @@ interface MapViewProps {
   is3dIndoor?: boolean;
   currentFloor?: number;
   floorHeightM?: number;
+  maxFloor?: number;
   selectedFootprint?: [number, number][] | null;
 }
 
@@ -63,6 +64,7 @@ export const MapView = memo(function MapView({
   is3dIndoor = false,
   currentFloor = 0,
   floorHeightM = 3.3,
+  maxFloor = 4,
   selectedFootprint = null,
 }: MapViewProps) {
   const { colors, isDark } = useTheme();
@@ -198,6 +200,7 @@ export const MapView = memo(function MapView({
             isDark={isDark}
             currentFloor={currentFloor}
             floorHeightM={floorHeightM}
+            maxFloor={maxFloor}
             selectedFootprint={selectedFootprint}
           />
         )}

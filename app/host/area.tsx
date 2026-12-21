@@ -188,29 +188,44 @@ export default function HostAreaScreen() {
     };
   }, []);
 
-  const applyCameraCenter = useCallback((coords: [number, number], animate = false) => {
-    pendingCameraTargetRef.current = coords;
-    const currentRadius = useHostStore.getState().radius;
-    const targetZoom = getZoomForRadius(currentRadius);
-    if (mapLoadedRef.current && cameraRef.current) {
-      if (animate) {
-        cameraRef.current.easeTo({
-          center: coords,
-          zoom: targetZoom,
-          duration: 400,
-          padding: AREA_MAP_PADDING,
-        });
-      } else {
-        cameraRef.current.jumpTo({ center: coords, zoom: targetZoom, padding: AREA_MAP_PADDING });
+  const applyCameraCenter = useCallback(
+    (coords: [number, number], animate = false) => {
+      pendingCameraTargetRef.current = coords;
+      const is3d = mapLayerMode === '3d';
+      const currentRadius = useHostStore.getState().radius;
+      const targetZoom = is3d ? 17.6 : getZoomForRadius(currentRadius);
+      const targetPadding = is3d ? { top: 20, bottom: 20, left: 16, right: 56 } : AREA_MAP_PADDING;
+      if (mapLoadedRef.current && cameraRef.current) {
+        if (animate) {
+          cameraRef.current.easeTo({
+            center: coords,
+            zoom: targetZoom,
+            pitch: is3d ? 54 : 0,
+            duration: 400,
+            padding: targetPadding,
+          });
+        } else {
+          cameraRef.current.jumpTo({
+            center: coords,
+            zoom: targetZoom,
+            pitch: is3d ? 54 : 0,
+            padding: targetPadding,
+          });
+        }
       }
-    }
-  }, []);
+    },
+    [mapLayerMode],
+  );
 
-  // Smooth, glitch-free camera zoom adjustment when radius changes
+  // Smooth, glitch-free camera zoom adjustment when radius changes (Outdoor mode only)
   const lastAnimatedRadiusRef = useRef(radius);
   const zoomDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    if (mapLayerMode === '3d') {
+      lastAnimatedRadiusRef.current = radius;
+      return;
+    }
     if (lastAnimatedRadiusRef.current === radius) return;
     lastAnimatedRadiusRef.current = radius;
 
@@ -236,7 +251,7 @@ export default function HostAreaScreen() {
         clearTimeout(zoomDebounceRef.current);
       }
     };
-  }, [radius]);
+  }, [radius, mapLayerMode]);
 
   // Mode placement requirements
   const needsTarget = mode === 'classic_chase';
@@ -366,9 +381,9 @@ export default function HostAreaScreen() {
         );
         cameraRef.current?.easeTo({
           center: picked.center,
-          zoom: 18.0,
-          pitch: 48,
-          duration: 340,
+          zoom: 18.2,
+          pitch: 54,
+          duration: 360,
           padding: effectiveCameraPadding,
         });
         setPlacementError('');
@@ -382,7 +397,7 @@ export default function HostAreaScreen() {
       setBuildingPickStatus('Pinned area · Tap a 3D building to snap exact walls');
       cameraRef.current?.easeTo({
         center: [tapLng, tapLat],
-        pitch: 48,
+        pitch: 54,
         duration: 300,
         padding: effectiveCameraPadding,
       });
@@ -647,6 +662,7 @@ export default function HostAreaScreen() {
           isDark={true}
           currentFloor={previewFloor}
           floorHeightM={indoor3d.floorHeightM}
+          maxFloor={floorBounds.maxFloor}
           selectedFootprint={indoor3d.footprint}
         />
       )}
@@ -1236,7 +1252,7 @@ export default function HostAreaScreen() {
                       accessibilityLabel="Adjust top floor"
                       onPress={() => {
                         triggerHaptic('buttonTap');
-                        const nextMax = indoor3d.maxFloor >= 8 ? 2 : indoor3d.maxFloor + 1;
+                        const nextMax = indoor3d.maxFloor >= 10 ? 2 : indoor3d.maxFloor + 1;
                         setIndoor3d({ maxFloor: nextMax });
                         if (previewFloor > nextMax) setPreviewFloor(nextMax);
                       }}

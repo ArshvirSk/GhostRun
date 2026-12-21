@@ -1673,6 +1673,7 @@ export function GameShell({ gameId }: GameShellProps) {
           is3dIndoor={Boolean((state.game.mode_params as any)?.indoor_3d?.enabled)}
           currentFloor={currentFloor}
           floorHeightM={Number((state.game.mode_params as any)?.indoor_3d?.floor_height_m ?? 3.3)}
+          maxFloor={Number((state.game.mode_params as any)?.indoor_3d?.max_floor ?? 4)}
           selectedFootprint={
             Array.isArray((state.game.mode_params as any)?.indoor_3d?.footprint)
               ? ((state.game.mode_params as any).indoor_3d.footprint as [number, number][])
