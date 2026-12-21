@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getAllModifiers, getAllRoles, getModeModule } from '../modes/registry';
+import {
+  getIndoorBuildingFallbackMode,
+  isModeCompatibleWithIndoorBuilding,
+} from '../lib/areaCompatibility';
 
 export const LAST_LOCATION_KEY = '@ghostrun:last_location_coords';
 
@@ -349,8 +353,12 @@ export const useHostStore = create<HostState>((set, get) => ({
 
   buildCreateGamePayload: () => {
     const state = get();
-    const isGhostDuel = state.mode === 'ghost_duel';
-    const isPinpoint = state.mode === 'pinpoint';
+    const effectiveMode =
+      state.indoor3d.enabled && !isModeCompatibleWithIndoorBuilding(state.mode)
+        ? getIndoorBuildingFallbackMode(state.mode)
+        : state.mode;
+    const isGhostDuel = effectiveMode === 'ghost_duel';
+    const isPinpoint = effectiveMode === 'pinpoint';
 
     const modeParamsCombined: Record<string, any> = {
       ...state.modeParams,
@@ -391,11 +399,11 @@ export const useHostStore = create<HostState>((set, get) => ({
       modeParamsCombined.territory_pulse = { pulse_interval_s: 90, dominance_pct: 70 };
     }
 
-    if (state.mode === 'ghost_duel' && !modeParamsCombined.ghost_duel) {
+    if (effectiveMode === 'ghost_duel' && !modeParamsCombined.ghost_duel) {
       modeParamsCombined.ghost_duel = { variant: 'time_trial' };
     }
 
-    if (state.mode === 'jailbreak' && !modeParamsCombined.jailbreak) {
+    if (effectiveMode === 'jailbreak' && !modeParamsCombined.jailbreak) {
       modeParamsCombined.jailbreak = {
         jail_radius_m: 10,
         auto_release_s: 300,
@@ -439,7 +447,7 @@ export const useHostStore = create<HostState>((set, get) => ({
     }
 
     return {
-      mode: state.mode,
+      mode: effectiveMode,
       lat: state.center[1],
       lng: state.center[0],
       radius_m: state.radius,

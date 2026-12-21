@@ -12,6 +12,7 @@ import { Card } from '../../src/ui/Card';
 import { Chip } from '../../src/ui/Chip';
 import { RulesCard } from '../../src/ui/RulesCard';
 import { getAllBaseModes, getModeModule } from '../../src/modes/registry';
+import { isModeCompatibleWithIndoorBuilding } from '../../src/lib/areaCompatibility';
 import { useHostStore, LAST_LOCATION_KEY } from '../../src/stores/hostStore';
 import { triggerHaptic } from '../../src/motion/haptics';
 import {
@@ -167,9 +168,18 @@ export default function HostModeScreen() {
                     {m.name}
                   </Text>
                   <View
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}
+                    style={{
+                      flexDirection: 'row',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      gap: 6,
+                      marginTop: 4,
+                    }}
                   >
                     {m.id === 'outbreak_horde' && <Chip label="NEW" variant="accent" size="sm" />}
+                    {isModeCompatibleWithIndoorBuilding(m.id) && (
+                      <Chip label="3D INDOOR" variant="default" size="sm" />
+                    )}
                     <Text
                       variant="label"
                       numberOfLines={1}

@@ -4,6 +4,8 @@ import {
   estimatePacingProfile,
   computeRecommendedDurationMinutes,
   computeRecommendedRadiusM,
+  getIndoorBuildingFallbackMode,
+  isModeCompatibleWithIndoorBuilding,
 } from '../src/lib/areaCompatibility';
 
 console.log('--- Testing Area & Duration Compatibility Engine ---');
@@ -17,7 +19,10 @@ console.log('✓ Test 1: Balanced arena & duration evaluates as optimal');
 
 // Test 2: Huge arena for short time (3000m radius / 6km diameter in 5 minutes)
 const tooLarge = evaluateAreaCompatibility(3000, 5);
-assert(tooLarge.isCompatible === false, '3000m / 5m should be incompatible (requires sprint/driving)');
+assert(
+  tooLarge.isCompatible === false,
+  '3000m / 5m should be incompatible (requires sprint/driving)',
+);
 assert(tooLarge.status === 'too_large', 'Status should be too_large');
 assert(tooLarge.badgeLabel.includes('TOO LARGE'), 'Badge should indicate too large');
 console.log('✓ Test 2: Excessive radius for brief duration flagged as too large');
@@ -58,5 +63,43 @@ console.log('✓ Test 6: computeRecommendedDurationMinutes produces realistic ma
 const recRadius = computeRecommendedRadiusM(15, 'balanced');
 assert(recRadius >= 600 && recRadius <= 800, '15m balanced radius is between 600m and 800m');
 console.log('✓ Test 7: computeRecommendedRadiusM produces realistic arena scale');
+
+// Test 8: Closed Indoor Building mode compatibility (basic chase only)
+assert.strictEqual(
+  isModeCompatibleWithIndoorBuilding('tag_hunt'),
+  true,
+  'Tag Hunt fits closed multi-floor buildings',
+);
+assert.strictEqual(
+  isModeCompatibleWithIndoorBuilding('classic_chase'),
+  true,
+  'Classic Chase fits closed multi-floor buildings',
+);
+assert.strictEqual(
+  isModeCompatibleWithIndoorBuilding('pinpoint'),
+  false,
+  'Pinpoint requires outdoor street landmarks',
+);
+assert.strictEqual(
+  isModeCompatibleWithIndoorBuilding('territory_pulse'),
+  false,
+  'Territory Pulse requires outdoor sectors',
+);
+assert.strictEqual(
+  isModeCompatibleWithIndoorBuilding('relay_heist'),
+  false,
+  'Relay Heist requires outdoor extraction distance',
+);
+assert.strictEqual(
+  getIndoorBuildingFallbackMode('pinpoint'),
+  'tag_hunt',
+  'Incompatible indoor mode falls back cleanly to Tag Hunt',
+);
+assert.strictEqual(
+  getIndoorBuildingFallbackMode('classic_chase'),
+  'classic_chase',
+  'Compatible Classic Chase stays selected',
+);
+console.log('✓ Test 8: Closed multi-floor building mode gate allows basic chase only');
 
 console.log('All Area & Duration Compatibility tests passed successfully!\n');

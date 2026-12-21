@@ -10,6 +10,22 @@ export const MAX_PLAYABLE_RADIUS_M = 2000;
 export const MIN_PLAYABLE_DURATION_MIN = 3;
 export const MAX_PLAYABLE_DURATION_MIN = 60;
 
+/**
+ * Closed single-building arenas are compact (often 20m-120m across) where outdoor
+ * landmark/multi-sector modes (Pinpoint, Territory Pulse, Relay Heist, Ghost Duel, etc.)
+ * do not fit safely. Restrict multi-floor building mode to pure close-quarters chase modes.
+ */
+export const INDOOR_BUILDING_ALLOWED_MODES = ['tag_hunt', 'classic_chase'] as const;
+export type IndoorBuildingMode = (typeof INDOOR_BUILDING_ALLOWED_MODES)[number];
+
+export function isModeCompatibleWithIndoorBuilding(modeId: string): boolean {
+  return (INDOOR_BUILDING_ALLOWED_MODES as readonly string[]).includes(modeId);
+}
+
+export function getIndoorBuildingFallbackMode(modeId: string): IndoorBuildingMode {
+  return modeId === 'classic_chase' ? 'classic_chase' : 'tag_hunt';
+}
+
 export interface AreaCompatibilityResult {
   isCompatible: boolean;
   status: 'optimal' | 'too_large' | 'too_cramped';

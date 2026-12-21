@@ -44,6 +44,11 @@ import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
 import { TacticalRangeSelector } from '../../src/ui/TacticalRangeSelector';
 import { useHostStore } from '../../src/stores/hostStore';
+import {
+  getIndoorBuildingFallbackMode,
+  isModeCompatibleWithIndoorBuilding,
+} from '../../src/lib/areaCompatibility';
+import { getModeModule } from '../../src/modes/registry';
 import { triggerHaptic } from '../../src/motion/haptics';
 import {
   listSavedArenasFromServer,
@@ -106,6 +111,7 @@ export default function HostAreaScreen() {
   const pendingCameraTargetRef = useRef<[number, number] | null>(null);
 
   const mode = useHostStore((s) => s.mode);
+  const setMode = useHostStore((s) => s.setMode);
   const center = useHostStore((s) => s.center);
   const radius = useHostStore((s) => s.radius);
   const placements = useHostStore((s) => s.placements);
@@ -114,6 +120,7 @@ export default function HostAreaScreen() {
   const setModeParam = useHostStore((s) => s.setModeParam);
   const setPlacement = useHostStore((s) => s.setPlacement);
   const isPinpoint = mode === 'pinpoint';
+  const [indoorModeNotice, setIndoorModeNotice] = useState<string>('');
 
   useEffect(() => {
     if (!isPinpoint) return;
@@ -582,6 +589,16 @@ export default function HostAreaScreen() {
     (nextMode: 'outdoor' | 'indoor') => {
       triggerHaptic('buttonTap');
       if (nextMode === 'indoor') {
+        if (!isModeCompatibleWithIndoorBuilding(mode)) {
+          const prevName = getModeModule(mode)?.name || mode;
+          const fallback = getIndoorBuildingFallbackMode(mode);
+          setMode(fallback);
+          setIndoorModeNotice(
+            `Switched ${prevName} → Tag Hunt (basic chase for closed building zones)`,
+          );
+        } else {
+          setIndoorModeNotice('');
+        }
         setMapLayerMode('3d');
         setIndoor3d({ enabled: true });
         if (cameraRef.current) {
@@ -594,6 +611,7 @@ export default function HostAreaScreen() {
           });
         }
       } else {
+        setIndoorModeNotice('');
         setMapLayerMode((prev) => (prev === 'satellite' ? 'satellite' : 'vector'));
         setIndoor3d({ enabled: false });
         if (cameraRef.current) {
@@ -606,7 +624,7 @@ export default function HostAreaScreen() {
         }
       }
     },
-    [center, radius, setIndoor3d],
+    [center, mode, radius, setIndoor3d, setMode],
   );
 
   const isIndoorMode = mapLayerMode === '3d';
@@ -1097,6 +1115,28 @@ export default function HostAreaScreen() {
               </View>
             </View>
 
+            {/* Auto-switched Mode Notice Banner (closed multi-floor arenas allow basic chase) */}
+            {indoorModeNotice !== '' && (
+              <View
+                style={[
+                  styles.indoorNoticeBanner,
+                  { backgroundColor: `${colors.accent}18`, borderColor: colors.accent },
+                ]}
+              >
+                <Ionicons name="information-circle-outline" size={14} color={colors.accent} />
+                <Text
+                  variant="caption"
+                  numberOfLines={2}
+                  style={{ color: colors.text, fontSize: 11, fontWeight: '600', flex: 1 }}
+                >
+                  {indoorModeNotice}
+                </Text>
+                <Pressable onPress={() => setIndoorModeNotice('')} hitSlop={8}>
+                  <Ionicons name="close" size={14} color={colors.textMuted} />
+                </Pressable>
+              </View>
+            )}
+
             {/* Collapsible Vertical Parameters Summary Strip OR Expanded Sheet */}
             {!paramsExpanded ? (
               <Pressable
@@ -1119,7 +1159,7 @@ export default function HostAreaScreen() {
                     variant="caption"
                     style={{ color: colors.accent, fontWeight: '800', fontSize: 10 }}
                   >
-                    INDOOR SETTINGS
+                    INDOOR SETTINGS · {mode === 'classic_chase' ? 'CLASSIC CHASE' : 'TAG HUNT'}
                   </Text>
                   <Text
                     variant="caption"
@@ -1193,6 +1233,75 @@ export default function HostAreaScreen() {
                     </Text>
                     <Ionicons name="chevron-down" size={13} color={colors.text} />
                   </Pressable>
+                </View>
+
+                {/* Row 0: Closed-Area Basic Chase Mode */}
+                <View style={[styles.paramRow, { borderBottomColor: colors.borderDark }]}>
+                  <Text
+                    variant="body"
+                    style={{ color: colors.text, fontSize: 12.5, fontWeight: '600' }}
+                  >
+                    Indoor Mode
+                  </Text>
+                  <View style={styles.paramRightGroup}>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => {
+                        triggerHaptic('buttonTap');
+                        setMode('tag_hunt');
+                        setIndoorModeNotice('');
+                      }}
+                      style={[
+                        styles.paramChip,
+                        {
+                          borderColor: mode === 'tag_hunt' ? colors.accent : colors.borderDark,
+                          backgroundColor:
+                            mode === 'tag_hunt' ? `${colors.accent}22` : colors.surfaceElevated,
+                        },
+                      ]}
+                    >
+                      <Text
+                        variant="caption"
+                        style={{
+                          color: mode === 'tag_hunt' ? colors.accent : colors.textMuted,
+                          fontWeight: '800',
+                          fontSize: 10,
+                        }}
+                      >
+                        TAG HUNT
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => {
+                        triggerHaptic('buttonTap');
+                        setMode('classic_chase');
+                        setPlacement('target', center);
+                        setIndoorModeNotice('');
+                      }}
+                      style={[
+                        styles.paramChip,
+                        {
+                          borderColor: mode === 'classic_chase' ? colors.accent : colors.borderDark,
+                          backgroundColor:
+                            mode === 'classic_chase'
+                              ? `${colors.accent}22`
+                              : colors.surfaceElevated,
+                        },
+                      ]}
+                    >
+                      <Text
+                        variant="caption"
+                        style={{
+                          color: mode === 'classic_chase' ? colors.accent : colors.textMuted,
+                          fontWeight: '800',
+                          fontSize: 10,
+                        }}
+                      >
+                        CLASSIC CHASE
+                      </Text>
+                    </Pressable>
+                  </View>
                 </View>
 
                 {/* Row 1: Floor Range */}
@@ -2070,6 +2179,15 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     zIndex: 15,
+  },
+  indoorNoticeBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: 1,
   },
   collapsedParamsBar: {
     flexDirection: 'row',
