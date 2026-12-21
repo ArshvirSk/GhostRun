@@ -20,12 +20,15 @@ import {
   Map as MapLibreMap,
   Marker,
   type CameraRef,
+  type MapRef,
 } from '../../src/lib/map';
 import {
   buildingFootprintCorners,
   buildingFootprintRing,
   circleRing,
   distanceM,
+  extractBuildingSelection,
+  polygonFeatureFromRing,
 } from '../../src/lib/geo';
 import { FloorElevatorRail, Indoor3dBuildingsLayer } from '../../src/components/map';
 import {
@@ -98,6 +101,7 @@ export default function HostAreaScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const cameraRef = useRef<CameraRef>(null);
+  const mapRef = useRef<MapRef>(null);
   const mapLoadedRef = useRef(false);
   const pendingCameraTargetRef = useRef<[number, number] | null>(null);
 
@@ -130,6 +134,10 @@ export default function HostAreaScreen() {
   );
   const [previewFloor, setPreviewFloor] = useState<number>(0);
   const [indoorZoomDelta, setIndoorZoomDelta] = useState<number>(0);
+  const [paramsExpanded, setParamsExpanded] = useState<boolean>(false);
+  const [buildingPickStatus, setBuildingPickStatus] = useState<string>(
+    'Tap any 3D building on map to choose it',
+  );
 
   const floorBounds = normalizeFloorBounds(indoor3d.minFloor, indoor3d.maxFloor);
   const baro = useBarometerFloor({
@@ -307,11 +315,81 @@ export default function HostAreaScreen() {
     }
   }, [needsTarget, needsJail, center, placements.target, placements.jail, setPlacement]);
 
-  // Handle map tap anywhere
-  const handleMapPress = (event: any) => {
-    const coords = event.nativeEvent.lngLat;
+  // Handle map tap anywhere (snaps to real 3D building polygon when in Building / Multi-Floor mode)
+  const handleMapPress = async (event: any) => {
+    const coords = event?.nativeEvent?.lngLat;
+    const tapPoint = event?.nativeEvent?.point as [number, number] | undefined;
     if (!coords || !Array.isArray(coords)) return;
     const [tapLng, tapLat] = coords as [number, number];
+
+    if (mapLayerMode === '3d' && (placementMode === 'zone' || (!needsTarget && !needsJail))) {
+      let picked = null;
+      if (mapRef.current && tapPoint && Array.isArray(tapPoint) && tapPoint.length === 2) {
+        try {
+          let feats = await mapRef.current.queryRenderedFeatures(tapPoint, {
+            layers: ['host-indoor-3d-shell'],
+          });
+          if (!feats || feats.length === 0) {
+            const [px, py] = tapPoint;
+            feats = await mapRef.current.queryRenderedFeatures(
+              [
+                [px - 26, py - 26],
+                [px + 26, py + 26],
+              ],
+              { layers: ['host-indoor-3d-shell'] },
+            );
+          }
+          picked = extractBuildingSelection(feats, { longitude: tapLng, latitude: tapLat });
+        } catch {
+          picked = null;
+        }
+      }
+
+      if (picked) {
+        setCenter(picked.center, 'custom');
+        const nextRadius = isPinpoint
+          ? Math.max(150, Math.min(750, picked.radiusM))
+          : Math.max(80, picked.radiusM);
+        setRadius(nextRadius);
+        const autoMaxFloor = picked.estimatedMaxFloor ?? indoor3d.maxFloor;
+        setIndoor3d({
+          enabled: true,
+          footprint: picked.ring,
+          buildingName: picked.name,
+          ...(picked.estimatedMaxFloor ? { maxFloor: picked.estimatedMaxFloor } : {}),
+        });
+        if (previewFloor > autoMaxFloor) {
+          setPreviewFloor(autoMaxFloor);
+        }
+        setBuildingPickStatus(
+          `${picked.name || 'Building Locked'} · Est. ${autoMaxFloor + 1}F (${picked.estimatedHeightM ? `${picked.estimatedHeightM}m` : `${picked.radiusM}m`})`,
+        );
+        cameraRef.current?.easeTo({
+          center: picked.center,
+          zoom: 18.0,
+          pitch: 48,
+          duration: 340,
+          padding: effectiveCameraPadding,
+        });
+        setPlacementError('');
+        triggerHaptic('tagConfirmed');
+        return;
+      }
+
+      // No vector building feature at tap -> snap fallback diamond footprint around pin
+      setCenter([tapLng, tapLat], 'custom');
+      setIndoor3d({ enabled: true, footprint: null, buildingName: null });
+      setBuildingPickStatus('Pinned area · Tap a 3D building to snap exact walls');
+      cameraRef.current?.easeTo({
+        center: [tapLng, tapLat],
+        pitch: 48,
+        duration: 300,
+        padding: effectiveCameraPadding,
+      });
+      setPlacementError('');
+      triggerHaptic('buttonTap');
+      return;
+    }
 
     // Case 1: Placing the Zone Center (User can tap ANYWHERE on the map!)
     if (placementMode === 'zone' || (!needsTarget && !needsJail)) {
@@ -525,6 +603,7 @@ export default function HostAreaScreen() {
 
   const mapElement = (
     <MapLibreMap
+      ref={mapRef}
       attribution={false}
       compass={false}
       logo={false}
@@ -547,7 +626,9 @@ export default function HostAreaScreen() {
           pendingCameraTargetRef.current = null;
         }
       }}
-      onPress={handleMapPress}
+      onPress={(e) => {
+        void handleMapPress(e);
+      }}
       style={StyleSheet.absoluteFill}
     >
       <Camera
@@ -566,18 +647,21 @@ export default function HostAreaScreen() {
           isDark={true}
           currentFloor={previewFloor}
           floorHeightM={indoor3d.floorHeightM}
+          selectedFootprint={indoor3d.footprint}
         />
       )}
 
-      {/* Boundary Area Ring (Square Building Footprint in 3D Multi-Floor, Circle in Outdoor) */}
+      {/* Boundary Area Ring (Selected Building Polygon OR Fallback Square in 3D, Circle in Outdoor) */}
       <GeoJSONSource
         id="play-area"
         data={
           isIndoorMode
-            ? buildingFootprintRing(
-                { longitude: center[0], latitude: center[1] },
-                buildingHalfDiagM,
-              )
+            ? indoor3d.footprint && indoor3d.footprint.length >= 3
+              ? polygonFeatureFromRing(indoor3d.footprint)
+              : buildingFootprintRing(
+                  { longitude: center[0], latitude: center[1] },
+                  buildingHalfDiagM,
+                )
             : circleRing({ longitude: center[0], latitude: center[1] }, radius)
         }
       >
@@ -586,22 +670,26 @@ export default function HostAreaScreen() {
           type="fill"
           paint={{
             'fill-color': isIndoorMode ? '#8B5CF6' : colors.accent,
-            'fill-opacity': isIndoorMode ? 0.18 : 0.08,
+            'fill-opacity': isIndoorMode ? 0.14 : 0.08,
           }}
         />
         <Layer
           id="play-area-outline"
           type="line"
           paint={{
-            'line-color': isIndoorMode ? '#A78BFA' : colors.accent,
+            'line-color': isIndoorMode
+              ? indoor3d.footprint
+                ? '#D9F94F'
+                : '#A78BFA'
+              : colors.accent,
             'line-width': isIndoorMode ? 3 : 2.5,
             ...(isIndoorMode ? {} : { 'line-dasharray': [2, 2] }),
           }}
         />
       </GeoJSONSource>
 
-      {/* Building Corner Handles in Multi-Floor Mode */}
-      {isIndoorMode && (
+      {/* Building Corner Handles in Multi-Floor Mode (shown on fallback box before building snap) */}
+      {isIndoorMode && !indoor3d.footprint && (
         <GeoJSONSource
           id="building-corners"
           data={{
@@ -848,24 +936,61 @@ export default function HostAreaScreen() {
             </View>
           </View>
 
-          <ScrollView
-            style={{ flex: 1 }}
-            contentContainerStyle={{
-              paddingHorizontal: spacing.md,
-              paddingTop: 10,
-              paddingBottom: Math.max(insets.bottom, 16) + 92,
-              gap: 12,
-            }}
-            showsVerticalScrollIndicator={false}
-          >
-            {/* Bounded 3D Isometric Building Viewport */}
+          {/* Spacious Map-First Interactive 3D Viewport (~70% screen height) */}
+          <View style={styles.indoorBodyWrap}>
             <View
               style={[
-                styles.indoorMapFrame,
+                styles.indoorMapFrameFlex,
                 { borderColor: colors.borderDark, backgroundColor: '#11101A' },
               ]}
             >
               {mapElement}
+
+              {/* Top-Left Building Selector Instruction / Selection Pill */}
+              <View
+                style={[
+                  styles.buildingStatusBanner,
+                  {
+                    backgroundColor: indoor3d.footprint
+                      ? 'rgba(17, 16, 26, 0.94)'
+                      : 'rgba(17, 16, 26, 0.88)',
+                    borderColor: indoor3d.footprint ? '#D9F94F' : colors.borderDark,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={indoor3d.footprint ? 'business' : 'hand-left-outline'}
+                  size={14}
+                  color={indoor3d.footprint ? '#D9F94F' : colors.accent}
+                />
+                <Text
+                  variant="caption"
+                  numberOfLines={1}
+                  style={{
+                    color: indoor3d.footprint ? '#FFFFFF' : colors.text,
+                    fontWeight: '700',
+                    fontSize: 11,
+                    flexShrink: 1,
+                  }}
+                >
+                  {buildingPickStatus}
+                </Text>
+                {indoor3d.footprint && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear selected building"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      setIndoor3d({ footprint: null, buildingName: null });
+                      setBuildingPickStatus('Tap any 3D building on map to choose it');
+                    }}
+                    hitSlop={8}
+                    style={{ paddingLeft: 4 }}
+                  >
+                    <Ionicons name="close-circle" size={15} color={colors.textMuted} />
+                  </Pressable>
+                )}
+              </View>
 
               {/* Right-Side Stacked Floor Elevator Rail */}
               <View style={styles.indoorMapRightRail}>
@@ -956,251 +1081,333 @@ export default function HostAreaScreen() {
               </View>
             </View>
 
-            {/* VERTICAL & INDOOR PARAMETERS Card */}
-            <Card
-              variant="elevated"
-              style={[
-                styles.verticalParamsCard,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.borderDark,
-                  borderRadius: radii.card,
-                },
-              ]}
-            >
-              <Text
-                variant="label"
-                style={{ color: colors.accent, letterSpacing: 0.8, fontSize: 10, marginBottom: 4 }}
+            {/* Collapsible Vertical Parameters Summary Strip OR Expanded Sheet */}
+            {!paramsExpanded ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Expand vertical and indoor parameters"
+                onPress={() => {
+                  triggerHaptic('buttonTap');
+                  setParamsExpanded(true);
+                }}
+                style={[
+                  styles.collapsedParamsBar,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.borderDark,
+                  },
+                ]}
               >
-                VERTICAL & INDOOR PARAMETERS
-              </Text>
-
-              {/* Row 1: Floor Range */}
-              <View style={[styles.paramRow, { borderBottomColor: colors.borderDark }]}>
-                <Text
-                  variant="body"
-                  style={{ color: colors.text, fontSize: 12.5, fontWeight: '600' }}
-                >
-                  Floor Range
-                </Text>
-                <View style={styles.paramRightGroup}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Toggle Basement B1"
-                    onPress={() => {
-                      triggerHaptic('buttonTap');
-                      const nextMin = indoor3d.minFloor === -1 ? 0 : -1;
-                      setIndoor3d({ minFloor: nextMin });
-                      if (previewFloor < nextMin) setPreviewFloor(nextMin);
-                    }}
-                    style={[
-                      styles.paramChip,
-                      {
-                        borderColor: indoor3d.minFloor < 0 ? colors.accent : colors.borderDark,
-                        backgroundColor:
-                          indoor3d.minFloor < 0 ? `${colors.accent}22` : colors.surfaceElevated,
-                      },
-                    ]}
-                  >
-                    <Text
-                      variant="caption"
-                      style={{
-                        color: indoor3d.minFloor < 0 ? colors.accent : colors.textMuted,
-                        fontWeight: '800',
-                        fontSize: 10,
-                      }}
-                    >
-                      {indoor3d.minFloor < 0 ? 'B1 ON' : '+B1'}
-                    </Text>
-                  </Pressable>
-                  <View
-                    style={[
-                      styles.paramSummaryPill,
-                      { borderColor: colors.borderDark, backgroundColor: colors.surfaceElevated },
-                    ]}
-                  >
-                    <Text
-                      variant="caption"
-                      style={{ color: colors.text, fontWeight: '700', fontSize: 10.5 }}
-                    >
-                      {formatFloorLabel(floorBounds.minFloor)}–
-                      {formatFloorLabel(floorBounds.maxFloor)} · {floorBounds.levelsCount}L
-                    </Text>
-                  </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Adjust top floor"
-                    onPress={() => {
-                      triggerHaptic('buttonTap');
-                      const nextMax = indoor3d.maxFloor >= 8 ? 2 : indoor3d.maxFloor + 1;
-                      setIndoor3d({ maxFloor: nextMax });
-                      if (previewFloor > nextMax) setPreviewFloor(nextMax);
-                    }}
-                    style={[
-                      styles.paramChip,
-                      { borderColor: colors.borderDark, backgroundColor: colors.surfaceElevated },
-                    ]}
-                  >
-                    <Text
-                      variant="caption"
-                      style={{ color: colors.accent, fontWeight: '800', fontSize: 10 }}
-                    >
-                      +1F
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-
-              {/* Row 2: Floor Height Calibration */}
-              <View style={[styles.paramRow, { borderBottomColor: colors.borderDark }]}>
-                <Text
-                  variant="body"
-                  style={{ color: colors.text, fontSize: 12.5, fontWeight: '600' }}
-                >
-                  Floor Height
-                </Text>
-                <View style={styles.paramRightGroup}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Decrease story height"
-                    onPress={() => {
-                      triggerHaptic('buttonTap');
-                      setIndoor3d({
-                        floorHeightM: Math.max(
-                          2.4,
-                          Number((indoor3d.floorHeightM - 0.1).toFixed(1)),
-                        ),
-                      });
-                    }}
-                    style={[
-                      styles.stepperMini,
-                      { borderColor: colors.borderDark, backgroundColor: colors.surfaceElevated },
-                    ]}
-                  >
-                    <Text variant="caption" style={{ color: colors.text, fontWeight: '800' }}>
-                      −
-                    </Text>
-                  </Pressable>
+                <View style={{ flex: 1, paddingRight: 8 }}>
                   <Text
-                    variant="mono"
-                    style={{ color: colors.text, fontSize: 11.5, fontWeight: '700' }}
+                    variant="caption"
+                    style={{ color: colors.accent, fontWeight: '800', fontSize: 10 }}
                   >
-                    {indoor3d.floorHeightM.toFixed(1)}m / story
+                    INDOOR SETTINGS
                   </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Increase story height"
-                    onPress={() => {
-                      triggerHaptic('buttonTap');
-                      setIndoor3d({
-                        floorHeightM: Math.min(
-                          5.0,
-                          Number((indoor3d.floorHeightM + 0.1).toFixed(1)),
-                        ),
-                      });
-                    }}
-                    style={[
-                      styles.stepperMini,
-                      { borderColor: colors.borderDark, backgroundColor: colors.surfaceElevated },
-                    ]}
+                  <Text
+                    variant="caption"
+                    numberOfLines={1}
+                    style={{ color: colors.text, fontWeight: '600', fontSize: 11.5, marginTop: 1 }}
                   >
-                    <Text variant="caption" style={{ color: colors.text, fontWeight: '800' }}>
-                      +
-                    </Text>
-                  </Pressable>
+                    {formatFloorLabel(floorBounds.minFloor)}–
+                    {formatFloorLabel(floorBounds.maxFloor)} ({floorBounds.levelsCount}L) ·{' '}
+                    {indoor3d.floorHeightM.toFixed(1)}m ·{' '}
+                    {indoor3d.sameFloorLock ? 'Lock ON' : 'Lock OFF'}
+                  </Text>
                 </View>
-              </View>
-
-              {/* Row 3: Barometric Status */}
-              <View style={[styles.paramRowColumn, { borderBottomColor: colors.borderDark }]}>
+                <View
+                  style={[
+                    styles.expandBtnPill,
+                    { backgroundColor: colors.surfaceElevated, borderColor: colors.accent },
+                  ]}
+                >
+                  <Text
+                    variant="caption"
+                    style={{ color: colors.accent, fontWeight: '800', fontSize: 10.5 }}
+                  >
+                    PARAMETERS
+                  </Text>
+                  <Ionicons name="chevron-up" size={13} color={colors.accent} />
+                </View>
+              </Pressable>
+            ) : (
+              <Card
+                variant="elevated"
+                style={[
+                  styles.verticalParamsCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.borderDark,
+                    borderRadius: radii.card,
+                  },
+                ]}
+              >
                 <View
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    marginBottom: 4,
                   }}
                 >
+                  <Text
+                    variant="label"
+                    style={{ color: colors.accent, letterSpacing: 0.8, fontSize: 10 }}
+                  >
+                    VERTICAL & INDOOR PARAMETERS
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Collapse parameters"
+                    onPress={() => {
+                      triggerHaptic('buttonTap');
+                      setParamsExpanded(false);
+                    }}
+                    style={[
+                      styles.expandBtnPill,
+                      { backgroundColor: colors.surfaceElevated, borderColor: colors.borderDark },
+                    ]}
+                  >
+                    <Text
+                      variant="caption"
+                      style={{ color: colors.text, fontWeight: '800', fontSize: 10 }}
+                    >
+                      DONE
+                    </Text>
+                    <Ionicons name="chevron-down" size={13} color={colors.text} />
+                  </Pressable>
+                </View>
+
+                {/* Row 1: Floor Range */}
+                <View style={[styles.paramRow, { borderBottomColor: colors.borderDark }]}>
                   <Text
                     variant="body"
                     style={{ color: colors.text, fontSize: 12.5, fontWeight: '600' }}
                   >
-                    Barometric Status
+                    Floor Range
                   </Text>
-                  {baro.available && (
+                  <View style={styles.paramRightGroup}>
                     <Pressable
                       accessibilityRole="button"
+                      accessibilityLabel="Toggle Basement B1"
                       onPress={() => {
-                        const p0 = baro.tareGroundNow();
-                        setPreviewFloor(0);
-                        setIndoor3d({ tarePressureHpa: p0 });
+                        triggerHaptic('buttonTap');
+                        const nextMin = indoor3d.minFloor === -1 ? 0 : -1;
+                        setIndoor3d({ minFloor: nextMin });
+                        if (previewFloor < nextMin) setPreviewFloor(nextMin);
                       }}
                       style={[
                         styles.paramChip,
-                        { borderColor: colors.success, backgroundColor: `${colors.success}18` },
+                        {
+                          borderColor: indoor3d.minFloor < 0 ? colors.accent : colors.borderDark,
+                          backgroundColor:
+                            indoor3d.minFloor < 0 ? `${colors.accent}22` : colors.surfaceElevated,
+                        },
                       ]}
                     >
                       <Text
                         variant="caption"
-                        style={{ color: colors.success, fontWeight: '800', fontSize: 10 }}
+                        style={{
+                          color: indoor3d.minFloor < 0 ? colors.accent : colors.textMuted,
+                          fontWeight: '800',
+                          fontSize: 10,
+                        }}
                       >
-                        TARE G
+                        {indoor3d.minFloor < 0 ? 'B1 ON' : '+B1'}
                       </Text>
                     </Pressable>
-                  )}
+                    <View
+                      style={[
+                        styles.paramSummaryPill,
+                        { borderColor: colors.borderDark, backgroundColor: colors.surfaceElevated },
+                      ]}
+                    >
+                      <Text
+                        variant="caption"
+                        style={{ color: colors.text, fontWeight: '700', fontSize: 10.5 }}
+                      >
+                        {formatFloorLabel(floorBounds.minFloor)}–
+                        {formatFloorLabel(floorBounds.maxFloor)} · {floorBounds.levelsCount}L
+                      </Text>
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Adjust top floor"
+                      onPress={() => {
+                        triggerHaptic('buttonTap');
+                        const nextMax = indoor3d.maxFloor >= 8 ? 2 : indoor3d.maxFloor + 1;
+                        setIndoor3d({ maxFloor: nextMax });
+                        if (previewFloor > nextMax) setPreviewFloor(nextMax);
+                      }}
+                      style={[
+                        styles.paramChip,
+                        { borderColor: colors.borderDark, backgroundColor: colors.surfaceElevated },
+                      ]}
+                    >
+                      <Text
+                        variant="caption"
+                        style={{ color: colors.accent, fontWeight: '800', fontSize: 10 }}
+                      >
+                        +1F
+                      </Text>
+                    </Pressable>
+                  </View>
                 </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                  <Ionicons
-                    name={baro.available ? 'speedometer-outline' : 'swap-vertical-outline'}
-                    size={13}
-                    color={baro.available ? colors.success : colors.accent}
-                  />
-                  <Text
-                    variant="caption"
-                    numberOfLines={1}
-                    style={{
-                      color: baro.available ? colors.success : colors.textMuted,
-                      fontWeight: '700',
-                      fontSize: 10.5,
-                      flex: 1,
-                    }}
-                  >
-                    {baro.available
-                      ? `Barometer Tare (P0): ${(indoor3d.tarePressureHpa ?? baro.tarePressureHpa).toFixed(1)} hPa • Calibrated`
-                      : `No Hardware Barometer • Manual Rail (${BAROMETER_STANDARD_PRESSURE_HPA.toFixed(1)} hPa)`}
-                  </Text>
-                </View>
-              </View>
 
-              {/* Row 4: Same-Floor Tag Lock */}
-              <View style={[styles.paramRow, { borderBottomWidth: 0, paddingBottom: 0 }]}>
-                <View style={{ flex: 1, paddingRight: 10 }}>
+                {/* Row 2: Floor Height Calibration */}
+                <View style={[styles.paramRow, { borderBottomColor: colors.borderDark }]}>
                   <Text
                     variant="body"
                     style={{ color: colors.text, fontSize: 12.5, fontWeight: '600' }}
                   >
-                    Same-Floor Tag Lock
+                    Floor Height
                   </Text>
-                  <Text
-                    variant="caption"
-                    numberOfLines={1}
-                    style={{ color: colors.textMuted, fontSize: 10.5 }}
-                  >
-                    Indoor Capture Lock (blocks captures across floors)
-                  </Text>
+                  <View style={styles.paramRightGroup}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Decrease story height"
+                      onPress={() => {
+                        triggerHaptic('buttonTap');
+                        setIndoor3d({
+                          floorHeightM: Math.max(
+                            2.4,
+                            Number((indoor3d.floorHeightM - 0.1).toFixed(1)),
+                          ),
+                        });
+                      }}
+                      style={[
+                        styles.stepperMini,
+                        { borderColor: colors.borderDark, backgroundColor: colors.surfaceElevated },
+                      ]}
+                    >
+                      <Text variant="caption" style={{ color: colors.text, fontWeight: '800' }}>
+                        −
+                      </Text>
+                    </Pressable>
+                    <Text
+                      variant="mono"
+                      style={{ color: colors.text, fontSize: 11.5, fontWeight: '700' }}
+                    >
+                      {indoor3d.floorHeightM.toFixed(1)}m / story
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Increase story height"
+                      onPress={() => {
+                        triggerHaptic('buttonTap');
+                        setIndoor3d({
+                          floorHeightM: Math.min(
+                            5.0,
+                            Number((indoor3d.floorHeightM + 0.1).toFixed(1)),
+                          ),
+                        });
+                      }}
+                      style={[
+                        styles.stepperMini,
+                        { borderColor: colors.borderDark, backgroundColor: colors.surfaceElevated },
+                      ]}
+                    >
+                      <Text variant="caption" style={{ color: colors.text, fontWeight: '800' }}>
+                        +
+                      </Text>
+                    </Pressable>
+                  </View>
                 </View>
-                <Switch
-                  accessibilityLabel="Same-Floor Tag Lock"
-                  value={indoor3d.sameFloorLock}
-                  onValueChange={(val) => {
-                    triggerHaptic('buttonTap');
-                    setIndoor3d({ sameFloorLock: val });
-                  }}
-                  trackColor={{ false: colors.surfaceElevated, true: '#D9F94F' }}
-                  thumbColor={indoor3d.sameFloorLock ? '#0E0D15' : colors.textMuted}
-                />
-              </View>
-            </Card>
-          </ScrollView>
+
+                {/* Row 3: Barometric Status */}
+                <View style={[styles.paramRowColumn, { borderBottomColor: colors.borderDark }]}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <Text
+                      variant="body"
+                      style={{ color: colors.text, fontSize: 12.5, fontWeight: '600' }}
+                    >
+                      Barometric Status
+                    </Text>
+                    {baro.available && (
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => {
+                          const p0 = baro.tareGroundNow();
+                          setPreviewFloor(0);
+                          setIndoor3d({ tarePressureHpa: p0 });
+                        }}
+                        style={[
+                          styles.paramChip,
+                          { borderColor: colors.success, backgroundColor: `${colors.success}18` },
+                        ]}
+                      >
+                        <Text
+                          variant="caption"
+                          style={{ color: colors.success, fontWeight: '800', fontSize: 10 }}
+                        >
+                          TARE G
+                        </Text>
+                      </Pressable>
+                    )}
+                  </View>
+                  <View
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}
+                  >
+                    <Ionicons
+                      name={baro.available ? 'speedometer-outline' : 'swap-vertical-outline'}
+                      size={13}
+                      color={baro.available ? colors.success : colors.accent}
+                    />
+                    <Text
+                      variant="caption"
+                      numberOfLines={1}
+                      style={{
+                        color: baro.available ? colors.success : colors.textMuted,
+                        fontWeight: '700',
+                        fontSize: 10.5,
+                        flex: 1,
+                      }}
+                    >
+                      {baro.available
+                        ? `Barometer Tare (P0): ${(indoor3d.tarePressureHpa ?? baro.tarePressureHpa).toFixed(1)} hPa • Calibrated`
+                        : `No Hardware Barometer • Manual Rail (${BAROMETER_STANDARD_PRESSURE_HPA.toFixed(1)} hPa)`}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Row 4: Same-Floor Tag Lock */}
+                <View style={[styles.paramRow, { borderBottomWidth: 0, paddingBottom: 0 }]}>
+                  <View style={{ flex: 1, paddingRight: 10 }}>
+                    <Text
+                      variant="body"
+                      style={{ color: colors.text, fontSize: 12.5, fontWeight: '600' }}
+                    >
+                      Same-Floor Tag Lock
+                    </Text>
+                    <Text
+                      variant="caption"
+                      numberOfLines={1}
+                      style={{ color: colors.textMuted, fontSize: 10.5 }}
+                    >
+                      Indoor Capture Lock (blocks captures across floors)
+                    </Text>
+                  </View>
+                  <Switch
+                    accessibilityLabel="Same-Floor Tag Lock"
+                    value={indoor3d.sameFloorLock}
+                    onValueChange={(val) => {
+                      triggerHaptic('buttonTap');
+                      setIndoor3d({ sameFloorLock: val });
+                    }}
+                    trackColor={{ false: colors.surfaceElevated, true: '#D9F94F' }}
+                    thumbColor={indoor3d.sameFloorLock ? '#0E0D15' : colors.textMuted}
+                  />
+                </View>
+              </Card>
+            )}
+          </View>
         </View>
       ) : (
         <>
@@ -1819,12 +2026,52 @@ const styles = StyleSheet.create({
   segmentedTabActive: {
     elevation: 2,
   },
-  indoorMapFrame: {
-    height: 274,
+  indoorBodyWrap: {
+    flex: 1,
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 98,
+    gap: 10,
+  },
+  indoorMapFrameFlex: {
+    flex: 1,
+    minHeight: 280,
     borderRadius: 16,
     borderWidth: 1,
     overflow: 'hidden',
     position: 'relative',
+  },
+  buildingStatusBanner: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    maxWidth: '76%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    zIndex: 15,
+  },
+  collapsedParamsBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  expandBtnPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 9,
+    borderWidth: 1,
   },
   indoorMapRightRail: {
     position: 'absolute',
