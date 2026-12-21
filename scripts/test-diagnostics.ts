@@ -31,7 +31,7 @@ function assert(condition: boolean, message: string) {
 console.log('--- NF-17, NF-18 & NF-32 Diagnostics & Analytics Unit Tests ---');
 
 // Test 1: App Version & URLs
-assert(APP_VERSION === '2.9.9', 'Diagnostic app version matches project release version');
+assert(APP_VERSION === '2.9.25', 'Diagnostic app version matches project release version');
 assert(SUPPORT_EMAIL.includes('@ghostrun.app'), 'Support email uses official domain');
 assert(
   getPlayStoreReviewUrl().includes('com.ghostrun.app'),
@@ -121,7 +121,7 @@ assert(validateFeedbackMessage('Radar pings were delayed by 3 seconds during the
 
 // Test 9: Diagnostic bundle sanitization
 const rawBundle = {
-  app_version: '2.9.9',
+  app_version: '2.9.25',
   platform_os: 'android',
   platform_version: 14,
   lat: 37.7749, // accidental location injection
@@ -133,7 +133,7 @@ const rawBundle = {
   },
 };
 const sanitizedBundle = sanitizeDiagnosticBundle(rawBundle);
-assert(sanitizedBundle.app_version === '2.9.9', 'Preserves app version');
+assert(sanitizedBundle.app_version === '2.9.25', 'Preserves app version');
 assert(sanitizedBundle.platform_os === 'android', 'Preserves platform OS');
 assert((sanitizedBundle as any).lat === undefined, 'Strips injected lat coordinate from bundle');
 assert((sanitizedBundle as any).user_email === undefined, 'Strips injected email from bundle');
