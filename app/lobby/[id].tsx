@@ -51,6 +51,7 @@ import {
   formatFloorLongLabel,
   normalizeFloorBounds,
 } from '../../src/lib/barometerCore';
+import { clampHunterCountForLobby, parseBlindTeamsConfig } from '../../src/lib/blindTeamsCore';
 import { getInstantLocation } from '../../src/lib/locationCache';
 import { useTranslation } from '../../src/lib/useTranslation';
 import {
@@ -439,12 +440,19 @@ export default function LobbyScreen() {
     isOutbreakMode && Boolean((state?.game.mode_params as any)?.outbreak_horde?.zombie_lottery);
 
   const isSoloPinpoint = state?.game.mode_id === 'pinpoint' && activePlayers.length === 1;
+  const blindTeamsConfig = useMemo(
+    () => parseBlindTeamsConfig(state?.game?.mode_params as any, activePlayers.length),
+    [state?.game?.mode_params, activePlayers.length],
+  );
+  const isBlindRandom = !isSoloMode && !isZombieLottery && blindTeamsConfig.mode === 'blind_random';
+  const blindHunterCount = blindTeamsConfig.hunterCount;
+  const maxBlindHunters = activePlayers.length >= 2 ? Math.max(1, activePlayers.length - 1) : 10;
 
   const hasBothTeams = isSoloMode
     ? activePlayers.length >= (state?.game.mode_id === 'assassin_ring' ? 3 : 1)
     : isSoloPinpoint
       ? activePlayers.some((p) => p.team !== 'unassigned')
-      : isZombieLottery
+      : isZombieLottery || isBlindRandom
         ? activePlayers.length >= 2
         : activePlayers.some((p) => p.team === 'runner') &&
           activePlayers.some((p) => p.team === 'hunter');
@@ -458,7 +466,9 @@ export default function LobbyScreen() {
           : 2) && activePlayers.every((p) => p.is_ready);
 
   const everyoneAssigned =
-    isSoloMode || isZombieLottery ? true : activePlayers.every((p) => p.team !== 'unassigned');
+    isSoloMode || isZombieLottery || isBlindRandom
+      ? true
+      : activePlayers.every((p) => p.team !== 'unassigned');
 
   const jailPlaced = Boolean(state?.game.jail);
   const canStart = hasBothTeams && everyoneAssigned && (!isJailbreak || jailPlaced);
@@ -616,6 +626,18 @@ export default function LobbyScreen() {
     );
   }
 
+  async function configureBlindRandom(enabled: boolean, hunterCount: number) {
+    if (!supabase || !gameId) return;
+    const clamped = clampHunterCountForLobby(hunterCount, activePlayers.length);
+    await runAction('blind_random', () =>
+      (supabase!.rpc as any)('set_blind_random_teams', {
+        p_game_id: gameId,
+        p_enabled: enabled,
+        p_hunter_count: clamped,
+      }),
+    );
+  }
+
   async function rotateRoles() {
     if (!supabase || !gameId) return;
     await runAction('rotate', () => (supabase!.rpc as any)('rotate_teams', { game_id: gameId }));
@@ -649,8 +671,8 @@ export default function LobbyScreen() {
       return;
     }
 
-    // Guard: In team mode, require operative to pick a team before readying up (unless Zombie Lottery assigns on launch)
-    if (!isSoloMode && !isZombieLottery && ownPlayer?.team === 'unassigned') {
+    // Guard: In team mode, require operative to pick a team before readying up (unless Zombie Lottery or Blind Random assigns on launch)
+    if (!isSoloMode && !isZombieLottery && !isBlindRandom && ownPlayer?.team === 'unassigned') {
       setErrorMessage('Please join either Runners or Hunters before readying up.');
       return;
     }
@@ -1183,60 +1205,214 @@ export default function LobbyScreen() {
                 </View>
               )}
 
-              {/* Unassigned Operative Prompt (if local player has no squad yet) */}
-              {!isSoloMode && !isZombieLottery && ownPlayer?.team === 'unassigned' && (
-                <View
-                  style={[
-                    styles.unassignedPromptCard,
-                    { backgroundColor: colors.surfaceElevated, borderColor: colors.accent },
-                  ]}
-                >
+              {/* Choose a Team & Admin Blind Random Controls */}
+              {!isSoloMode &&
+                !isZombieLottery &&
+                (ownPlayer?.team === 'unassigned' || isOrganiser || isBlindRandom) && (
                   <View
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}
+                    style={[
+                      styles.unassignedPromptCard,
+                      {
+                        backgroundColor: colors.surfaceElevated,
+                        borderColor: isBlindRandom ? '#A78BFA' : colors.accent,
+                      },
+                    ]}
                   >
-                    <Ionicons name="shield-outline" size={16} color={colors.accent} />
-                    <Text style={[styles.unassignedPromptTitle, { color: colors.accent }]}>
-                      CHOOSE A TEAM
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        marginBottom: 6,
+                      }}
+                    >
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 6,
+                          flex: 1,
+                          minWidth: 0,
+                        }}
+                      >
+                        <Ionicons
+                          name={isBlindRandom ? 'eye-off-outline' : 'shield-outline'}
+                          size={16}
+                          color={isBlindRandom ? '#A78BFA' : colors.accent}
+                        />
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            styles.unassignedPromptTitle,
+                            { color: isBlindRandom ? '#A78BFA' : colors.accent },
+                          ]}
+                        >
+                          CHOOSE A TEAM
+                        </Text>
+                      </View>
+                      {isBlindRandom && (
+                        <View style={styles.blindStatusPill}>
+                          <Text style={styles.blindStatusPillText}>SECRET RANDOM</Text>
+                        </View>
+                      )}
+                    </View>
+
+                    <Text style={[styles.unassignedPromptSubtitle, { color: colors.textMuted }]}>
+                      {isBlindRandom
+                        ? activePlayers.length >= 2
+                          ? `${blindHunterCount} ${blindHunterCount === 1 ? 'Hunter' : 'Hunters'} & ${activePlayers.length - blindHunterCount} ${activePlayers.length - blindHunterCount === 1 ? 'Runner' : 'Runners'} will be secretly dealt at launch.`
+                          : `${blindHunterCount} ${blindHunterCount === 1 ? 'Hunter' : 'Hunters'} configured — teams stay hidden until game start.`
+                        : ownPlayer?.team === 'unassigned'
+                          ? 'Pick a side before marking yourself ready.'
+                          : 'Manual team selection is active. Admins can switch to Secret Random below.'}
                     </Text>
+
+                    {!isBlindRandom && ownPlayer?.team === 'unassigned' && (
+                      <View style={styles.unassignedPromptButtons}>
+                        <Pressable
+                          onPress={() => void setTeam(ownPlayer, 'runner')}
+                          style={[
+                            styles.unassignedSquadBtn,
+                            {
+                              backgroundColor: 'rgba(52, 199, 89, 0.15)',
+                              borderColor: colors.runner,
+                            },
+                          ]}
+                        >
+                          <Ionicons name="walk" size={16} color={colors.runner} />
+                          <Text style={[styles.unassignedSquadBtnText, { color: colors.runner }]}>
+                            JOIN RUNNERS
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          onPress={() => void setTeam(ownPlayer, 'hunter')}
+                          style={[
+                            styles.unassignedSquadBtn,
+                            {
+                              backgroundColor: 'rgba(255, 69, 58, 0.15)',
+                              borderColor: colors.hunter,
+                            },
+                          ]}
+                        >
+                          <Ionicons name="skull" size={16} color={colors.hunter} />
+                          <Text style={[styles.unassignedSquadBtnText, { color: colors.hunter }]}>
+                            JOIN HUNTERS
+                          </Text>
+                        </Pressable>
+                      </View>
+                    )}
+
+                    {isOrganiser && (
+                      <View
+                        style={[
+                          styles.blindAdminRow,
+                          {
+                            borderTopColor: 'rgba(255, 255, 255, 0.08)',
+                            marginTop: !isBlindRandom && ownPlayer?.team === 'unassigned' ? 12 : 4,
+                            paddingTop: !isBlindRandom && ownPlayer?.team === 'unassigned' ? 10 : 6,
+                          },
+                        ]}
+                      >
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={
+                            isBlindRandom
+                              ? 'Disable secret random teams'
+                              : 'Randomize teams secretly'
+                          }
+                          disabled={busyAction === 'blind_random'}
+                          onPress={() =>
+                            void configureBlindRandom(!isBlindRandom, blindHunterCount)
+                          }
+                          style={[
+                            styles.blindToggleBtn,
+                            {
+                              backgroundColor: isBlindRandom
+                                ? 'rgba(167, 139, 250, 0.22)'
+                                : 'rgba(255, 255, 255, 0.05)',
+                              borderColor: isBlindRandom ? '#A78BFA' : colors.borderDark,
+                            },
+                          ]}
+                        >
+                          <Ionicons
+                            name={isBlindRandom ? 'eye-off' : 'shuffle-outline'}
+                            size={15}
+                            color={isBlindRandom ? '#D8B4FE' : colors.text}
+                          />
+                          <Text
+                            numberOfLines={1}
+                            style={[
+                              styles.blindToggleText,
+                              { color: isBlindRandom ? '#E9D5FF' : colors.text },
+                            ]}
+                          >
+                            {isBlindRandom ? 'RANDOM: ON' : 'RANDOM'}
+                          </Text>
+                        </Pressable>
+
+                        <View
+                          style={[
+                            styles.hunterStepperBox,
+                            {
+                              backgroundColor: 'rgba(255, 69, 58, 0.1)',
+                              borderColor: isBlindRandom
+                                ? 'rgba(255, 69, 58, 0.45)'
+                                : colors.borderDark,
+                            },
+                          ]}
+                        >
+                          <Text style={styles.hunterStepperLabel}>HUNTERS</Text>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Decrease hunter count"
+                            disabled={busyAction === 'blind_random' || blindHunterCount <= 1}
+                            onPress={() =>
+                              void configureBlindRandom(true, Math.max(1, blindHunterCount - 1))
+                            }
+                            style={[
+                              styles.hunterStepBtn,
+                              blindHunterCount <= 1 && { opacity: 0.35 },
+                            ]}
+                          >
+                            <Ionicons name="remove" size={14} color={colors.text} />
+                          </Pressable>
+                          <Text style={styles.hunterStepperValue}>{blindHunterCount}</Text>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Increase hunter count"
+                            disabled={
+                              busyAction === 'blind_random' || blindHunterCount >= maxBlindHunters
+                            }
+                            onPress={() =>
+                              void configureBlindRandom(
+                                true,
+                                Math.min(maxBlindHunters, blindHunterCount + 1),
+                              )
+                            }
+                            style={[
+                              styles.hunterStepBtn,
+                              blindHunterCount >= maxBlindHunters && { opacity: 0.35 },
+                            ]}
+                          >
+                            <Ionicons name="add" size={14} color={colors.text} />
+                          </Pressable>
+                        </View>
+                      </View>
+                    )}
                   </View>
-                  <Text style={[styles.unassignedPromptSubtitle, { color: colors.textMuted }]}>
-                    Pick a side before marking yourself ready.
-                  </Text>
-                  <View style={styles.unassignedPromptButtons}>
-                    <Pressable
-                      onPress={() => void setTeam(ownPlayer, 'runner')}
-                      style={[
-                        styles.unassignedSquadBtn,
-                        { backgroundColor: 'rgba(52, 199, 89, 0.15)', borderColor: colors.runner },
-                      ]}
-                    >
-                      <Ionicons name="walk" size={16} color={colors.runner} />
-                      <Text style={[styles.unassignedSquadBtnText, { color: colors.runner }]}>
-                        JOIN RUNNERS
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => void setTeam(ownPlayer, 'hunter')}
-                      style={[
-                        styles.unassignedSquadBtn,
-                        { backgroundColor: 'rgba(255, 69, 58, 0.15)', borderColor: colors.hunter },
-                      ]}
-                    >
-                      <Ionicons name="skull" size={16} color={colors.hunter} />
-                      <Text style={[styles.unassignedSquadBtnText, { color: colors.hunter }]}>
-                        JOIN HUNTERS
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-              )}
+                )}
 
               {/* SQUAD ARENA: SQUADS LIST */}
-              {isSoloMode ? (
+              {isSoloMode || isBlindRandom ? (
                 <View style={{ gap: 8 }}>
                   <TacticalDivider
-                    label="PLAYERS"
-                    sublabel={`${activePlayers.length} IN LOBBY`}
+                    label={isBlindRandom ? 'SECRET ROSTER' : 'PLAYERS'}
+                    sublabel={
+                      isBlindRandom
+                        ? `${activePlayers.length} PLAYER${activePlayers.length === 1 ? '' : 'S'} · ${blindHunterCount} ${blindHunterCount === 1 ? 'HUNTER' : 'HUNTERS'}`
+                        : `${activePlayers.length} IN LOBBY`
+                    }
                     variant="bracket"
                   />
                   {activePlayers.map((player) => (
@@ -2672,6 +2848,80 @@ const styles = StyleSheet.create({
     fontFamily: 'Archivo-Bold',
     fontWeight: '900',
     letterSpacing: 0.3,
+  },
+  blindStatusPill: {
+    backgroundColor: 'rgba(167, 139, 250, 0.18)',
+    borderWidth: 1,
+    borderColor: '#A78BFA',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  blindStatusPillText: {
+    color: '#E9D5FF',
+    fontSize: 9,
+    fontFamily: 'Archivo-Bold',
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  blindAdminRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    borderTopWidth: 1,
+  },
+  blindToggleBtn: {
+    flex: 1,
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderWidth: 1.5,
+  },
+  blindToggleText: {
+    fontSize: 10.5,
+    fontFamily: 'Archivo-Bold',
+    fontWeight: '900',
+    letterSpacing: 0.4,
+  },
+  hunterStepperBox: {
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  hunterStepperLabel: {
+    color: '#F87171',
+    fontSize: 9,
+    fontFamily: 'Archivo-Bold',
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    marginRight: 2,
+  },
+  hunterStepBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hunterStepperValue: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontFamily: 'Archivo-Bold',
+    fontWeight: '900',
+    minWidth: 18,
+    textAlign: 'center',
   },
   squadSectionCard: {
     padding: 14,
