@@ -40,10 +40,17 @@ import {
   GeoJSONSource,
   Layer,
   Map as MapLibreMap,
+  Marker,
   type CameraRef,
 } from '../../src/lib/map';
 import { setGameVisibilityOnServer, toggleCoHostOnServer } from '../../src/lib/publicDiscovery';
-import { circleRing } from '../../src/lib/geo';
+import { buildingFootprintRing, circleRing, polygonFeatureFromRing } from '../../src/lib/geo';
+import { FloorElevatorRail, Indoor3dBuildingsLayer } from '../../src/components/map';
+import {
+  formatFloorLabel,
+  formatFloorLongLabel,
+  normalizeFloorBounds,
+} from '../../src/lib/barometerCore';
 import { getInstantLocation } from '../../src/lib/locationCache';
 import { useTranslation } from '../../src/lib/useTranslation';
 import {
@@ -458,6 +465,7 @@ export default function LobbyScreen() {
 
   const cameraRef = useRef<CameraRef>(null);
   const [mapZoom, setMapZoom] = useState(14.2);
+  const [lobbyPreviewFloor, setLobbyPreviewFloor] = useState(0);
 
   const [fallbackStartMs] = useState(() => Date.now());
   const centerCoords = useMemo<[number, number]>(
@@ -465,12 +473,44 @@ export default function LobbyScreen() {
     [state?.game],
   );
 
+  const indoorCfg = (state?.game?.mode_params as any)?.indoor_3d;
+  const isIndoor3d = Boolean(indoorCfg?.enabled);
+  const indoorBounds = normalizeFloorBounds(
+    Number(indoorCfg?.min_floor ?? 0),
+    Number(indoorCfg?.max_floor ?? 4),
+  );
+  const indoorFootprint = Array.isArray(indoorCfg?.footprint)
+    ? (indoorCfg.footprint as [number, number][])
+    : null;
+
+  useEffect(() => {
+    if (!isIndoor3d || activeSegment !== 'map') return;
+    cameraRef.current?.easeTo({
+      center: centerCoords,
+      zoom: 17.8,
+      pitch: 54,
+      duration: 300,
+    });
+  }, [isIndoor3d, activeSegment, centerCoords]);
+
+  const effectiveMapZoom = isIndoor3d && mapZoom === 14.2 ? 17.8 : mapZoom;
+
   const boundaryGeoJSON = useMemo(() => {
+    if (isIndoor3d) {
+      if (indoorFootprint && indoorFootprint.length >= 3) {
+        return polygonFeatureFromRing(indoorFootprint);
+      }
+      const r = state?.game?.area?.radius_m || state?.game?.area_radius_m || 120;
+      return buildingFootprintRing(
+        { longitude: centerCoords[0], latitude: centerCoords[1] },
+        Math.min(110, Math.max(55, Math.round(r * 0.4))),
+      );
+    }
     return circleRing(
       { longitude: centerCoords[0], latitude: centerCoords[1] },
       state?.game?.area?.radius_m || state?.game?.area_radius_m || 500,
     );
-  }, [centerCoords, state?.game]);
+  }, [isIndoor3d, indoorFootprint, centerCoords, state?.game]);
 
   const targetCoords = useMemo<[number, number]>(
     () => resolveLobbyTargetCoords(state?.game, centerCoords),
@@ -1747,117 +1787,185 @@ export default function LobbyScreen() {
           >
             <View style={{ gap: 12, marginTop: 4 }}>
               {/* EMBEDDED INTERACTIVE MAP PREVIEW CARD */}
-              <View style={[styles.mapContainerCard, { borderColor: 'rgba(167, 139, 250, 0.4)' }]}>
+              <View
+                style={[
+                  styles.mapContainerCard,
+                  isIndoor3d && { height: 360 },
+                  { borderColor: isIndoor3d ? '#D9F94F' : 'rgba(167, 139, 250, 0.4)' },
+                ]}
+              >
                 <MapLibreMap
                   style={StyleSheet.absoluteFill}
                   mapStyle={DARK_MAP_STYLE}
                   compass={false}
                   logo={false}
                   attribution={false}
-                  dragPan={false}
+                  dragPan={isIndoor3d}
                   touchRotate={false}
                   touchPitch={false}
                 >
                   <Camera
                     ref={cameraRef}
-                    initialViewState={{ center: centerCoords, zoom: mapZoom }}
+                    initialViewState={{
+                      center: centerCoords,
+                      zoom: isIndoor3d ? 17.8 : mapZoom,
+                      pitch: isIndoor3d ? 54 : 0,
+                    }}
                   />
 
-                  {/* Boundary Geofence Circle */}
+                  {isIndoor3d && (
+                    <Indoor3dBuildingsLayer
+                      idPrefix="lobby-indoor-3d"
+                      isDark={true}
+                      currentFloor={lobbyPreviewFloor}
+                      floorHeightM={Number(indoorCfg?.floor_height_m ?? 3.3)}
+                      maxFloor={indoorBounds.maxFloor}
+                      selectedFootprint={indoorFootprint}
+                    />
+                  )}
+
+                  {/* Boundary Geofence Circle OR Locked Building Polygon */}
                   <GeoJSONSource id="lobby-boundary" data={boundaryGeoJSON}>
                     <Layer
                       id="lobby-boundary-fill"
                       type="fill"
                       paint={{
                         'fill-color': '#8B5CF6',
-                        'fill-opacity': 0.08,
+                        'fill-opacity': isIndoor3d ? 0.14 : 0.08,
                       }}
                     />
                     <Layer
                       id="lobby-boundary-line"
                       type="line"
                       paint={{
-                        'line-color': '#A78BFA',
-                        'line-width': 2.5,
-                        'line-opacity': 0.85,
+                        'line-color': isIndoor3d ? '#D9F94F' : '#A78BFA',
+                        'line-width': isIndoor3d ? 3 : 2.5,
+                        'line-opacity': 0.9,
                       }}
                     />
                   </GeoJSONSource>
 
-                  {/* Extraction Target Concentric Rings */}
-                  <GeoJSONSource id="lobby-target" data={targetGeoJSON}>
-                    <Layer
-                      id="lobby-target-outer"
-                      type="circle"
-                      paint={{
-                        'circle-radius': 28,
-                        'circle-color': '#A3E635',
-                        'circle-opacity': 0.15,
-                      }}
-                    />
-                    <Layer
-                      id="lobby-target-ring"
-                      type="circle"
-                      paint={{
-                        'circle-radius': 18,
-                        'circle-color': '#A3E635',
-                        'circle-opacity': 0.35,
-                        'circle-stroke-width': 2,
-                        'circle-stroke-color': '#A3E635',
-                      }}
-                    />
-                    <Layer
-                      id="lobby-target-core"
-                      type="circle"
-                      paint={{
-                        'circle-radius': 7,
-                        'circle-color': '#A3E635',
-                      }}
-                    />
-                  </GeoJSONSource>
+                  {/* Extraction Target Rings (only when mode has an extraction target) */}
+                  {(!isIndoor3d || state.game.mode_id === 'classic_chase') && (
+                    <GeoJSONSource id="lobby-target" data={targetGeoJSON}>
+                      <Layer
+                        id="lobby-target-outer"
+                        type="circle"
+                        paint={{
+                          'circle-radius': 28,
+                          'circle-color': '#A3E635',
+                          'circle-opacity': 0.15,
+                        }}
+                      />
+                      <Layer
+                        id="lobby-target-ring"
+                        type="circle"
+                        paint={{
+                          'circle-radius': 18,
+                          'circle-color': '#A3E635',
+                          'circle-opacity': 0.35,
+                          'circle-stroke-width': 2,
+                          'circle-stroke-color': '#A3E635',
+                        }}
+                      />
+                      <Layer
+                        id="lobby-target-core"
+                        type="circle"
+                        paint={{
+                          'circle-radius': 7,
+                          'circle-color': '#A3E635',
+                        }}
+                      />
+                    </GeoJSONSource>
+                  )}
 
-                  {/* Operative YOU Marker */}
-                  <GeoJSONSource id="lobby-you" data={youGeoJSON}>
-                    <Layer
-                      id="lobby-you-halo"
-                      type="circle"
-                      paint={{
-                        'circle-radius': 18,
-                        'circle-color': '#A78BFA',
-                        'circle-opacity': 0.3,
-                      }}
-                    />
-                    <Layer
-                      id="lobby-you-core"
-                      type="circle"
-                      paint={{
-                        'circle-radius': 8,
-                        'circle-color': '#A78BFA',
-                        'circle-stroke-width': 2,
-                        'circle-stroke-color': '#FFFFFF',
-                      }}
-                    />
-                  </GeoJSONSource>
+                  {/* Indoor Building Badge OR Operative YOU Marker */}
+                  {isIndoor3d ? (
+                    <Marker id="lobby-building-pin" lngLat={centerCoords}>
+                      <View style={styles.lobbyIndoorPin}>
+                        <Text
+                          variant="caption"
+                          weight="bold"
+                          style={{ color: '#FFFFFF', fontSize: 10 }}
+                        >
+                          {indoorCfg?.building_name || 'BUILDING ARENA'}
+                        </Text>
+                        <Text
+                          variant="caption"
+                          style={{ color: '#D9F94F', fontSize: 9, fontWeight: '800' }}
+                        >
+                          {formatFloorLongLabel(lobbyPreviewFloor)}
+                        </Text>
+                      </View>
+                    </Marker>
+                  ) : (
+                    <GeoJSONSource id="lobby-you" data={youGeoJSON}>
+                      <Layer
+                        id="lobby-you-halo"
+                        type="circle"
+                        paint={{
+                          'circle-radius': 18,
+                          'circle-color': '#A78BFA',
+                          'circle-opacity': 0.3,
+                        }}
+                      />
+                      <Layer
+                        id="lobby-you-core"
+                        type="circle"
+                        paint={{
+                          'circle-radius': 8,
+                          'circle-color': '#A78BFA',
+                          'circle-stroke-width': 2,
+                          'circle-stroke-color': '#FFFFFF',
+                        }}
+                      />
+                    </GeoJSONSource>
+                  )}
                 </MapLibreMap>
 
                 {/* Floating Badges on Map */}
-                <View style={styles.mapPlayAreaBadge}>
-                  <Text style={styles.mapPlayAreaBadgeText}>
-                    PLAY AREA ({formatDistance(state.game.area_radius_m || 500)})
+                <View
+                  style={[
+                    styles.mapPlayAreaBadge,
+                    isIndoor3d && { left: 10, alignSelf: 'flex-start', borderColor: '#D9F94F' },
+                  ]}
+                >
+                  <Text style={[styles.mapPlayAreaBadgeText, isIndoor3d && { color: '#D9F94F' }]}>
+                    {isIndoor3d
+                      ? `INDOOR 3D · ${formatFloorLabel(indoorBounds.minFloor)}–${formatFloorLabel(indoorBounds.maxFloor)}`
+                      : `PLAY AREA (${formatDistance(state.game.area_radius_m || 500)})`}
                   </Text>
                 </View>
 
+                {/* Lobby Story Scrub Elevator Rail (when Indoor 3D) */}
+                {isIndoor3d && (
+                  <View style={styles.lobbyFloorRail}>
+                    <FloorElevatorRail
+                      minFloor={indoorBounds.minFloor}
+                      maxFloor={indoorBounds.maxFloor}
+                      currentFloor={lobbyPreviewFloor}
+                      onSelectFloor={setLobbyPreviewFloor}
+                    />
+                  </View>
+                )}
+
                 {/* Map Zoom Controls (+ / -) */}
-                <View style={styles.mapZoomControls}>
+                <View
+                  style={[
+                    styles.mapZoomControls,
+                    isIndoor3d && { left: 12, right: undefined, top: 44 },
+                  ]}
+                >
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Zoom In"
                     onPress={() => {
-                      const next = Math.min(mapZoom + 1, 18);
+                      const next = Math.min(effectiveMapZoom + 0.8, 19);
                       setMapZoom(next);
                       cameraRef.current?.easeTo({
                         center: centerCoords,
                         zoom: next,
+                        pitch: isIndoor3d ? 54 : 0,
                         duration: 250,
                       });
                     }}
@@ -1869,11 +1977,12 @@ export default function LobbyScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Zoom Out"
                     onPress={() => {
-                      const next = Math.max(mapZoom - 1, 10);
+                      const next = Math.max(effectiveMapZoom - 0.8, 10);
                       setMapZoom(next);
                       cameraRef.current?.easeTo({
                         center: centerCoords,
                         zoom: next,
+                        pitch: isIndoor3d ? 54 : 0,
                         duration: 250,
                       });
                     }}
@@ -1888,7 +1997,14 @@ export default function LobbyScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Re-center Map"
                   onPress={() => {
-                    cameraRef.current?.easeTo({ center: centerCoords, zoom: 14.5, duration: 300 });
+                    const targetZoom = isIndoor3d ? 17.8 : 14.5;
+                    setMapZoom(targetZoom);
+                    cameraRef.current?.easeTo({
+                      center: centerCoords,
+                      zoom: targetZoom,
+                      pitch: isIndoor3d ? 54 : 0,
+                      duration: 300,
+                    });
                   }}
                   style={styles.mapRecenterPill}
                 >
@@ -1906,50 +2022,105 @@ export default function LobbyScreen() {
               >
                 <View style={styles.areaDetailsHeader}>
                   <Ionicons
-                    name="location-sharp"
+                    name={isIndoor3d ? 'business' : 'location-sharp'}
                     size={16}
-                    color="#EF4444"
+                    color={isIndoor3d ? '#D9F94F' : '#EF4444'}
                     style={{ marginRight: 6 }}
                   />
-                  <Text style={styles.areaDetailsHeaderTitle}>PEDESTRIAN PLAY ZONE</Text>
-                </View>
-
-                <View style={styles.areaDetailRow}>
-                  <Ionicons
-                    name="earth-outline"
-                    size={16}
-                    color="#8E8E93"
-                    style={styles.areaDetailIcon}
-                  />
-                  <Text style={styles.areaDetailLabel}>Area Radius</Text>
-                  <Text style={styles.areaDetailValue}>
-                    {formatDistance(state.game.area_radius_m || 500)} (Safe pedestrian boundary)
+                  <Text style={styles.areaDetailsHeaderTitle}>
+                    {isIndoor3d ? 'MULTI-FLOOR BUILDING ZONE' : 'PEDESTRIAN PLAY ZONE'}
                   </Text>
                 </View>
 
-                <View style={styles.areaDetailRow}>
-                  <Ionicons
-                    name="key-outline"
-                    size={16}
-                    color="#8E8E93"
-                    style={styles.areaDetailIcon}
-                  />
-                  <Text style={styles.areaDetailLabel}>extraction</Text>
-                  <Text style={styles.areaDetailValue}>Secret location within boundary</Text>
-                </View>
+                {isIndoor3d ? (
+                  <>
+                    <View style={styles.areaDetailRow}>
+                      <Ionicons
+                        name="layers-outline"
+                        size={16}
+                        color="#8E8E93"
+                        style={styles.areaDetailIcon}
+                      />
+                      <Text style={styles.areaDetailLabel}>Building</Text>
+                      <Text style={styles.areaDetailValue}>
+                        {indoorCfg?.building_name || 'Locked 3D Building'} ·{' '}
+                        {indoorBounds.levelsCount} Floors ({formatFloorLabel(indoorBounds.minFloor)}
+                        –{formatFloorLabel(indoorBounds.maxFloor)})
+                      </Text>
+                    </View>
 
-                <View style={styles.areaDetailRow}>
-                  <Ionicons
-                    name="ban-outline"
-                    size={16}
-                    color="#8E8E93"
-                    style={styles.areaDetailIcon}
-                  />
-                  <Text style={styles.areaDetailLabel}>out of bounds</Text>
-                  <Text style={styles.areaDetailValue}>
-                    Stealth penalty triggers after 30s exiting geofence
-                  </Text>
-                </View>
+                    <View style={styles.areaDetailRow}>
+                      <Ionicons
+                        name="flash-outline"
+                        size={16}
+                        color="#8E8E93"
+                        style={styles.areaDetailIcon}
+                      />
+                      <Text style={styles.areaDetailLabel}>Game Rules</Text>
+                      <Text style={styles.areaDetailValue}>
+                        Close-quarters basic chase (
+                        {getModeModule(state.game.mode_id || '')?.name ||
+                          state.game.mode ||
+                          'Tag Hunt'}
+                        )
+                      </Text>
+                    </View>
+
+                    <View style={styles.areaDetailRow}>
+                      <Ionicons
+                        name="lock-closed-outline"
+                        size={16}
+                        color="#8E8E93"
+                        style={styles.areaDetailIcon}
+                      />
+                      <Text style={styles.areaDetailLabel}>Floor Gate</Text>
+                      <Text style={styles.areaDetailValue}>
+                        {indoorCfg?.same_floor_lock !== false
+                          ? 'Same-Floor Tag Lock ON (no cross-slab tags)'
+                          : 'Free vertical tagging'}
+                      </Text>
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    <View style={styles.areaDetailRow}>
+                      <Ionicons
+                        name="earth-outline"
+                        size={16}
+                        color="#8E8E93"
+                        style={styles.areaDetailIcon}
+                      />
+                      <Text style={styles.areaDetailLabel}>Area Radius</Text>
+                      <Text style={styles.areaDetailValue}>
+                        {formatDistance(state.game.area_radius_m || 500)} (Safe pedestrian boundary)
+                      </Text>
+                    </View>
+
+                    <View style={styles.areaDetailRow}>
+                      <Ionicons
+                        name="key-outline"
+                        size={16}
+                        color="#8E8E93"
+                        style={styles.areaDetailIcon}
+                      />
+                      <Text style={styles.areaDetailLabel}>extraction</Text>
+                      <Text style={styles.areaDetailValue}>Secret location within boundary</Text>
+                    </View>
+
+                    <View style={styles.areaDetailRow}>
+                      <Ionicons
+                        name="ban-outline"
+                        size={16}
+                        color="#8E8E93"
+                        style={styles.areaDetailIcon}
+                      />
+                      <Text style={styles.areaDetailLabel}>out of bounds</Text>
+                      <Text style={styles.areaDetailValue}>
+                        Stealth penalty triggers after 30s exiting geofence
+                      </Text>
+                    </View>
+                  </>
+                )}
 
                 {isOrganiser && (
                   <Button
@@ -2744,6 +2915,21 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '800',
+  },
+  lobbyFloorRail: {
+    position: 'absolute',
+    right: 10,
+    top: 10,
+    zIndex: 15,
+  },
+  lobbyIndoorPin: {
+    backgroundColor: 'rgba(14, 13, 21, 0.92)',
+    borderWidth: 1,
+    borderColor: '#D9F94F',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    alignItems: 'center',
   },
   areaDetailsCard: {
     padding: 14,
