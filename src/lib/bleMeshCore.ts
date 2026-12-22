@@ -386,8 +386,8 @@ export function evaluateBleTagArming(
   const armDistanceM = options.armDistanceM ?? BLE_DEFAULT_ARM_DISTANCE_M;
   const targetTeam = options.targetTeam ?? 'runner';
 
-  const active = Object.values(peersMap)
-    .filter((p) => nowMs - p.lastSeenMs <= ttlMs)
+  const freshPeers = Object.values(peersMap).filter((p) => nowMs - p.lastSeenMs <= ttlMs);
+  const active = freshPeers
     .filter((p) => targetTeam === 'any' || p.team === targetTeam || p.team === 'vip')
     .filter((p) => !p.cloaked || p.distanceM <= 2.5)
     .sort((a, b) => a.distanceM - b.distanceM);
@@ -412,7 +412,10 @@ export function evaluateBleTagArming(
   const armed = Boolean(closestEligible && closestEligible.distanceM <= armDistanceM);
 
   let badgeText = 'BLE SCANNING';
-  let reason = 'No nearby GhostRun BLE beacons detected.';
+  let reason =
+    freshPeers.length > 0
+      ? `${freshPeers.length} friendly BLE beacon${freshPeers.length === 1 ? '' : 's'} nearby — awaiting ${targetTeam === 'any' ? 'target' : targetTeam}.`
+      : 'No nearby GhostRun BLE beacons detected.';
 
   if (closestEligible) {
     const roundedM = Math.max(1, Math.round(closestEligible.distanceM));

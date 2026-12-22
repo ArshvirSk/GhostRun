@@ -73,12 +73,17 @@ export default function OfflineRoundScreen() {
   });
 
   const handleBleGossip = useCallback((record: BleOfflineGossipRecord) => {
+    const label = `${formatBleSlotHex(record.targetSlotHash)} (BLE)`;
     void appendOfflineTag({
-      targetName: `${formatBleSlotHex(record.targetSlotHash)} (BLE)`,
+      targetName: label,
       targetTeam: 'runner',
       taggedAtMs: record.receivedAtMs,
     }).then((updated) => {
-      if (updated) setBundle(updated);
+      if (updated) {
+        setBundle(updated);
+        triggerHaptic('tagConfirmed');
+        setScanStatus(`BLE mesh tag synced: ${label}`);
+      }
     });
   }, []);
 
@@ -437,6 +442,10 @@ export default function OfflineRoundScreen() {
               size="sm"
               onPress={() => void bleMesh.requestPermissionsAndStart()}
             />
+          ) : bleMesh.nativeSupported && bleMesh.meshState?.reason === 'bluetooth_disabled' ? (
+            <Text variant="caption" style={{ color: colors.warning }}>
+              Bluetooth is turned off. Enable device Bluetooth to start BLE Proximity Mesh.
+            </Text>
           ) : (
             <Text variant="caption" style={{ color: colors.textMuted }}>
               {bleMesh.evaluation.reason}
@@ -477,9 +486,9 @@ export default function OfflineRoundScreen() {
             </View>
           )}
 
-          {localRole === 'hunter' && bleMesh.evaluation.armed && (
+          {localRole === 'hunter' && bleMesh.evaluation.armed && bleMesh.evaluation.closestPeer && (
             <Button
-              title={`Confirm BLE Tag (${bleMesh.evaluation.badgeText})`}
+              title={`Confirm BLE Tag (~${Math.max(1, Math.round(bleMesh.evaluation.closestPeer.distanceM))}m)`}
               variant="primary"
               size="md"
               onPress={() => void handleBleArmedTag()}

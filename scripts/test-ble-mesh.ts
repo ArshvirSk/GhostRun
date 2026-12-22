@@ -247,4 +247,14 @@ const expiredEval = evaluateBleTagArming(peers, {
 });
 assert.equal(expiredEval.totalActivePeers, 0, 'Peers older than 12s should expire');
 
+// Friendly teammate beacon nearby shows friendly status instead of "No nearby"
+const friendlyEval = evaluateBleTagArming(peers, {
+  myFloor: 2,
+  indoorFloorEnforced: true,
+  targetTeam: 'hunter',
+  nowMs: now + 3500,
+});
+assert.equal(friendlyEval.armed, false);
+assert.match(friendlyEval.reason, /friendly BLE beacon/i);
+
 console.log('✓ All BLE mesh protocol, floor-gate, and offline gossip assertions passed!');
