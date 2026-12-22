@@ -1867,7 +1867,12 @@ export default function LobbyScreen() {
                       <Text style={styles.ruleSubtext}>
                         {state.game.mode_id === 'jailbreak'
                           ? 'Runners free teammates; Hunters jail all runners.'
-                          : 'Runners reach extraction or survive; Hunters tag all.'}
+                          : state.game.mode_id === 'outbreak_horde'
+                            ? 'Survivors evade infection & manage bio-lifespan; Patient Zero converts all.'
+                            : state.game.mode_id === 'classic_chase' ||
+                                state.game.mode_id === 'relay_heist'
+                              ? 'Runners reach extraction or survive; Hunters tag all.'
+                              : 'Runners evade until the clock expires; Hunters tag all.'}
                       </Text>
                     </View>
                   </View>
@@ -2029,7 +2034,8 @@ export default function LobbyScreen() {
                   </GeoJSONSource>
 
                   {/* Extraction Target Rings (only when mode has an extraction target) */}
-                  {(!isIndoor3d || state.game.mode_id === 'classic_chase') && (
+                  {(state.game.mode_id === 'classic_chase' ||
+                    state.game.mode_id === 'relay_heist') && (
                     <GeoJSONSource id="lobby-target" data={targetGeoJSON}>
                       <Layer
                         id="lobby-target-outer"
@@ -2279,16 +2285,19 @@ export default function LobbyScreen() {
                       </Text>
                     </View>
 
-                    <View style={styles.areaDetailRow}>
-                      <Ionicons
-                        name="key-outline"
-                        size={16}
-                        color="#8E8E93"
-                        style={styles.areaDetailIcon}
-                      />
-                      <Text style={styles.areaDetailLabel}>extraction</Text>
-                      <Text style={styles.areaDetailValue}>Secret location within boundary</Text>
-                    </View>
+                    {(state.game.mode_id === 'classic_chase' ||
+                      state.game.mode_id === 'relay_heist') && (
+                      <View style={styles.areaDetailRow}>
+                        <Ionicons
+                          name="key-outline"
+                          size={16}
+                          color="#8E8E93"
+                          style={styles.areaDetailIcon}
+                        />
+                        <Text style={styles.areaDetailLabel}>Extraction</Text>
+                        <Text style={styles.areaDetailValue}>Secret location within boundary</Text>
+                      </View>
+                    )}
 
                     <View style={styles.areaDetailRow}>
                       <Ionicons
@@ -2297,7 +2306,7 @@ export default function LobbyScreen() {
                         color="#8E8E93"
                         style={styles.areaDetailIcon}
                       />
-                      <Text style={styles.areaDetailLabel}>out of bounds</Text>
+                      <Text style={styles.areaDetailLabel}>Boundary</Text>
                       <Text style={styles.areaDetailValue}>
                         Stealth penalty triggers after 30s exiting geofence
                       </Text>

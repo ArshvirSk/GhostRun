@@ -79,17 +79,38 @@ export default function CityWorldScreen() {
           return;
         }
 
-        const initial = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
+        let seededFix: { latitude: number; longitude: number; accuracy: number } | null = null;
+        const last = await Location.getLastKnownPositionAsync().catch(() => null);
+        if (last?.coords && active) {
+          seededFix = {
+            latitude: last.coords.latitude,
+            longitude: last.coords.longitude,
+            accuracy: last.coords.accuracy ?? 20,
+          };
+          setOwnFix(seededFix);
+          void loadWorld(seededFix.latitude, seededFix.longitude);
+        }
+
+        const initial = await Promise.race([
+          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+        ]);
         if (!active) return;
-        const fix = {
-          latitude: initial.coords.latitude,
-          longitude: initial.coords.longitude,
-          accuracy: initial.coords.accuracy ?? 12,
-        };
-        setOwnFix(fix);
-        void loadWorld(fix.latitude, fix.longitude);
+
+        if (initial?.coords) {
+          const fix = {
+            latitude: initial.coords.latitude,
+            longitude: initial.coords.longitude,
+            accuracy: initial.coords.accuracy ?? 12,
+          };
+          setOwnFix(fix);
+          if (!seededFix) {
+            void loadWorld(fix.latitude, fix.longitude);
+          }
+        } else if (!seededFix) {
+          setErrorMsg('Waiting for GPS signal outdoors to load nearby landmarks.');
+          setLoading(false);
+        }
 
         posSub = await Location.watchPositionAsync(
           { accuracy: Location.Accuracy.High, distanceInterval: 5, timeInterval: 4000 },
@@ -600,14 +621,15 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   bountyCard: {
-    width: 236,
-    height: 74,
+    width: 258,
+    minHeight: 78,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     borderWidth: 1.5,
     borderRadius: 10,
-    padding: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
   },
   bountyThumb: {
     width: 56,

@@ -36,7 +36,13 @@ export const SosSheet = memo(function SosSheet({ visible, onClose, actions }: So
   };
 
   return (
-    <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose}>
+    <Modal
+      animationType="slide"
+      transparent
+      statusBarTranslucent
+      visible={visible}
+      onRequestClose={onClose}
+    >
       <View style={styles.backdrop}>
         <View
           style={[
@@ -49,9 +55,9 @@ export const SosSheet = memo(function SosSheet({ visible, onClose, actions }: So
           ]}
         >
           <View style={styles.header}>
-            <MaterialCommunityIcons color={tokens.colors.danger} name="alert-octagon" size={32} />
-            <Text variant="title" style={{ color: tokens.colors.danger }}>
-              SAFETY & EMERGENCY OVERRIDE
+            <MaterialCommunityIcons color={tokens.colors.danger} name="alert-octagon" size={28} />
+            <Text variant="title" style={{ color: tokens.colors.danger, flex: 1 }}>
+              SAFETY &amp; EMERGENCY OVERRIDE
             </Text>
           </View>
 
@@ -84,8 +90,12 @@ export const SosSheet = memo(function SosSheet({ visible, onClose, actions }: So
             style={[styles.pauseButton, { borderColor: tokens.colors.warning }]}
           >
             <Ionicons color={tokens.colors.warning} name="pause" size={18} />
-            <Text variant="label" style={{ color: tokens.colors.warning, fontWeight: '700' }}>
-              Pause Game (Non-Emergency)
+            <Text
+              numberOfLines={1}
+              variant="label"
+              style={{ color: tokens.colors.warning, fontWeight: '700' }}
+            >
+              PAUSE GAME
             </Text>
           </Pressable>
 

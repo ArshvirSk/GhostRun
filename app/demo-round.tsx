@@ -128,19 +128,26 @@ export default function DemoRoundScreen() {
     let center = DEFAULT_DEMO_CENTER;
     let gpsActive = false;
 
-    if (useGps) {
-      try {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status === 'granted') {
-          const pos = await Location.getCurrentPositionAsync({
-            accuracy: Location.Accuracy.Balanced,
-          });
-          center = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status === 'granted') {
+        const last = await Location.getLastKnownPositionAsync().catch(() => null);
+        if (last?.coords) {
+          center = { latitude: last.coords.latitude, longitude: last.coords.longitude };
+        }
+        if (useGps) {
+          const pos = await Promise.race([
+            Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+          ]);
+          if (pos?.coords) {
+            center = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+          }
           gpsActive = true;
         }
-      } catch {
-        gpsActive = false;
       }
+    } catch {
+      gpsActive = false;
     }
 
     setUseGps(gpsActive);
@@ -566,7 +573,13 @@ export default function DemoRoundScreen() {
             <Ionicons name="close" size={18} color={colors.textMuted} />
           </Pressable>
           <View style={{ flex: 1 }}>
-            <Text variant="label" style={{ color: colors.accent, fontSize: 10 }}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
+              variant="label"
+              style={{ color: colors.accent, fontSize: 10 }}
+            >
               {inHeadstart ? 'HEADSTART' : demoState.role.toUpperCase()} · DEMO
             </Text>
             <Text variant="mono" style={{ color: colors.text, fontSize: 18, fontWeight: '800' }}>
@@ -794,7 +807,7 @@ const styles = StyleSheet.create({
   hudBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
     padding: 10,
     borderRadius: 18,
     borderWidth: 1,

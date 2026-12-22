@@ -12,6 +12,7 @@ import {
   Animated,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as FileSystem from 'expo-file-system/legacy';
 import {
   createAudioPlayer,
@@ -407,10 +408,17 @@ export function TeamRadioSheet({
     }
   }
 
+  const insets = useSafeAreaInsets();
   const teamColor = myTeam === 'hunter' ? colors.danger : colors.primary;
 
   return (
-    <Modal visible={mounted} animationType="none" transparent onRequestClose={handleClose}>
+    <Modal
+      visible={mounted}
+      animationType="none"
+      transparent
+      statusBarTranslucent
+      onRequestClose={handleClose}
+    >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.overlay}
@@ -608,7 +616,12 @@ export function TeamRadioSheet({
             )}
 
             {/* Text + Push-to-Talk Input Row */}
-            <View style={[styles.inputRow, { borderColor: colors.borderDark }]}>
+            <View
+              style={[
+                styles.inputRow,
+                { borderColor: colors.borderDark, paddingBottom: Math.max(insets.bottom, 12) },
+              ]}
+            >
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Hold to record Push-to-Talk voice clip"
