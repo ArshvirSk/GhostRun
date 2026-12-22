@@ -23,9 +23,12 @@
 
 ---
 
-## 3. Track 2 — Native Hardware & Offline Mesh (Not Yet Started — Requires Native Modules / Companion Target)
-1. **BLE / Bluetooth Offline Discovery & Proximity (`react-native-ble-plx`):** Complements `app/offline-round.tsx` QR start packs with zero-cell peer discovery and indoor stairwell proximity verification.
-2. **Native Wear OS Companion & DataLayer (`NF-24`):** Wire existing `src/lib/wearOsProtocolCore.ts` messages (`12h` clock bearing, haptic ping, SOS, check-in confirm) to an Android `Wearable.MessageClient` native module + watch APK target.
+## 3. Track 2 — Native Hardware & Offline Mesh
+### Implemented in Code (Phone-to-Phone BLE Proximity & Offline Gossip)
+- **Native Android BLE Advertiser & Scanner + Floor-Gated Mesh:** `plugins/native-ble/BleMeshModule.kt`, `plugins/native-ble/BleMeshPackage.kt`, `plugins/withBleMesh.js`, `src/lib/bleMeshCore.ts`, `src/lib/bleMesh.ts`, `src/lib/useBleMesh.ts`, `src/game-shell/HunterTagButton.tsx`, `src/game-shell/GameShell.tsx`, `app/offline-round.tsx`, `app/settings.tsx`, `scripts/test-ble-mesh.ts`. Broadcasts a 12-byte non-PII manufacturer frame (`0x6752`) carrying obfuscated game/slot hashes, team, barometer floor, cloak state, and offline tag gossip; enforces same-floor RSSI proximity arming (`|Δfloor| === 0`) to block cross-floor false tags.
+
+### Future Hardware Work (Held Until Watch Available)
+1. **Native Wear OS Companion & DataLayer (`NF-24`):** Wire existing `src/lib/wearOsProtocolCore.ts` messages (`12h` clock bearing, haptic ping, SOS, check-in confirm) to an Android `Wearable.MessageClient` native module + `:wear` APK target when a physical Wear OS watch is available for testing.
 
 ---
 
