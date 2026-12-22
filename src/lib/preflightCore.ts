@@ -227,5 +227,6 @@ export function formatPreflightSummary(result: PreflightResult): string {
   if (result.overallStatus === 'caution') {
     return `Preflight Assessment: SYSTEMS OPERATIONAL WITH ADVISORIES (${result.passCount} passed, ${result.warnCount} advisories)`;
   }
-  return `Preflight Assessment: CRITICAL READINESS BLOCK (${result.failCount} failed requirements)`;
+  const unit = result.failCount === 1 ? 'requirement' : 'requirements';
+  return `Preflight Assessment: CRITICAL READINESS BLOCK (${result.failCount} failed ${unit})`;
 }

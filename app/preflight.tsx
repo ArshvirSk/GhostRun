@@ -45,21 +45,22 @@ export default function PreflightScreen() {
       const offlineQueue = await isOfflineQueueEnabled();
       setOfflineMapCached(offlineQueue);
 
-      // 3. Current GPS fix
+      // 3. Current GPS fix (read instant last-known first, then live refinement with timeout)
       if (fg.granted) {
+        const last = await Location.getLastKnownPositionAsync().catch(() => null);
+        if (last?.coords?.accuracy != null) {
+          setGpsAccuracy(last.coords.accuracy);
+        }
         try {
-          const loc = await Location.getCurrentPositionAsync({
-            accuracy: Location.Accuracy.High,
-          });
+          const loc = await Promise.race([
+            Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+          ]);
           if (loc?.coords?.accuracy !== undefined) {
             setGpsAccuracy(loc.coords.accuracy);
           }
         } catch {
-          // If instantaneous high accuracy times out, try last known position
-          const last = await Location.getLastKnownPositionAsync();
-          if (last?.coords?.accuracy !== undefined) {
-            setGpsAccuracy(last.coords.accuracy);
-          }
+          // Keep last known accuracy if live sensor times out
         }
       }
     } finally {
@@ -155,10 +156,8 @@ export default function PreflightScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom, 20) + 32 },
-        ]}
+        style={{ flex: 1 }}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: 20 }]}
         showsVerticalScrollIndicator={false}
       >
         {/* Operational Status Summary Banner */}
@@ -273,8 +272,19 @@ export default function PreflightScreen() {
                 : 'Test Sound & Vibration'}
           </Text>
         </Pressable>
+      </ScrollView>
 
-        {/* Bottom CTA Action Button */}
+      {/* Sticky Bottom CTA Action Bar */}
+      <View
+        style={[
+          styles.footerDock,
+          {
+            borderTopColor: colors.borderDark,
+            backgroundColor: colors.background,
+            paddingBottom: Math.max(insets.bottom, 16) + 8,
+          },
+        ]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Confirm readiness and proceed"
@@ -287,7 +297,7 @@ export default function PreflightScreen() {
             styles.proceedButton,
             {
               backgroundColor: result.canProceed ? colors.primary : colors.borderDark,
-              opacity: result.canProceed ? (pressed ? 0.88 : 1) : 0.5,
+              opacity: result.canProceed ? (pressed ? 0.88 : 1) : 0.65,
             },
           ]}
         >
@@ -297,10 +307,14 @@ export default function PreflightScreen() {
               { color: result.canProceed ? '#0A0A0C' : colors.textMuted },
             ]}
           >
-            {result.canProceed ? 'READY TO PLAY' : 'ENABLE LOCATION TO CONTINUE'}
+            {result.canProceed
+              ? 'READY TO PLAY'
+              : foregroundGranted
+                ? 'ACQUIRING GPS SIGNAL…'
+                : 'ENABLE LOCATION TO CONTINUE'}
           </Text>
         </Pressable>
-      </ScrollView>
+      </View>
     </View>
   );
 }
@@ -476,12 +490,16 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 0.6,
   },
+  footerDock: {
+    borderTopWidth: 1,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+  },
   proceedButton: {
     height: 48,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 4,
   },
   proceedButtonText: {
     fontFamily: 'Archivo-Black',
