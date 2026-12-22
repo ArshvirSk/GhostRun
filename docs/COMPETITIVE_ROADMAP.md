@@ -1,12 +1,13 @@
 # GhostRun Competitive Parity & Superiority Ledger (vs. SCRAM & PlayCulture)
 
-> **Updated:** 2026-12-21 (following v2.9.25 Tracks 1 & 3 implementation sprint)
+> **Updated:** 2026-12-22 (following v2.9.26 Tracks 1 & 3, Multi-Floor 3D Barometer, Blind Deploy & QA Sweep)
 
 ## 1. Track 1 — Gameplay & Mobile UX (Implemented in Code)
 - **Playable Solo Bot Demo Round (`NF-01`):** `src/lib/demoRoundCore.ts`, `app/demo-round.tsx`, `scripts/test-demo-round.ts`. Replaced the non-network briefing loop from `app/(tabs)/play.tsx` and `app/(onboarding)/briefing.tsx` with a real interactive Runner/Hunter 3-bot simulation featuring timed radar pings, `HEAT` pulse scans, `Cloak` jamming, `22m` capture checks, outdoor GPS support, and indoor D-Pad controls.
 - **Per-Mode `Example Screen` + Player/Leader Guides:** `src/modes/modePreviewCatalog.ts`, `src/modes/components/ModeSimulationView.tsx`, `app/modes/[id].tsx`, `scripts/test-mode-previews.ts`. Added Runner vs. Hunter live HUD preview modals, Player Tutorial / Leader Guide walkthrough tabs, and custom tactical simulations across all 9 shipped modes.
 - **Push-to-Talk Voice Notes on Team Radio:** `supabase/migrations/20261221010000_team_radio_voice.sql`, `src/lib/teamRadio.ts`, `src/components/TeamRadioSheet.tsx`, `app.json`. Added Hold-to-Talk recording (`<= 8s`), Supabase Storage `radio-voice` bucket + RLS, waveform visualization & inline playback bubbles, preserving profanity/rate/block controls.
-- **Inline Match Scheduling, Ergonomics & 3D Barometer Foundation:** `src/stores/hostStore.ts`, `app/host/rules.tsx`, `app/host/area.tsx`, `app/host/review.tsx`, `src/lib/barometerCore.ts`, `src/lib/accessibility.ts`, `app/settings.tsx`, `app/(tabs)/_layout.tsx`, `scripts/test-barometer.ts`. Added `Start Now / Schedule Later` presets inside Host Rules synced to calendar creation, `Compact Navigation Bar` & `Left-Handed HUD Controls` accessibility toggles, a `MAP / SAT / 3D` extruded pitch toggle with floor selector (`B1`–`12F`), and pure Schmitt-trigger + pocket-spike median barometer math.
+- **Inline Match Scheduling, Ergonomics & 3D Barometer Foundation:** `src/stores/hostStore.ts`, `app/host/rules.tsx`, `app/host/area.tsx`, `app/host/review.tsx`, `src/lib/barometerCore.ts`, `src/lib/useBarometerFloor.ts`, `src/lib/accessibility.ts`, `app/settings.tsx`, `app/(tabs)/_layout.tsx`, `scripts/test-barometer.ts`. Added `Start Now / Schedule Later` presets inside Host Rules synced to calendar creation, `Compact Navigation Bar` & `Left-Handed HUD Controls` accessibility toggles, `Building / Multi-Floor` 3D map-first arena picker with stacked floor shaft (`Indoor3dBuildingsLayer.tsx`) & closed-building basic chase gating, Lobby 3D building preview, and live `expo-sensors` hardware barometer floor tracking (`useBarometerFloor.ts`).
+- **Blind Deploy Secret Teams & Night-Ops Role Reveal:** `supabase/migrations/20261221050000_blind_random_teams.sql`, `src/lib/blindTeamsCore.ts`, `app/lobby/[id].tsx`, `src/motion/RoleReveal.tsx`, `src/game-shell/GameShell.tsx`, `scripts/test-blind-teams.ts`. Lets lobby admins (`host`/`co-host`) toggle Secret Random + configure Hunter count while masking teams in the lobby, atomically deals roles at `start_game`, and pops a two-beat GhostRun night-ops reveal (`?` Sonar Lock -> `HUNT THEM.` / `STAY GHOST.`).
 
 ### Track 1 Item Gated by Field/Device Verification
 - **Mode Unlocks (`qr_tagging`, `haunted_map`):** Remain intentionally isolated in `CLIENT_DENY_LIST` (`src/modes/registry.ts`) and Postgres `app_settings` until physical multi-device daylight camera & outdoor NPC collision tests pass (`scripts/registry-drift.ts` enforces parity).
@@ -22,10 +23,9 @@
 
 ---
 
-## 3. Track 2 — Native Hardware & Offline Mesh (Not Yet Started — Requires Prebuild / Native Modules)
+## 3. Track 2 — Native Hardware & Offline Mesh (Not Yet Started — Requires Native Modules / Companion Target)
 1. **BLE / Bluetooth Offline Discovery & Proximity (`react-native-ble-plx`):** Complements `app/offline-round.tsx` QR start packs with zero-cell peer discovery and indoor stairwell proximity verification.
 2. **Native Wear OS Companion & DataLayer (`NF-24`):** Wire existing `src/lib/wearOsProtocolCore.ts` messages (`12h` clock bearing, haptic ping, SOS, check-in confirm) to an Android `Wearable.MessageClient` native module + watch APK target.
-3. **Hardware Barometer Sensor Stream (`expo-sensors`):** Link native `expo-sensors` Barometer listener to feed live hPa readings into `src/lib/barometerCore.ts` during indoor 3D matches (requires custom dev-client / release APK rebuild).
 
 ---
 

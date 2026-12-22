@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [2.9.26] — 2026-12-22
+
+### Multi-Floor 3D Arenas, Blind Deploy & Full Device QA Sweep
+- **Map-First 3D Building Picker & Lobby Preview (`app/host/area.tsx`, `app/lobby/[id].tsx`, `Indoor3dBuildingsLayer.tsx`, `useBarometerFloor.ts`):**
+  - Tap any 3D building footprint directly on the map to lock indoor arenas with a 3-band translucent tower (`G..12F`), floating floor rail, live `expo-sensors` barometer floor estimation, and automatic restriction of closed buildings to `Tag Hunt` / `Classic Chase`.
+  - Upgraded Waiting Lobby `MAP` tab to display the locked 3D building tower and floor rail.
+- **Blind Deploy Secret Teams & Night-Ops Role Reveal (`20261221050000_blind_random_teams.sql`, `src/lib/blindTeamsCore.ts`, `src/motion/RoleReveal.tsx`, `src/game-shell/GameShell.tsx`):**
+  - Lobby admins (`host` and `co-host`) can toggle `BLIND DEPLOY` (`? RANDOM`) and set Hunter count while masking teams in a unified `SECRET ROSTER`.
+  - `start_game` atomically shuffles and deals teams on launch, triggering GhostRun's two-beat full-screen Sonar Lock (`?`) -> Role Clearance (`HUNT THEM.` / `STAY GHOST.`) screen.
+- **Visual & Logical Bug Sweep Across 26+ Mobile Screens:**
+  - Parallelized Play Hub friend/season fetches (`play.tsx`), prevented Join screen keyboard from covering QR scanner CTA (`join.tsx`), wrapped Settings accent swatches cleanly (`settings.tsx`), unclipped badge criteria (`badges.tsx`), fixed Friends `LIVE` inline alignment (`friends.tsx`), normalized Squads empty buttons (`squads.tsx`), added instant last-known GPS seeding in Preflight, City World, and Demo Round (`preflight.tsx`, `city-world.tsx`, `demo-round.tsx`), synced Pinpoint player count (`1–16`), hid non-applicable Extraction markers in Lobby `MAP` (`lobby/[id].tsx`), and fixed `TeamRadioSheet` & `SosSheet` layout clipping (`TeamRadioSheet.tsx`, `SosSheet.tsx`).
+- **Release Artifact (`GhostRun-v2.9.26.apk`, `versionCode 41`):**
+  - SHA-256: `5F1ED753F71B1F79444FB181775E364EC5574FAC4F53CD148D656466FC21764B`
+
 ## [2.7.2] — 2026-11-10
 
 ### Tactical Navigation Polish & Full-Bleed Filter Release
