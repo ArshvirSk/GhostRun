@@ -285,7 +285,7 @@ export default function SquadsScreen() {
                   onPress={() => handleTabChange('create')}
                 />
                 <Button
-                  title="Join with Code"
+                  title="Join Code"
                   variant="secondary"
                   size="sm"
                   style={{ flex: 1 }}

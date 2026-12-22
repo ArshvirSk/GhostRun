@@ -253,7 +253,7 @@ export default function BadgesScreen() {
                 >
                   {badge.title}
                 </Text>
-                <Text style={[styles.tileDesc, { color: colors.textMuted }]} numberOfLines={2}>
+                <Text style={[styles.tileDesc, { color: colors.textMuted }]}>
                   {badge.description}
                 </Text>
               </Pressable>

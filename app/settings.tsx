@@ -825,10 +825,13 @@ export default function SettingsScreen() {
                   >
                     THEME ACCENT TINT
                   </Text>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ flexDirection: 'row', gap: 10, paddingVertical: 4 }}
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      flexWrap: 'wrap',
+                      gap: 10,
+                      paddingVertical: 4,
+                    }}
                   >
                     {colors.palette.map((c) => {
                       const isSelected =
@@ -862,7 +865,7 @@ export default function SettingsScreen() {
                         </Pressable>
                       );
                     })}
-                  </ScrollView>
+                  </View>
                 </View>
               </View>
             </Card>

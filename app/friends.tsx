@@ -658,12 +658,16 @@ export default function FriendsScreen() {
                               <View
                                 style={{
                                   flexDirection: 'row',
-                                  alignItems: 'baseline',
+                                  alignItems: 'center',
                                   gap: 6,
-                                  flexWrap: 'wrap',
+                                  flexWrap: 'nowrap',
                                 }}
                               >
-                                <Text style={[styles.friendName, { color: colors.text }]}>
+                                <Text
+                                  numberOfLines={1}
+                                  ellipsizeMode="tail"
+                                  style={[styles.friendName, { color: colors.text, flexShrink: 1 }]}
+                                >
                                   {f.displayName}
                                 </Text>
                                 {Boolean(f.tagline) && (
