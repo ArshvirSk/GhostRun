@@ -89,6 +89,8 @@ import { getLeftHandedHudPreference } from '../lib/accessibility';
 import { normalizeFloorBounds } from '../lib/barometerCore';
 import { useBarometerFloor } from '../lib/useBarometerFloor';
 import { useBleMesh } from '../lib/useBleMesh';
+import { resolvePlayerIdBySlotHash, type BleWitnessPayload } from '../lib/bleMeshCore';
+import { drainPendingBleTags } from '../lib/bleTagQueue';
 import { OUTBREAK_PRESETS, type DynamicZone } from '../modes/outbreak_horde/types';
 import { computeRallyRemainingS, formatReturnBearing } from '../lib/publicDiscoveryCore';
 import { LobbyInviteModal } from '../components/LobbyInviteModal';
@@ -255,6 +257,17 @@ export function GameShell({ gameId }: GameShellProps) {
       setState(rawState);
       setError(null);
       setLoading(false);
+
+      // Flush any offline BLE-witnessed tags once server sync succeeds
+      void drainPendingBleTags(gameId, async (witness) => {
+        const { data: tagData, error: tagErr } = await supabase!.rpc('attempt_tag', {
+          game_id: gameId,
+          p_ble_witness: witness,
+        });
+        if (tagErr) return { ok: false, error: tagErr.message };
+        const res = tagData as { ok?: boolean; success?: boolean } | null;
+        return { ok: Boolean(res?.success ?? res?.ok) };
+      });
     } catch (err: any) {
       setError(err.message || 'Failed to sync game state');
       setLoading(false);
@@ -569,18 +582,36 @@ export function GameShell({ gameId }: GameShellProps) {
     outgoingTargetHash: bleGossipTarget,
   });
 
-  // Broadcast BLE tag gossip burst if a hunter just triggered tag while close-range BLE locked
+  // Broadcast BLE tag gossip burst and supply BLE witness proof to attempt_tag
   const bleEvaluation = bleMesh.evaluation;
+  const rosterPlayers = state?.players;
   const actionsWithBle = useMemo<ShellActions>(() => {
-    const closestHash = bleEvaluation.closestPeer?.slotHash ?? 0;
+    const closestPeer = bleEvaluation.closestPeer;
+    const closestHash = closestPeer?.slotHash ?? 0;
+    const targetPlayerId =
+      bleEvaluation.armed && closestPeer && rosterPlayers
+        ? resolvePlayerIdBySlotHash(
+            rosterPlayers,
+            closestPeer.slotHash,
+            modeId === 'assassin_ring' ? 'any' : 'runner',
+          )
+        : null;
+    const bleWitness: BleWitnessPayload | undefined =
+      targetPlayerId && closestPeer
+        ? {
+            target_player_id: targetPlayerId,
+            slot_hash: closestPeer.slotHash,
+            distance_m: closestPeer.distanceM,
+            rssi: Math.round(closestPeer.rssiSmoothed),
+            floor_level: closestPeer.floor,
+          }
+        : undefined;
+
     return {
       ...actions,
       attemptTag: async () => {
-        const res = await actions.attemptTag();
-        if (
-          closestHash &&
-          (res.ok || (bleEvaluation.armed && /network|fetch/i.test(res.message || '')))
-        ) {
+        const res = await actions.attemptTag(bleWitness);
+        if (closestHash && res.ok) {
           setBleGossipTarget(closestHash);
           if (bleGossipTimerRef.current) clearTimeout(bleGossipTimerRef.current);
           bleGossipTimerRef.current = setTimeout(() => setBleGossipTarget(0), 12_000);
@@ -588,7 +619,7 @@ export function GameShell({ gameId }: GameShellProps) {
         return res;
       },
     };
-  }, [actions, bleEvaluation.armed, bleEvaluation.closestPeer?.slotHash]);
+  }, [actions, bleEvaluation.armed, bleEvaluation.closestPeer, rosterPlayers, modeId]);
 
   const isOutbreakHorde = modeId === 'outbreak_horde';
   const isPinpoint = modeId === 'pinpoint';

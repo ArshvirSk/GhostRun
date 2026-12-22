@@ -1,6 +1,6 @@
 import type { LngLat } from '../lib/geo';
 import type { HeatMark } from '../components/GameModifiers';
-import type { BleArmingEvaluation } from '../lib/bleMeshCore';
+import type { BleArmingEvaluation, BleWitnessPayload } from '../lib/bleMeshCore';
 
 export type Team = 'runner' | 'hunter' | 'solo' | 'unassigned';
 
@@ -288,7 +288,9 @@ export interface RoundState {
 
 export interface ShellActions {
   refreshState: () => Promise<void>;
-  attemptTag: () => Promise<{ ok: boolean; message?: string }>;
+  attemptTag: (
+    bleWitness?: BleWitnessPayload,
+  ) => Promise<{ ok: boolean; queued?: boolean; message?: string }>;
   leaveGame: () => Promise<{ ok: boolean; error?: string }>;
   sendSos: () => Promise<{ ok: boolean; error?: string }>;
   pauseGame: (reason?: string) => Promise<{ ok: boolean; error?: string }>;

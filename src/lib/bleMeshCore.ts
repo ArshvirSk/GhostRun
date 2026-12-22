@@ -469,3 +469,67 @@ export function mergeOfflineGossipRecord(
   const next = [incoming, ...existing].slice(0, 64);
   return { queue: next, added: true };
 }
+
+export interface BleWitnessPayload {
+  target_player_id: string;
+  slot_hash: number;
+  distance_m: number;
+  rssi: number;
+  floor_level: number;
+}
+
+export interface QueuedBleTagItem {
+  id: string;
+  gameId: string;
+  witness: BleWitnessPayload;
+  queuedAtMs: number;
+  attempts: number;
+}
+
+/**
+ * Resolves a peer's 16-bit BLE slotHash back to its GhostRun player UUID
+ * from the active match roster (non-spectator active players).
+ */
+export function resolvePlayerIdBySlotHash(
+  players: readonly { id: string; status?: string; team?: string }[],
+  slotHash: number,
+  targetTeam?: 'runner' | 'hunter' | 'any',
+): string | null {
+  if (!slotHash) return null;
+  for (const p of players) {
+    if (!p?.id) continue;
+    if (p.status && p.status !== 'active') continue;
+    if (targetTeam && targetTeam !== 'any' && p.team && p.team !== targetTeam) continue;
+    if (hashPlayerSlot16(p.id) === (slotHash & 0xffff)) {
+      return p.id;
+    }
+  }
+  return null;
+}
+
+/**
+ * Returns true when a failed attempt_tag call indicates temporary connectivity loss
+ * so a close-range BLE witness tag can safely queue for automatic retry.
+ */
+export function shouldQueueBleTagFailure(errorMsg?: string | null): boolean {
+  if (!errorMsg) return false;
+  return /(network|failed to fetch|fetch failed|timeout|timed out|offline|connection|socket|econn)/i.test(
+    errorMsg,
+  );
+}
+
+export function enqueuePendingBleTagPure(
+  queue: QueuedBleTagItem[],
+  item: QueuedBleTagItem,
+  maxItems = 24,
+  dedupeWindowMs = 30_000,
+): { queue: QueuedBleTagItem[]; added: boolean } {
+  const duplicate = queue.some(
+    (q) =>
+      q.gameId === item.gameId &&
+      q.witness.target_player_id === item.witness.target_player_id &&
+      Math.abs(q.queuedAtMs - item.queuedAtMs) < dedupeWindowMs,
+  );
+  if (duplicate) return { queue, added: false };
+  return { queue: [...queue, item].slice(-maxItems), added: true };
+}

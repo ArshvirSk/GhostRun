@@ -4,15 +4,19 @@ import {
   classifyBleProximity,
   decodeBleFrameBase64,
   encodeBleFrameBase64,
+  enqueuePendingBleTagPure,
   estimateBleDistanceM,
   evaluateBleTagArming,
   hashGameId32,
   hashPlayerSlot16,
   ingestBlePacket,
   mergeOfflineGossipRecord,
+  resolvePlayerIdBySlotHash,
+  shouldQueueBleTagFailure,
   type BleMeshFrame,
   type BleOfflineGossipRecord,
   type BlePeerTrack,
+  type QueuedBleTagItem,
 } from '../src/lib/bleMeshCore';
 
 console.log('Running BLE Offline Proximity & Mesh tests...');
@@ -256,5 +260,35 @@ const friendlyEval = evaluateBleTagArming(peers, {
 });
 assert.equal(friendlyEval.armed, false);
 assert.match(friendlyEval.reason, /friendly BLE beacon/i);
+
+// 6. Player UUID slot-hash resolution & offline tag queue
+const runnerUuid = '8294d45b-6881-463e-80b6-fafe5bdd14af';
+const hunterUuid = 'ec9bb6c9-82f8-4591-8079-ad95eec38015';
+const roster = [
+  { id: hunterUuid, team: 'hunter', status: 'active' },
+  { id: runnerUuid, team: 'runner', status: 'active' },
+];
+assert.equal(resolvePlayerIdBySlotHash(roster, hashPlayerSlot16(runnerUuid), 'runner'), runnerUuid);
+assert.equal(resolvePlayerIdBySlotHash(roster, hashPlayerSlot16(runnerUuid), 'hunter'), null);
+assert.equal(shouldQueueBleTagFailure('TypeError: Network request failed'), true);
+assert.equal(shouldQueueBleTagFailure('Tag cooldown (8s)'), false);
+
+const qItem: QueuedBleTagItem = {
+  id: 'q1',
+  gameId: '47c3b4f0-271f-4588-9d65-ba7236b5e4e0',
+  witness: {
+    target_player_id: runnerUuid,
+    slot_hash: hashPlayerSlot16(runnerUuid),
+    distance_m: 2.1,
+    rssi: -61,
+    floor_level: 0,
+  },
+  queuedAtMs: now,
+  attempts: 0,
+};
+const q1 = enqueuePendingBleTagPure([], qItem);
+assert.equal(q1.added, true);
+const qDup = enqueuePendingBleTagPure(q1.queue, { ...qItem, queuedAtMs: now + 4000 });
+assert.equal(qDup.added, false, 'Duplicate queued BLE tag within 30s must dedupe');
 
 console.log('✓ All BLE mesh protocol, floor-gate, and offline gossip assertions passed!');

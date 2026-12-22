@@ -1,4 +1,6 @@
 import { supabase } from '../lib/supabase';
+import { shouldQueueBleTagFailure, type BleWitnessPayload } from '../lib/bleMeshCore';
+import { enqueuePendingBleTag } from '../lib/bleTagQueue';
 import type { ShellActions } from './types';
 
 export function createShellActions(gameId: string, onRefresh: () => Promise<void>): ShellActions {
@@ -7,11 +9,21 @@ export function createShellActions(gameId: string, onRefresh: () => Promise<void
       await onRefresh();
     },
 
-    attemptTag: async () => {
+    attemptTag: async (bleWitness?: BleWitnessPayload) => {
       if (!supabase) return { ok: false, message: 'Database not initialized' };
       try {
-        const { data, error } = await supabase.rpc('attempt_tag', { game_id: gameId });
-        if (error) return { ok: false, message: error.message };
+        const rpcArgs: Record<string, unknown> = { game_id: gameId };
+        if (bleWitness) {
+          rpcArgs.p_ble_witness = bleWitness;
+        }
+        const { data, error } = await supabase.rpc('attempt_tag', rpcArgs);
+        if (error) {
+          if (bleWitness && shouldQueueBleTagFailure(error.message)) {
+            await enqueuePendingBleTag(gameId, bleWitness);
+            return { ok: true, queued: true, message: 'TAG QUEUED (BLE) — syncs on signal' };
+          }
+          return { ok: false, message: error.message };
+        }
         const res = data as {
           ok?: boolean;
           success?: boolean;
@@ -33,7 +45,12 @@ export function createShellActions(gameId: string, onRefresh: () => Promise<void
         await onRefresh();
         return { ok, message };
       } catch (err: any) {
-        return { ok: false, message: err.message || 'Tag failed' };
+        const errMsg = err?.message || 'Tag failed';
+        if (bleWitness && shouldQueueBleTagFailure(errMsg)) {
+          await enqueuePendingBleTag(gameId, bleWitness);
+          return { ok: true, queued: true, message: 'TAG QUEUED (BLE) — syncs on signal' };
+        }
+        return { ok: false, message: errMsg };
       }
     },
 
