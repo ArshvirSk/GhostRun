@@ -15,6 +15,7 @@ interface HunterTagButtonProps extends HudWidgetProps {
  */
 export const HunterTagButton = memo(function HunterTagButton({
   actions,
+  bleArming,
   label = 'TAG',
 }: HunterTagButtonProps) {
   const [tagging, setTagging] = useState(false);
@@ -43,12 +44,26 @@ export const HunterTagButton = memo(function HunterTagButton({
         showFeedback(res.message || 'TAG CONFIRMED!', true);
       } else {
         triggerHaptic('error');
-        showFeedback(res.message || 'No runner in range', false);
+        const msg =
+          bleArming?.crossFloorBlocker && !bleArming.closestPeer
+            ? bleArming.reason
+            : res.message || 'No runner in range';
+        showFeedback(msg, false);
       }
     } finally {
       setTagging(false);
     }
   };
+
+  const showBlePill = Boolean(
+    bleArming && (bleArming.armed || bleArming.closestPeer || bleArming.crossFloorBlocker),
+  );
+  const bleBg = bleArming?.armed ? '#065F46' : bleArming?.crossFloorBlocker ? '#78350F' : '#0F172A';
+  const bleBorder = bleArming?.armed
+    ? '#10B981'
+    : bleArming?.crossFloorBlocker
+      ? '#F59E0B'
+      : '#38BDF8';
 
   return (
     <View style={styles.wrapper}>
@@ -64,6 +79,21 @@ export const HunterTagButton = memo(function HunterTagButton({
         >
           <Text variant="label" style={styles.feedbackText}>
             {feedback.text}
+          </Text>
+        </View>
+      )}
+      {!feedback && showBlePill && bleArming && (
+        <View
+          style={[
+            styles.feedbackPill,
+            {
+              backgroundColor: bleBg,
+              borderColor: bleBorder,
+            },
+          ]}
+        >
+          <Text variant="label" style={styles.feedbackText} numberOfLines={1}>
+            {bleArming.badgeText}
           </Text>
         </View>
       )}

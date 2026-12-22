@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,10 @@ import { Card } from '../src/ui/Card';
 import { Button } from '../src/ui/Button';
 import { Chip } from '../src/ui/Chip';
 import { triggerHaptic } from '../src/motion/haptics';
+import { formatFloorLabel } from '../src/lib/barometerCore';
+import { formatBleSlotHex, type BleOfflineGossipRecord } from '../src/lib/bleMeshCore';
+import { useBarometerFloor } from '../src/lib/useBarometerFloor';
+import { useBleMesh } from '../src/lib/useBleMesh';
 import { distanceM } from '../src/lib/geo';
 import { formatReturnBearing } from '../src/lib/publicDiscoveryCore';
 import { getOrCreateQrUri } from '../src/lib/qrCache';
@@ -44,6 +48,51 @@ export default function OfflineRoundScreen() {
   const [passQrVisible, setPassQrVisible] = useState(false);
   const [scannerVisible, setScannerVisible] = useState(false);
   const [scanStatus, setScanStatus] = useState('');
+  const [localRole, setLocalRole] = useState<'runner' | 'hunter'>('runner');
+  const [currentFloor, setCurrentFloor] = useState(0);
+  const [bleGossipTarget, setBleGossipTarget] = useState<number>(0);
+  const bleGossipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [deviceSlotKey] = useState(() => `offline-${Math.random().toString(36).slice(2, 10)}`);
+
+  useEffect(() => {
+    return () => {
+      if (bleGossipTimerRef.current) clearTimeout(bleGossipTimerRef.current);
+    };
+  }, []);
+
+  const baroState = useBarometerFloor({
+    enabled: Boolean(bundle),
+    currentFloor,
+    minFloor: -3,
+    maxFloor: 15,
+    floorHeightM: 3.3,
+    onAutoFloorChange: setCurrentFloor,
+  });
+
+  const handleBleGossip = useCallback((record: BleOfflineGossipRecord) => {
+    void appendOfflineTag({
+      targetName: `${formatBleSlotHex(record.targetSlotHash)} (BLE)`,
+      targetTeam: 'runner',
+      taggedAtMs: record.receivedAtMs,
+    }).then((updated) => {
+      if (updated) setBundle(updated);
+    });
+  }, []);
+
+  const bleMesh = useBleMesh({
+    enabled: Boolean(bundle),
+    gameId: bundle?.gameId || '',
+    playerKey: deviceSlotKey,
+    team: localRole,
+    floor: currentFloor,
+    baroCalibrated: baroState.available && baroState.calibrated,
+    indoorFloorEnforced: true,
+    targetTeam: localRole === 'hunter' ? 'runner' : 'hunter',
+    armDistanceM: 12,
+    outgoingEventKind: bleGossipTarget ? 'tag_gossip' : 'beacon',
+    outgoingTargetHash: bleGossipTarget,
+    onTagGossipReceived: handleBleGossip,
+  });
 
   useEffect(() => {
     void (async () => {
@@ -162,8 +211,26 @@ export default function OfflineRoundScreen() {
     ? Math.max(0, (bundle.initialHealthS || 360) - liveElapsedS)
     : null;
 
-  const passQrPayload = encodePlayerTagQr(bundle.gameId, 'OFFLINE-OP', 'runner');
+  const passQrPayload = encodePlayerTagQr(bundle.gameId, 'OFFLINE-OP', localRole);
   const passQrUri = getOrCreateQrUri(passQrPayload);
+
+  async function handleBleArmedTag() {
+    if (!bundle || !bleMesh.evaluation.closestPeer) return;
+    const target = bleMesh.evaluation.closestPeer;
+    const label = formatBleSlotHex(target.slotHash);
+    const updated = await appendOfflineTag({
+      targetName: label,
+      targetTeam: target.team,
+      taggedAtMs: Date.now(),
+      distanceM: target.distanceM,
+    });
+    if (updated) setBundle(updated);
+    setBleGossipTarget(target.slotHash);
+    if (bleGossipTimerRef.current) clearTimeout(bleGossipTimerRef.current);
+    bleGossipTimerRef.current = setTimeout(() => setBleGossipTarget(0), 12_000);
+    triggerHaptic('tagConfirmed');
+    setScanStatus(`BLE tag confirmed (${Math.round(target.distanceM)}m): ${label}`);
+  }
 
   const phaseLabel =
     clock.phase === 'head_start'
@@ -290,6 +357,106 @@ export default function OfflineRoundScreen() {
                 )} from center • Limit ${bundle.area.radiusM}m`
               : `Center radius ${bundle.area.radiusM}m (awaiting local GPS fix)`}
           </Text>
+        </Card>
+
+        <Card variant="default" style={{ padding: spacing.md, gap: spacing.sm }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <Text variant="label" style={{ color: colors.accent }}>
+              BLE OFFLINE PROXIMITY MESH
+            </Text>
+            <Chip
+              label={`FLOOR ${formatFloorLabel(currentFloor)}${baroState.available ? ' · BARO' : ''}`}
+              variant="default"
+              size="sm"
+            />
+          </View>
+
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button
+              title={localRole === 'runner' ? 'Side: Runner' : 'Side: Hunter'}
+              variant="secondary"
+              size="sm"
+              style={{ flex: 1 }}
+              onPress={() => {
+                triggerHaptic('buttonTap');
+                setLocalRole((r) => (r === 'runner' ? 'hunter' : 'runner'));
+              }}
+            />
+            <Button
+              title="-1F"
+              variant="secondary"
+              size="sm"
+              onPress={() => setCurrentFloor((f) => Math.max(-3, f - 1))}
+            />
+            <Button
+              title="+1F"
+              variant="secondary"
+              size="sm"
+              onPress={() => setCurrentFloor((f) => Math.min(15, f + 1))}
+            />
+          </View>
+
+          {bleMesh.nativeSupported && bleMesh.meshState?.reason === 'missing_permissions' ? (
+            <Button
+              title="Enable Bluetooth Mesh Permissions"
+              variant="primary"
+              size="sm"
+              onPress={() => void bleMesh.requestPermissionsAndStart()}
+            />
+          ) : (
+            <Text variant="caption" style={{ color: colors.textMuted }}>
+              {bleMesh.evaluation.reason}
+              {bleMesh.meshState?.scanning
+                ? bleMesh.meshState.advertising
+                  ? ' (Scanning & Advertising)'
+                  : ' (Scanning active)'
+                : ''}
+            </Text>
+          )}
+
+          {bleMesh.peers.length > 0 && (
+            <View style={{ gap: 6 }}>
+              {bleMesh.peers.slice(0, 4).map((peer) => {
+                const delta = peer.floor - currentFloor;
+                const floorNote =
+                  delta === 0 ? 'SAME FLOOR' : delta > 0 ? `+${delta}F` : `${delta}F`;
+                return (
+                  <View
+                    key={peer.slotHash}
+                    style={[
+                      styles.tagRow,
+                      { borderColor: colors.borderDark, borderRadius: radii.sm },
+                    ]}
+                  >
+                    <Text variant="caption" style={{ color: colors.text, fontWeight: '700' }}>
+                      {formatBleSlotHex(peer.slotHash)} • {peer.team.toUpperCase()}
+                    </Text>
+                    <Text
+                      variant="caption"
+                      style={{ color: delta === 0 ? colors.accent : colors.warning }}
+                    >
+                      ~{Math.max(1, Math.round(peer.distanceM))}m • {floorNote}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+
+          {localRole === 'hunter' && bleMesh.evaluation.armed && (
+            <Button
+              title={`Confirm BLE Tag (${bleMesh.evaluation.badgeText})`}
+              variant="primary"
+              size="md"
+              onPress={() => void handleBleArmedTag()}
+            />
+          )}
         </Card>
 
         <Card variant="default" style={{ padding: spacing.md, gap: spacing.sm }}>

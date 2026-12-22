@@ -88,6 +88,7 @@ import { computeBioDecayMultiplier } from '../modes/outbreak_horde/engine';
 import { getLeftHandedHudPreference } from '../lib/accessibility';
 import { normalizeFloorBounds } from '../lib/barometerCore';
 import { useBarometerFloor } from '../lib/useBarometerFloor';
+import { useBleMesh } from '../lib/useBleMesh';
 import { OUTBREAK_PRESETS, type DynamicZone } from '../modes/outbreak_horde/types';
 import { computeRallyRemainingS, formatReturnBearing } from '../lib/publicDiscoveryCore';
 import { LobbyInviteModal } from '../components/LobbyInviteModal';
@@ -533,6 +534,61 @@ export function GameShell({ gameId }: GameShellProps) {
     if (posLng != null && posLat != null) return { longitude: posLng, latitude: posLat };
     return null;
   }, [fixLat, fixLng, posLat, posLng]);
+
+  const [bleGossipTarget, setBleGossipTarget] = useState<number>(0);
+  const bleGossipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (bleGossipTimerRef.current) clearTimeout(bleGossipTimerRef.current);
+    };
+  }, []);
+
+  const isVipPlayer = Boolean(
+    state?.game?.vip_escort?.vip_player_id &&
+    state.game.vip_escort.vip_player_id === state?.my_player_id,
+  );
+  const bleMesh = useBleMesh({
+    enabled: Boolean(gameId && state?.game?.status === 'live' && myRole !== 'spectator'),
+    gameId,
+    playerKey: state?.my_player_id || myPlayer?.id || '',
+    team:
+      myRole === 'hunter'
+        ? 'hunter'
+        : isVipPlayer
+          ? 'vip'
+          : myRole === 'runner'
+            ? 'runner'
+            : 'other',
+    floor: currentFloor,
+    baroCalibrated: baroState.available && baroState.calibrated,
+    indoorFloorEnforced: indoorEnabledTop,
+    targetTeam: myRole === 'hunter' ? 'runner' : myRole === 'runner' ? 'hunter' : 'any',
+    armDistanceM: Number(state?.game?.tag_radius_m ?? 12),
+    cloaked: false,
+    outgoingEventKind: bleGossipTarget ? 'tag_gossip' : 'beacon',
+    outgoingTargetHash: bleGossipTarget,
+  });
+
+  // Broadcast BLE tag gossip burst if a hunter just triggered tag while close-range BLE locked
+  const bleEvaluation = bleMesh.evaluation;
+  const actionsWithBle = useMemo<ShellActions>(() => {
+    const closestHash = bleEvaluation.closestPeer?.slotHash ?? 0;
+    return {
+      ...actions,
+      attemptTag: async () => {
+        const res = await actions.attemptTag();
+        if (
+          closestHash &&
+          (res.ok || (bleEvaluation.armed && /network|fetch/i.test(res.message || '')))
+        ) {
+          setBleGossipTarget(closestHash);
+          if (bleGossipTimerRef.current) clearTimeout(bleGossipTimerRef.current);
+          bleGossipTimerRef.current = setTimeout(() => setBleGossipTarget(0), 12_000);
+        }
+        return res;
+      },
+    };
+  }, [actions, bleEvaluation.armed, bleEvaluation.closestPeer?.slotHash]);
 
   const isOutbreakHorde = modeId === 'outbreak_horde';
   const isPinpoint = modeId === 'pinpoint';
@@ -1534,14 +1590,15 @@ export function GameShell({ gameId }: GameShellProps) {
     return {
       gameId,
       state: enrichedState,
-      actions,
+      actions: actionsWithBle,
       ownFix,
       serverNow,
       myRole,
       phase: enrichedState.game.status,
       isCompact,
+      bleArming: bleEvaluation,
     };
-  }, [actions, gameId, isCompact, myRole, ownFix, serverNow, enrichedState]);
+  }, [actionsWithBle, bleEvaluation, gameId, isCompact, myRole, ownFix, serverNow, enrichedState]);
 
   // Slot distribution
   const {

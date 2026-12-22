@@ -66,6 +66,7 @@ import {
   getDeadZoneQueueCount,
   clearDeadZoneQueue,
 } from '../src/lib/offlineTelemetryQueue';
+import { isBleMeshEnabled, setBleMeshEnabled } from '../src/lib/bleMesh';
 
 const DELETE_WORD = 'DELETE';
 
@@ -95,6 +96,7 @@ export default function SettingsScreen() {
   // Outdoor Battery & Field Resilience (Pillar 5)
   const [batteryGuardEnabled, setBatteryGuardEnabledState] = useState(true);
   const [offlineQueueEnabled, setOfflineQueueEnabledState] = useState(true);
+  const [bleMeshEnabled, setBleMeshEnabledState] = useState(true);
   const [deadZoneFixCount, setDeadZoneFixCount] = useState(0);
 
   // Notifications & Alerts
@@ -258,14 +260,16 @@ export default function SettingsScreen() {
           }
         }
 
-        const [guardVal, queueVal, countVal] = await Promise.all([
+        const [guardVal, queueVal, countVal, bleVal] = await Promise.all([
           isBatteryGuardEnabled(),
           isOfflineQueueEnabled(),
           getDeadZoneQueueCount(),
+          isBleMeshEnabled(),
         ]);
         setBatteryGuardEnabledState(guardVal);
         setOfflineQueueEnabledState(queueVal);
         setDeadZoneFixCount(countVal);
+        setBleMeshEnabledState(bleVal);
       } catch {
         // ignore load errors
       }
@@ -299,6 +303,12 @@ export default function SettingsScreen() {
     triggerHaptic('buttonTap');
     setOfflineQueueEnabledState(val);
     await setOfflineQueueEnabled(val);
+  };
+
+  const toggleBleMesh = async (val: boolean) => {
+    triggerHaptic('buttonTap');
+    setBleMeshEnabledState(val);
+    await setBleMeshEnabled(val);
   };
 
   const handleClearDeadZoneQueue = async () => {
@@ -1578,6 +1588,28 @@ export default function SettingsScreen() {
                 <Switch
                   value={offlineQueueEnabled}
                   onValueChange={toggleOfflineQueue}
+                  trackColor={{ false: colors.borderDark, true: colors.primary }}
+                  thumbColor={colors.textLight}
+                />
+              </View>
+
+              <View
+                style={[
+                  styles.settingRow,
+                  { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderDark },
+                ]}
+              >
+                <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                  <Text variant="title" style={{ color: colors.text, fontSize: 16 }}>
+                    BLE Offline Mesh
+                  </Text>
+                  <Text variant="caption" style={{ color: colors.textMuted, marginTop: 2 }}>
+                    Phone-to-phone Bluetooth proximity &amp; floor gate
+                  </Text>
+                </View>
+                <Switch
+                  value={bleMeshEnabled}
+                  onValueChange={toggleBleMesh}
                   trackColor={{ false: colors.borderDark, true: colors.primary }}
                   thumbColor={colors.textLight}
                 />

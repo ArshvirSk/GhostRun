@@ -1,5 +1,6 @@
 import type { LngLat } from '../lib/geo';
 import type { HeatMark } from '../components/GameModifiers';
+import type { BleArmingEvaluation } from '../lib/bleMeshCore';
 
 export type Team = 'runner' | 'hunter' | 'solo' | 'unassigned';
 
@@ -372,4 +373,5 @@ export interface HudWidgetProps {
   myRole: Role;
   phase: Phase;
   isCompact?: boolean;
+  bleArming?: BleArmingEvaluation | null;
 }
