@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [2.9.27] — 2026-12-22
+
+### Phone-to-Phone BLE Proximity Mesh, Floor-Gated Tagging & Offline Witness Queue
+- **Native Android BLE Advertiser & Scanner (`BleMeshModule.kt`, `withBleMesh.js`, `bleMeshCore.ts`, `useBleMesh.ts`):**
+  - Broadcasts and filters a compact 12-byte non-PII manufacturer frame (`0x6752`) carrying FNV-1a game & slot hashes, team code, live barometer floor, cloak bit, and `tag_gossip` events.
+  - Added Android 12+ (`BLUETOOTH_SCAN`, `BLUETOOTH_ADVERTISE`, `BLUETOOTH_CONNECT`) runtime permission flow and a `BLE Offline Mesh` toggle under Settings (`BATTERY & OFFLINE`).
+- **Dual-Device Offline Round Mesh & Cross-Floor Gate (`app/offline-round.tsx`, `HunterTagButton.tsx`):**
+  - Real-time RSSI proximity estimation with barometer floor matching (`|Δfloor| === 0`) to block cross-floor false tags, plus offline over-the-air `tag_gossip` sync.
+- **Online `attempt_tag` BLE-Witness Fallback & Auto-Sync Queue (`20261222010000_ble_witnessed_attempt_tag.sql`, `src/lib/bleTagQueue.ts`, `GameShell.tsx`):**
+  - Normal online matches now show live BLE range badges (`BLE ~Xm · ARMED`) and attach a verified `p_ble_witness` payload on `TAG` so stale/drifted GPS indoors or under tree cover still confirms tags cleanly (while anti-spoof checks reject mismatched fresh GPS fixes).
+  - If cellular drops mid-tag, BLE-witnessed tags queue locally and flush automatically once game sync returns.
+- **Release Artifact (`GhostRun-v2.9.27.apk`, `versionCode 42`):**
+  - SHA-256: `49176CA6A72AA668C52EFBA59D03BB87A805F44260A3FE1B82987735AFBF789A`
+
 ## [2.9.26] — 2026-12-22
 
 ### Multi-Floor 3D Arenas, Blind Deploy & Full Device QA Sweep
