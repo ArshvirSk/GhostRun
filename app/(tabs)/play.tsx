@@ -186,18 +186,16 @@ export function PlayContent() {
         setActiveGame(null);
       }
 
-      // Fetch active season & banners (NF-31)
-      const seasonRes = await fetchActiveSeasonAndBanners();
-      if (seasonRes.success) {
-        setSeasonData(seasonRes.data);
-      }
-
-      // Fetch friends list, incoming requests and hosting presence (FL-P1)
-      const [friendsList, requestsData, hosts] = await Promise.all([
+      // Fetch active season, friends list, incoming requests, and hosting presence concurrently
+      const [seasonRes, friendsList, requestsData, hosts] = await Promise.all([
+        fetchActiveSeasonAndBanners().catch(() => ({ success: false as const, data: null })),
         listFriends().catch(() => []),
         listFriendRequests().catch(() => ({ incoming: [], outgoing: [] })),
         getFriendsHosting().catch(() => []),
       ]);
+      if (seasonRes.success && seasonRes.data) {
+        setSeasonData(seasonRes.data);
+      }
       if (Array.isArray(friendsList)) {
         setFriendCount(friendsList.length);
       }
@@ -511,8 +509,8 @@ export function PlayContent() {
                   </Text>
                 </View>
               </View>
-              <Text style={[styles.cipherSubText, { color: colors.textMuted }]} numberOfLines={1}>
-                Solo daily landmarks & crew turf control
+              <Text style={[styles.cipherSubText, { color: colors.textMuted }]} numberOfLines={2}>
+                Solo daily landmarks &amp; crew turf control
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#00F0FF" />
