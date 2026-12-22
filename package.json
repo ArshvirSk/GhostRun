@@ -59,6 +59,7 @@
     "test:blackout": "node --import tsx scripts/test-blackout-radar.ts",
     "test:presets": "node --import tsx scripts/test-rules-presets.ts",
     "test:horde": "node --import tsx scripts/test-outbreak-horde.ts",
+    "test:ble": "node --import tsx scripts/test-ble-mesh.ts",
     "profile:hud": "node --env-file-if-exists=.env --import tsx scripts/profile-hud-renders.ts",
     "sim": "node --env-file-if-exists=.env --import tsx scripts/sim/index.ts",
     "rls": "node --env-file-if-exists=.env --import tsx scripts/rls-check.ts"
