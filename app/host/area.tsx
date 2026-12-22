@@ -143,7 +143,7 @@ export default function HostAreaScreen() {
   const [indoorZoomDelta, setIndoorZoomDelta] = useState<number>(0);
   const [paramsExpanded, setParamsExpanded] = useState<boolean>(false);
   const [buildingPickStatus, setBuildingPickStatus] = useState<string>(
-    'Tap any 3D building on map to choose it',
+    'Tap any 3D building to lock',
   );
 
   const floorBounds = normalizeFloorBounds(indoor3d.minFloor, indoor3d.maxFloor);
@@ -1016,7 +1016,7 @@ export default function HostAreaScreen() {
                     onPress={() => {
                       triggerHaptic('buttonTap');
                       setIndoor3d({ footprint: null, buildingName: null });
-                      setBuildingPickStatus('Tap any 3D building on map to choose it');
+                      setBuildingPickStatus('Tap any 3D building to lock');
                     }}
                     hitSlop={8}
                     style={{ paddingLeft: 4 }}
@@ -1892,7 +1892,7 @@ export default function HostAreaScreen() {
                   }}
                 />
                 <Button
-                  title={isPinpointHostDrop ? 'CONFIRM & DROPS' : 'CONFIRM BUILDING AREA'}
+                  title={isPinpointHostDrop ? 'CONFIRM & DROPS' : 'CONFIRM AREA'}
                   variant="primary"
                   size="lg"
                   style={{ flex: 0.64 }}

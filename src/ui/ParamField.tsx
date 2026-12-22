@@ -181,7 +181,7 @@ export function ParamField({ param, value, onChange, disabled = false }: ParamFi
                       style={{ color: colors.accent, fontSize: 16, fontWeight: '800' }}
                     >
                       {clamped}
-                      {param.unit ? ` ${param.unit}` : ''}
+                      {param.unit ? param.unit : ''}
                     </Text>
                   </View>
                   <View

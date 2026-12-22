@@ -108,7 +108,7 @@ function ExtraItemCard({
 
         <Text
           variant="body"
-          numberOfLines={isSelected ? undefined : 1}
+          numberOfLines={isSelected ? undefined : 2}
           ellipsizeMode="tail"
           style={{ color: colors.textMuted, marginTop: 3, fontSize: 12, lineHeight: 16 }}
         >
@@ -361,7 +361,7 @@ export default function HostExtrasScreen() {
                       </Text>
                       <Text
                         variant="caption"
-                        numberOfLines={1}
+                        numberOfLines={2}
                         ellipsizeMode="tail"
                         style={{ color: colors.textSubtle, marginTop: 1 }}
                       >

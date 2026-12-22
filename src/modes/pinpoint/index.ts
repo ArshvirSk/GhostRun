@@ -12,7 +12,7 @@ export const pinpointMode: ModeModule = {
   name: 'Pinpoint',
   tagline: 'Real-world photo scavenger: find landmarks and match camera angles.',
   minPlayers: 1,
-  idealPlayers: '2–16 players',
+  idealPlayers: '1–16 players',
   difficulty: 2,
   complexity: 'high',
   safetyNotes: [

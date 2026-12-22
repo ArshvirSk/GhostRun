@@ -133,11 +133,7 @@ export default function ModeDetailScreen() {
             <Text variant="display" style={{ color: colors.text }}>
               {module.name}
             </Text>
-            <Text
-              variant="body"
-              numberOfLines={2}
-              style={{ color: colors.textMuted, marginTop: 4, lineHeight: 20 }}
-            >
+            <Text variant="body" style={{ color: colors.textMuted, marginTop: 4, lineHeight: 20 }}>
               {module.tagline}
             </Text>
           </View>
