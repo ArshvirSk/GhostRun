@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import {
   sanitizeAnalyticsPayload,
   isAnalyticsOptedIn,
@@ -31,7 +32,9 @@ function assert(condition: boolean, message: string) {
 console.log('--- NF-17, NF-18 & NF-32 Diagnostics & Analytics Unit Tests ---');
 
 // Test 1: App Version & URLs
-assert(APP_VERSION === '2.9.25', 'Diagnostic app version matches project release version');
+const pkgVersion = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string })
+  .version;
+assert(APP_VERSION === pkgVersion, 'Diagnostic app version matches project release version');
 assert(SUPPORT_EMAIL.includes('@ghostrun.app'), 'Support email uses official domain');
 assert(
   getPlayStoreReviewUrl().includes('com.ghostrun.app'),
@@ -97,14 +100,28 @@ assert(!isAnalyticsOptedIn('false'), '"false" stored preference resolves to opt-
 assert(isAnalyticsOptedIn('true'), '"true" stored preference resolves to opt-in');
 
 // Test 6: Analytics Envelope Builder
-const envelopeWithoutConsent = buildAnalyticsEnvelope('game_started', { mode_id: 'jailbreak' }, false);
-assert(envelopeWithoutConsent === null, 'Returns null envelope when user has not opted into diagnostics');
+const envelopeWithoutConsent = buildAnalyticsEnvelope(
+  'game_started',
+  { mode_id: 'jailbreak' },
+  false,
+);
+assert(
+  envelopeWithoutConsent === null,
+  'Returns null envelope when user has not opted into diagnostics',
+);
 
-const envelopeWithConsent = buildAnalyticsEnvelope('game_started', { mode_id: 'jailbreak', lat: 37.7 }, true);
+const envelopeWithConsent = buildAnalyticsEnvelope(
+  'game_started',
+  { mode_id: 'jailbreak', lat: 37.7 },
+  true,
+);
 assert(envelopeWithConsent !== null, 'Builds envelope when user opted in');
 assert(envelopeWithConsent?.event === 'game_started', 'Envelope has correct event type');
 assert(envelopeWithConsent?.payload.mode_id === 'jailbreak', 'Envelope contains safe payload');
-assert(envelopeWithConsent?.payload.lat === undefined, 'Envelope payload is sanitized of coordinates');
+assert(
+  envelopeWithConsent?.payload.lat === undefined,
+  'Envelope payload is sanitized of coordinates',
+);
 
 // Test 7: Feedback category validation
 assert(validateFeedbackCategory('bug'), 'bug is a valid feedback category');
@@ -117,7 +134,11 @@ assert(!validateFeedbackCategory('spam'), 'spam is an invalid feedback category'
 assert(!validateFeedbackMessage('').valid, 'Empty feedback message is invalid');
 assert(!validateFeedbackMessage('hi').valid, 'Message under 5 chars is invalid');
 assert(!validateFeedbackMessage('x'.repeat(2001)).valid, 'Message over 2000 chars is invalid');
-assert(validateFeedbackMessage('Radar pings were delayed by 3 seconds during the final extraction.').valid, 'Normal length feedback message is valid');
+assert(
+  validateFeedbackMessage('Radar pings were delayed by 3 seconds during the final extraction.')
+    .valid,
+  'Normal length feedback message is valid',
+);
 
 // Test 9: Diagnostic bundle sanitization
 const rawBundle = {
@@ -137,7 +158,10 @@ assert(sanitizedBundle.app_version === '2.9.25', 'Preserves app version');
 assert(sanitizedBundle.platform_os === 'android', 'Preserves platform OS');
 assert((sanitizedBundle as any).lat === undefined, 'Strips injected lat coordinate from bundle');
 assert((sanitizedBundle as any).user_email === undefined, 'Strips injected email from bundle');
-assert(sanitizedBundle.permissions?.background_location === false, 'Preserves permission diagnostic flags');
+assert(
+  sanitizedBundle.permissions?.background_location === false,
+  'Preserves permission diagnostic flags',
+);
 
 console.log(`\nResults: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Modal, ScrollView, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -25,7 +25,9 @@ import {
   encodePlayerTagQr,
   loadActiveOfflineBundle,
   OfflineMatchBundle,
+  parseOfflineStartUrl,
   parsePlayerTagQr,
+  saveOfflineBundle,
 } from '../src/lib/offlineStartSync';
 
 function formatClock(seconds: number): string {
@@ -38,6 +40,7 @@ function formatClock(seconds: number): string {
 export default function OfflineRoundScreen() {
   const { colors, spacing, radii } = useTheme();
   const router = useRouter();
+  const params = useLocalSearchParams<Record<string, string | string[]>>();
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
 
@@ -94,13 +97,31 @@ export default function OfflineRoundScreen() {
     onTagGossipReceived: handleBleGossip,
   });
 
+  const paramQuery = React.useMemo(() => {
+    if (typeof params.g !== 'string' || typeof params.c !== 'string') return null;
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (typeof v === 'string') qs.set(k, v);
+    }
+    return `ghost-run://start?${qs.toString()}`;
+  }, [params]);
+
   useEffect(() => {
     void (async () => {
+      if (paramQuery) {
+        const parsed = parseOfflineStartUrl(paramQuery);
+        if (parsed) {
+          await saveOfflineBundle(parsed);
+          setBundle(parsed);
+          setLoading(false);
+          return;
+        }
+      }
       const loaded = await loadActiveOfflineBundle();
       setBundle(loaded);
       setLoading(false);
     })();
-  }, []);
+  }, [paramQuery]);
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
@@ -365,16 +386,23 @@ export default function OfflineRoundScreen() {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: 8,
             }}
           >
-            <Text variant="label" style={{ color: colors.accent }}>
-              BLE OFFLINE PROXIMITY MESH
+            <Text
+              variant="label"
+              numberOfLines={1}
+              style={{ color: colors.accent, flex: 1, flexShrink: 1 }}
+            >
+              BLE PROXIMITY MESH
             </Text>
-            <Chip
-              label={`FLOOR ${formatFloorLabel(currentFloor)}${baroState.available ? ' · BARO' : ''}`}
-              variant="default"
-              size="sm"
-            />
+            <View style={{ flexShrink: 0 }}>
+              <Chip
+                label={`FLOOR ${formatFloorLabel(currentFloor)}${baroState.available ? ' · BARO' : ''}`}
+                variant="default"
+                size="sm"
+              />
+            </View>
           </View>
 
           <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -404,7 +432,7 @@ export default function OfflineRoundScreen() {
 
           {bleMesh.nativeSupported && bleMesh.meshState?.reason === 'missing_permissions' ? (
             <Button
-              title="Enable Bluetooth Mesh Permissions"
+              title="Enable Bluetooth Mesh"
               variant="primary"
               size="sm"
               onPress={() => void bleMesh.requestPermissionsAndStart()}
